@@ -1,0 +1,1847 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Korsordsgeneratorn</title>
+<meta name="description" content="Skapa korsord med egna ord och ledtrådar eller med AI. Spela direkt, dela en länk med eleverna eller skriv ut elevblad och facit.">
+<link rel="stylesheet" href="fonts/atkinson.css">
+<style>
+:root {
+  --bg: #f4efe4; --surface: #ffffff; --surface-2: #f8f4ec; --surface-3: #efe9dc;
+  --text: #1d231f; --muted: #59605a; --border: #e3dccc; --border-strong: #cfc6b2;
+  --accent: #2c7a4b; --accent-hover: #236640; --accent-soft: #e2f0e6; --accent-ink: #1f5c38; --on-accent: #ffffff;
+  --pill: #1d231f; --on-pill: #ffffff;
+  --warn: #835400; --warn-soft: #fff1d1; --err: #b42318; --err-soft: #fdeceb; --ok: #22743f; --ok-soft: #e2f3e7;
+  --shadow: 0 1px 2px rgba(40, 35, 20, 0.05), 0 8px 24px rgba(40, 35, 20, 0.07);
+  --shadow-lg: 0 20px 60px rgba(30, 28, 20, 0.25);
+  /* Rutnätet ser ut som papper i båda teman */
+  --grid-back: #1c211d; --cell: #fffef9; --cell-ink: #151a16; --num-ink: #444b45;
+  --hl-word: #d3ecd9; --hl-cell: #ffd966; --wrong: #f9cfc9; --wrong-ink: #a3150b; --rev-ink: #1f56c4; --given: #eef1e8;
+  --font-fallback: system-ui, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-body: var(--font-fallback);
+  --fs: 16px;
+  --radius: 18px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #131613; --surface: #1c201c; --surface-2: #222722; --surface-3: #2a302a;
+    --text: #ecefe8; --muted: #a8afa6; --border: #323a32; --border-strong: #46503f;
+    --accent: #7dd19a; --accent-hover: #96dcae; --accent-soft: #1e3526; --accent-ink: #a6e3bb; --on-accent: #0d1a11;
+    --pill: #ecefe8; --on-pill: #131613;
+    --warn: #f3c25a; --warn-soft: #3a2f15; --err: #ff8d84; --err-soft: #3b1f1c; --ok: #74d293; --ok-soft: #1b3324;
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.3);
+    --grid-back: #050605;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #131613; --surface: #1c201c; --surface-2: #222722; --surface-3: #2a302a;
+  --text: #ecefe8; --muted: #a8afa6; --border: #323a32; --border-strong: #46503f;
+  --accent: #7dd19a; --accent-hover: #96dcae; --accent-soft: #1e3526; --accent-ink: #a6e3bb; --on-accent: #0d1a11;
+  --pill: #ecefe8; --on-pill: #131613;
+  --warn: #f3c25a; --warn-soft: #3a2f15; --err: #ff8d84; --err-soft: #3b1f1c; --ok: #74d293; --ok-soft: #1b3324;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.3);
+  --grid-back: #050605;
+}
+html[data-font="dyslexi"] { --font-body: "Atkinson Hyperlegible", var(--font-fallback); }
+html[data-size="1"] { --fs: 14px; }
+html[data-size="2"] { --fs: 16px; }
+html[data-size="3"] { --fs: 18px; }
+html[data-size="4"] { --fs: 20px; }
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; }
+body { background: var(--bg); color: var(--text); font-family: var(--font-body); font-size: var(--fs); line-height: 1.5; min-height: 100vh; overflow-x: hidden; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; background: none; border: 0; }
+a { color: var(--accent-ink); }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.sr-only { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+svg.ic { width: 1.1em; height: 1.1em; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---------- Knappar ---------- */
+.btn { text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 0.45em; min-height: 42px; padding: 0.5em 1em; border-radius: 999px; font-weight: 650; font-size: 0.94em; border: 1.5px solid transparent; white-space: nowrap; transition: background-color .15s, border-color .15s, color .15s; }
+.btn.primary { background: var(--accent); color: var(--on-accent); }
+.btn.primary:hover { background: var(--accent-hover); }
+.btn.pill { background: var(--pill); color: var(--on-pill); }
+.btn.pill:hover { opacity: 0.9; }
+.btn.ghost { background: var(--surface); border-color: var(--border); color: var(--text); }
+.btn.ghost:hover { border-color: var(--border-strong); background: var(--surface-2); }
+.btn.soft { background: var(--accent-soft); color: var(--accent-ink); }
+.btn.soft:hover { border-color: var(--accent); }
+.btn.danger { background: var(--surface); border-color: var(--border); color: var(--err); }
+.btn.sm { min-height: 36px; padding: 0.3em 0.85em; font-size: 0.86em; }
+.btn:disabled { opacity: 0.5; cursor: default; }
+.btn[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.icon-btn { display: inline-grid; place-items: center; width: 32px; height: 34px; border-radius: 10px; color: var(--muted); }
+.icon-btn:hover { background: var(--surface-3); color: var(--text); }
+.icon-btn.del:hover { background: var(--err-soft); color: var(--err); }
+.icon-btn:disabled { opacity: 0.3; cursor: default; background: none; }
+
+/* ---------- Toppfält ---------- */
+.topbar { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 14px; padding: 10px 20px; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--border); }
+.brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--text); font-weight: 750; letter-spacing: -0.01em; flex: none; }
+.brand-mark { width: 34px; height: 34px; border-radius: 10px; background: var(--accent); display: grid; place-items: center; }
+.brand-mark svg { width: 22px; height: 22px; }
+.brand-name { font-size: 1.05em; }
+.title-wrap { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; }
+.title-input { width: 100%; min-width: 0; max-width: 460px; border: 1.5px solid transparent; background: transparent; border-radius: 10px; padding: 6px 10px; font-size: 1.05em; font-weight: 650; text-overflow: ellipsis; }
+.title-input:hover { border-color: var(--border); }
+.title-input:focus { border-color: var(--accent); background: var(--surface); outline: none; }
+.title-input::placeholder { color: var(--muted); }
+.top-actions { display: flex; gap: 8px; align-items: center; flex: none; }
+
+/* ---------- Huvudlayout ---------- */
+.layout { display: grid; grid-template-columns: 236px minmax(0, 1fr) minmax(340px, 0.9fr); gap: 20px; padding: 20px; max-width: 1640px; margin: 0 auto; align-items: start; }
+.sidebar { position: sticky; top: 78px; display: grid; gap: 18px; }
+.side-group { display: grid; gap: 2px; }
+.side-label { font-size: 0.74em; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); padding: 0 12px 4px; }
+.side-link { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 9px 12px; border-radius: 12px; color: var(--text); font-weight: 550; min-height: 42px; }
+.side-link:hover { background: var(--surface-3); }
+.side-link[aria-current="true"] { background: var(--surface); box-shadow: var(--shadow); color: var(--accent-ink); font-weight: 700; }
+.side-link .ic { color: var(--muted); }
+.side-link[aria-current="true"] .ic { color: var(--accent); }
+.side-link .count { margin-left: auto; font-size: 0.78em; background: var(--surface-3); color: var(--muted); border-radius: 999px; padding: 1px 8px; font-weight: 650; }
+.side-tip { background: var(--accent-soft); color: var(--accent-ink); border-radius: 14px; padding: 12px 14px; font-size: 0.86em; }
+.side-tip b { display: block; margin-bottom: 2px; }
+
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); padding: 22px; }
+.card + .card { margin-top: 16px; }
+.card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
+.card h2 { font-size: 1.25em; line-height: 1.25; letter-spacing: -0.01em; }
+.card h3 { font-size: 1em; margin-bottom: 6px; }
+.sub { color: var(--muted); font-size: 0.92em; margin-top: 2px; }
+.muted { color: var(--muted); }
+.field-label { display: block; font-size: 0.78em; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+.input, .select, textarea.input { width: 100%; border: 1.5px solid var(--border); background: var(--surface-2); border-radius: 12px; padding: 9px 12px; min-height: 44px; }
+.input:focus, .select:focus, textarea.input:focus { border-color: var(--accent); background: var(--surface); outline: none; box-shadow: 0 0 0 3px var(--accent-soft); }
+textarea.input { min-height: 140px; resize: vertical; line-height: 1.5; }
+.row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.stack { display: grid; gap: 16px; }
+
+/* Chips */
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { border: 1.5px solid var(--border); background: var(--surface); border-radius: 999px; padding: 4px 12px; font-size: 0.86em; font-weight: 600; min-height: 34px; color: var(--text); }
+.chip:hover { border-color: var(--border-strong); }
+.chip[aria-pressed="true"], .chip[aria-checked="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-ink); }
+.meta-grid { display: grid; grid-template-columns: 1fr auto; gap: 16px; margin-bottom: 18px; padding-bottom: 18px; border-bottom: 1px solid var(--border); }
+.badge { display: inline-flex; align-items: center; border-radius: 999px; padding: 1px 9px; font-size: 0.76em; font-weight: 700; letter-spacing: 0.02em; white-space: nowrap; }
+.badge.grund { background: #e2f2e6; color: #1e5f37; }
+.badge.medel { background: #fff0cc; color: #6f4a00; }
+.badge.avancerad { background: #fde3e0; color: #962016; }
+
+/* Ordrader */
+.rows-head { display: grid; grid-template-columns: 32px minmax(140px, 0.9fr) minmax(0, 1.5fr) 98px; gap: 8px; padding: 0 4px 6px; font-size: 0.74em; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.wrows { list-style: none; display: grid; gap: 8px; }
+.wrow { display: grid; grid-template-columns: 32px minmax(140px, 0.9fr) minmax(0, 1.5fr) 98px; gap: 8px; align-items: center; padding: 6px 4px; border-radius: 14px; }
+.wrow:focus-within { background: var(--surface-2); }
+.wnum { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--surface-3); color: var(--muted); font-weight: 700; font-size: 0.82em; }
+.wrow.unplaced .wnum { background: var(--warn-soft); color: var(--warn); }
+.wrow .input { background: var(--surface-2); }
+.w-ans { text-transform: uppercase; font-weight: 700; letter-spacing: 0.03em; }
+.w-ans::placeholder { text-transform: none; letter-spacing: 0; font-weight: 400; }
+.wtools { display: flex; gap: 2px; justify-content: flex-end; }
+.wflag { grid-column: 2 / -1; font-size: 0.8em; color: var(--warn); font-weight: 600; margin-top: -4px; }
+.add-row { margin-top: 12px; width: 100%; justify-content: center; border: 1.5px dashed var(--border-strong); background: transparent; border-radius: 14px; min-height: 46px; color: var(--accent-ink); font-weight: 650; display: flex; align-items: center; gap: 8px; }
+.add-row:hover { background: var(--accent-soft); border-color: var(--accent); }
+.list-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+
+/* Förhandsvisning */
+.preview { position: sticky; top: 78px; }
+.preview .card { padding: 18px; }
+.pv-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+.pv-head h2 { font-size: 1em; display: flex; align-items: center; gap: 8px; }
+.live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
+.switch-line { display: inline-flex; align-items: center; gap: 8px; font-size: 0.88em; font-weight: 600; cursor: pointer; user-select: none; }
+.toggle { position: relative; width: 40px; height: 24px; flex: none; }
+.toggle input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.toggle span { position: absolute; inset: 0; border-radius: 999px; background: var(--border-strong); transition: background-color .15s; pointer-events: none; }
+.toggle span::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: transform .15s; box-shadow: 0 1px 3px rgba(0,0,0,.25); }
+.toggle input:checked + span { background: var(--accent); }
+.toggle input:checked + span::after { transform: translateX(16px); }
+.toggle input:focus-visible + span { outline: 3px solid var(--accent); outline-offset: 2px; }
+.pv-stage { background: var(--surface-2); border-radius: 14px; padding: 14px; display: grid; place-items: center; min-height: 260px; }
+.pv-stage svg { width: 100%; height: auto; max-height: 62vh; display: block; }
+.pv-empty { text-align: center; color: var(--muted); max-width: 300px; font-size: 0.92em; }
+.pv-empty .big-ic { width: 54px; height: 54px; margin: 0 auto 10px; color: var(--border-strong); }
+.pv-status { display: flex; justify-content: space-between; gap: 10px; font-size: 0.84em; color: var(--muted); margin-top: 10px; flex-wrap: wrap; }
+.warnbox { background: var(--warn-soft); border-radius: 12px; padding: 10px 12px; margin-top: 12px; font-size: 0.88em; color: var(--text); }
+.warnbox b { color: var(--warn); }
+.warnbox .row { margin-top: 8px; }
+.pv-clues { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; font-size: 0.84em; }
+.pv-clues h3 { font-size: 0.78em; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+.pv-clues ol { list-style: none; display: grid; gap: 3px; }
+.pv-clues li { display: grid; grid-template-columns: 1.8em 1fr; }
+.pv-clues li b { color: var(--accent-ink); }
+
+/* AI-panel */
+.drop { border: 2px dashed var(--border-strong); border-radius: 16px; padding: 18px; text-align: center; background: var(--surface-2); transition: border-color .15s, background-color .15s; }
+.drop.over { border-color: var(--accent); background: var(--accent-soft); }
+.drop p { color: var(--muted); font-size: 0.9em; margin: 4px 0 10px; }
+.file-info { display: flex; align-items: center; gap: 10px; justify-content: space-between; background: var(--accent-soft); color: var(--accent-ink); border-radius: 12px; padding: 8px 12px; font-size: 0.9em; margin-top: 10px; text-align: left; }
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.grid-3 { display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 14px; }
+.level-info { font-size: 0.84em; color: var(--muted); margin-top: 6px; }
+.range-line { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+.range-line input[type=range] { flex: 1; accent-color: var(--accent); min-width: 0; }
+.range-line output { min-width: 2.2em; font-weight: 750; text-align: right; }
+.note { font-size: 0.84em; color: var(--muted); background: var(--surface-2); border-radius: 12px; padding: 10px 12px; }
+.status { font-size: 0.92em; border-radius: 12px; padding: 10px 12px; }
+.status.err { background: var(--err-soft); color: var(--err); }
+.status.ok { background: var(--ok-soft); color: var(--ok); }
+.status.busy { background: var(--surface-2); color: var(--muted); display: flex; align-items: center; gap: 10px; }
+.spinner { width: 18px; height: 18px; border-radius: 50%; border: 2.5px solid var(--border-strong); border-top-color: var(--accent); animation: spin .8s linear infinite; flex: none; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Exempel och sparade */
+.ex-group + .ex-group { margin-top: 18px; }
+.ex-group h3 { font-size: 0.8em; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+.ex-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+.ex-card { display: flex; flex-direction: column; gap: 6px; text-align: left; border: 1.5px solid var(--border); border-radius: 14px; padding: 12px 14px; background: var(--surface); transition: border-color .15s, transform .15s; }
+.ex-card:hover { border-color: var(--accent); }
+.ex-card .t { font-weight: 700; }
+.ex-card .m { display: flex; gap: 8px; align-items: center; font-size: 0.84em; color: var(--muted); }
+.saved-list { list-style: none; display: grid; gap: 8px; }
+.saved-item { display: flex; gap: 12px; align-items: center; justify-content: space-between; border: 1px solid var(--border); border-radius: 14px; padding: 10px 12px; flex-wrap: wrap; }
+.saved-item.current { border-color: var(--accent); background: var(--accent-soft); }
+.saved-item .t { font-weight: 700; }
+.saved-item .m { font-size: 0.84em; color: var(--muted); }
+.saved-item .row { gap: 6px; }
+.empty-msg { color: var(--muted); font-size: 0.92em; padding: 14px; border-radius: 12px; background: var(--surface-2); text-align: center; }
+
+/* Elevhjälp */
+.help-list { display: grid; gap: 4px; }
+.help-item { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px 4px; border-bottom: 1px solid var(--border); cursor: pointer; }
+.help-item:last-child { border-bottom: 0; }
+.help-item .t { font-weight: 650; }
+.help-item .d { font-size: 0.86em; color: var(--muted); }
+
+/* Dialoger */
+dialog { margin: auto; border: 0; border-radius: 22px; padding: 0; background: var(--surface); color: var(--text); box-shadow: var(--shadow-lg); width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 32px); }
+dialog::backdrop { background: rgba(20, 22, 18, 0.5); }
+.dlg { padding: 22px; display: grid; gap: 14px; }
+.dlg h2 { font-size: 1.2em; }
+.dlg-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+.copy-line { display: flex; gap: 8px; }
+.copy-line .input { flex: 1; min-width: 0; font-size: 0.85em; }
+.qr-wrap { display: grid; place-items: center; gap: 6px; padding: 14px; background: #fff; border-radius: 14px; border: 1px solid var(--border); justify-self: center; }
+.qr-wrap img, .qr-wrap canvas { display: block; }
+.qr-wrap span { color: #3b403b; font-size: 0.8em; }
+.radio-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.radio-card { position: relative; border: 1.5px solid var(--border); border-radius: 14px; padding: 10px 12px; cursor: pointer; display: grid; gap: 2px; }
+.radio-card input { position: absolute; opacity: 0; }
+.radio-card .t { font-weight: 700; }
+.radio-card .d { font-size: 0.8em; color: var(--muted); }
+.radio-card:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+.radio-card:has(input:focus-visible) { outline: 3px solid var(--accent); outline-offset: 2px; }
+.check-line { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+.check-line input { width: 20px; height: 20px; accent-color: var(--accent); }
+
+/* ---------- Spelläge ---------- */
+.play { position: fixed; inset: 0; z-index: 50; background: var(--bg); overflow-y: auto; overflow-x: hidden; display: flex; flex-direction: column; }
+.play-top { display: flex; align-items: center; gap: 12px 16px; padding: 10px 20px; border-bottom: 1px solid var(--border); background: var(--surface); flex-wrap: wrap; position: sticky; top: 0; z-index: 3; }
+.play-title { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1 1 220px; }
+.play-title h1 { font-size: 1.15em; line-height: 1.25; overflow-wrap: anywhere; }
+.play-stats { display: flex; align-items: center; gap: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.stat { display: inline-flex; align-items: center; gap: 6px; }
+.prog { width: 90px; height: 8px; border-radius: 999px; background: var(--surface-3); overflow: hidden; }
+.prog i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .3s; }
+.play-actions { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.play-body { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 380px); gap: 20px; padding: 18px 20px 30px; max-width: 1500px; width: 100%; margin: 0 auto; align-items: start; }
+.cluebar { display: flex; align-items: baseline; gap: 12px; background: var(--accent-soft); color: var(--text); border-radius: 14px; padding: 10px 16px; margin-bottom: 14px; min-height: 52px; font-size: 1.05em; }
+.cluebar .cb-n { font-weight: 800; color: var(--accent-ink); white-space: nowrap; }
+.board-wrap { position: relative; overflow: auto; padding: 2px; }
+.board { --cs: 40px; display: grid; gap: 2px; padding: 5px; background: var(--grid-back); border-radius: 10px; width: max-content; margin: 0 auto; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.board .rw { display: contents; }
+.cell { position: relative; width: var(--cs); height: var(--cs); }
+.cell.on { background: var(--cell); color: var(--cell-ink); border-radius: 3px; cursor: pointer; display: grid; place-items: center; }
+.cell .n { position: absolute; top: 1px; left: 3px; font-size: calc(var(--cs) * 0.27); line-height: 1; font-weight: 700; color: var(--num-ink); pointer-events: none; }
+.cell .l { font-size: calc(var(--cs) * 0.56); font-weight: 750; line-height: 1; padding-top: calc(var(--cs) * 0.08); text-transform: uppercase; pointer-events: none; }
+.cell.given { background: var(--given); }
+.cell.given .l { color: #4a514b; }
+.cell.word { background: var(--hl-word); }
+.cell.cur { background: var(--hl-cell); }
+.board.focused .cell.cur { box-shadow: inset 0 0 0 2px #1d3d27; }
+.cell.rev .l { color: var(--rev-ink); }
+.cell.bad { background: var(--wrong); }
+.cell.bad .l { color: var(--wrong-ink); }
+.cell.bad::after { content: ""; position: absolute; inset: 15%; background: linear-gradient(to top right, transparent 47%, rgba(163,21,11,.55) 48%, rgba(163,21,11,.55) 52%, transparent 53%); pointer-events: none; }
+.board.solved .cell.on { background: #dff3e4; }
+.kbd { position: absolute; width: 2px; height: 2px; opacity: 0; border: 0; padding: 0; font-size: 16px; caret-color: transparent; background: transparent; color: transparent; }
+.play-clues { display: grid; gap: 16px; }
+.play-clues section { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; }
+.play-clues h2 { font-size: 0.8em; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin: 0 0 6px 8px; }
+.play-clues ol { list-style: none; display: grid; gap: 2px; }
+.clue-btn { display: grid; grid-template-columns: 2em 1fr; gap: 4px; width: 100%; text-align: left; padding: 6px 8px; border-radius: 10px; line-height: 1.35; }
+.clue-btn:hover { background: var(--surface-2); }
+.clue-btn b { color: var(--accent-ink); }
+.clue-btn.active { background: var(--accent-soft); }
+.clue-btn.solved { color: var(--muted); }
+.clue-btn.solved span { text-decoration: line-through; text-decoration-thickness: 2px; }
+.ordbank { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 14px; }
+.ordbank h2 { font-size: 0.8em; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+.ordbank ul { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; }
+.ordbank li { background: var(--surface-2); border: 1px solid var(--border); border-radius: 999px; padding: 2px 12px; font-weight: 700; letter-spacing: 0.05em; font-size: 0.9em; }
+.ordbank li.used { text-decoration: line-through; color: var(--muted); opacity: 0.75; }
+@media (pointer: coarse) { .play-help { display: none; } }
+.play-help { font-size: 0.84em; color: var(--muted); margin-top: 12px; text-align: center; }
+.play.big { font-size: 1.25em; }
+.play.big .cluebar { font-size: 1.25em; }
+.own-link { font-weight: 700; font-size: 0.9em; }
+.play-msg { max-width: 520px; margin: 12vh auto; text-align: center; }
+.play-msg h1 { font-size: 1.4em; margin-bottom: 8px; }
+
+.result-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.result-stats div { background: var(--surface-2); border-radius: 14px; padding: 12px; text-align: center; }
+.result-stats b { display: block; font-size: 1.5em; line-height: 1.2; }
+.result-stats span { font-size: 0.8em; color: var(--muted); }
+.confetti { position: fixed; inset: 0; pointer-events: none; z-index: 100; overflow: hidden; }
+.confetti i { position: absolute; top: -20px; width: 10px; height: 14px; border-radius: 2px; animation: fall linear forwards; }
+@keyframes fall { to { transform: translateY(110vh) rotate(720deg); } }
+
+.toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(10px); background: var(--pill); color: var(--on-pill); padding: 10px 18px; border-radius: 12px; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; font-size: 0.92em; z-index: 200; max-width: calc(100vw - 32px); box-shadow: var(--shadow-lg); }
+.toast.show { opacity: 1; transform: translateX(-50%); }
+
+#printArea { display: none; }
+
+/* ---------- Responsivt ---------- */
+@media (max-width: 1240px) {
+  .layout { grid-template-columns: minmax(0, 1fr) minmax(320px, 0.85fr); }
+  .sidebar { grid-column: 1 / -1; position: static; display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: thin; }
+  .side-group { display: flex; gap: 6px; }
+  .side-label, .side-tip { display: none; }
+  .side-link { width: auto; white-space: nowrap; background: var(--surface); border: 1px solid var(--border); border-radius: 999px; padding: 6px 14px; min-height: 40px; }
+  .side-link[aria-current="true"] { border-color: var(--accent); background: var(--accent-soft); box-shadow: none; }
+}
+@media (max-width: 900px) {
+  .layout { grid-template-columns: minmax(0, 1fr); padding: 16px; gap: 16px; }
+  .preview { position: static; }
+  .play-body { grid-template-columns: minmax(0, 1fr); padding: 14px 16px 30px; }
+}
+@media (max-width: 680px) {
+  .topbar { flex-wrap: wrap; padding: 10px 16px; gap: 8px 10px; }
+  .brand-name { display: none; }
+  .title-wrap { order: 0; flex: 1 1 0; }
+  .top-actions { order: 2; width: 100%; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .top-actions .btn { padding: 0.4em 0.4em; font-size: 0.86em; }
+  .card { padding: 16px; border-radius: 16px; }
+  .meta-grid { grid-template-columns: 1fr; }
+  .rows-head { display: none; }
+  .wrow { grid-template-columns: 30px minmax(0, 1fr) auto; gap: 6px; padding: 8px 4px 10px; border-bottom: 1px solid var(--border); border-radius: 0; }
+  .wrow .wnum { grid-row: 1; grid-column: 1; }
+  .wrow .w-ans { grid-row: 1; grid-column: 2; }
+  .wrow .wtools { grid-row: 1; grid-column: 3; }
+  .wrow .w-clue { grid-row: 2; grid-column: 2 / -1; }
+  .wrow .wflag { grid-row: 3; }
+  .wflag { grid-column: 2 / -1; }
+  .grid-2, .grid-3 { grid-template-columns: 1fr; }
+  .radio-cards { grid-template-columns: 1fr; }
+  .pv-clues { grid-template-columns: 1fr; }
+  .play-top { padding: 10px 16px; position: static; gap: 8px 12px; }
+  .play-title { flex-basis: 100%; }
+  #pFull { display: none; }
+  .board { padding: 3px; }
+  .cluebar { position: sticky; top: 0; z-index: 4; box-shadow: 0 4px 12px rgba(0,0,0,.08); font-size: 0.98em; }
+  .play-actions .btn { padding: 0.3em 0.7em; }
+  .result-stats b { font-size: 1.2em; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+  .spinner { border-top-color: var(--accent); }
+}
+
+/* ---------- Utskrift ---------- */
+@media print {
+  @page { size: A4; margin: 14mm 15mm; }
+  html, body { background: #fff !important; color: #000 !important; font-size: 11pt; }
+  body > *:not(#printArea) { display: none !important; }
+  #printArea { display: block !important; font-family: var(--font-body); color: #000; }
+  .pr-page { break-after: auto; }
+  .pr-page + .pr-page { break-before: page; page-break-before: always; }
+  .pr-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12pt; border-bottom: 1.5pt solid #000; padding-bottom: 4pt; margin-bottom: 8pt; }
+  .pr-head h1 { font-size: 18pt; line-height: 1.2; }
+  .pr-meta { font-size: 9.5pt; color: #333; white-space: nowrap; }
+  .pr-name { display: flex; gap: 18pt; font-size: 10.5pt; margin: 6pt 0 10pt; }
+  .pr-name span { flex: 1; border-bottom: 0.75pt solid #000; padding-bottom: 2pt; }
+  .pr-name span:last-child { flex: 0.6; }
+  .pr-grid { text-align: center; margin: 4pt 0 10pt; }
+  .pr-grid svg { width: 100%; height: auto; max-height: var(--gmax, 150mm); }
+  .pr-bank { border: 0.75pt solid #000; border-radius: 4pt; padding: 5pt 8pt; margin-bottom: 10pt; font-size: 10pt; break-inside: avoid; }
+  .pr-bank b { display: block; font-size: 9pt; letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 2pt; }
+  .pr-bank span { display: inline-block; margin: 1pt 10pt 1pt 0; font-weight: 700; letter-spacing: 0.04em; }
+  .pr-clues { columns: 2; column-gap: 18pt; font-size: 10pt; line-height: 1.35; }
+  .pr-clues h2 { font-size: 11pt; text-transform: uppercase; letter-spacing: 0.06em; margin: 0 0 3pt; break-after: avoid; }
+  .pr-clues ol { list-style: none; margin: 0 0 8pt; padding: 0; }
+  .pr-clues li { display: grid; grid-template-columns: 2em 1fr; break-inside: avoid; margin-bottom: 2pt; }
+  .pr-clues .ans { font-weight: 700; letter-spacing: 0.04em; }
+  .pr-foot { margin-top: 8pt; font-size: 8pt; color: #555; }
+}
+</style>
+</head>
+<body>
+<!-- SVG-ikoner -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-save" viewBox="0 0 24 24"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7V3M8 21v-7h8v7"/></symbol>
+    <symbol id="i-print" viewBox="0 0 24 24"><path d="M7 9V3h10v6M7 17H4v-7a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v7h-3"/><path d="M7 14h10v7H7z"/></symbol>
+    <symbol id="i-share" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5M8 7h7"/></symbol>
+    <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.5V14M12 17h.01"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 6a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.6-4.5L4 8M4 4v4h4M4 13a8 8 0 0 0 14.6 4.5L20 16M20 20v-4h-4"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  </defs>
+</svg>
+
+<div id="app">
+  <header class="topbar">
+    <a class="brand" href="index.html" aria-label="Korsordsgeneratorn, till startsidan">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><rect x="2" y="2" width="6" height="6" rx="1.2" fill="#fff"/><rect x="9" y="2" width="6" height="6" rx="1.2" fill="#fff"/><rect x="16" y="2" width="6" height="6" rx="1.2" fill="#fff"/><rect x="9" y="9" width="6" height="6" rx="1.2" fill="#fff"/><rect x="9" y="16" width="6" height="6" rx="1.2" fill="#fff"/><rect x="2" y="16" width="6" height="6" rx="1.2" fill="#fff" opacity=".45"/></svg>
+      </span>
+      <span class="brand-name">Korsordsgeneratorn</span>
+    </a>
+    <div class="title-wrap">
+      <label class="sr-only" for="titleInput">Korsordets titel</label>
+      <input id="titleInput" class="title-input" type="text" maxlength="90" placeholder="Namnlös aktivitet" autocomplete="off">
+    </div>
+    <div class="top-actions">
+      <button class="btn ghost" id="saveBtn" type="button"><svg class="ic"><use href="#i-save"/></svg>Spara</button>
+      <button class="btn ghost" id="printBtn" type="button"><svg class="ic"><use href="#i-print"/></svg>Skriv ut</button>
+      <button class="btn pill" id="shareBtn" type="button"><svg class="ic"><use href="#i-share"/></svg>Dela</button>
+      <button class="btn primary" id="playBtn" type="button">Spela<svg class="ic" style="fill:currentColor;stroke:none"><use href="#i-play"/></svg></button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <nav class="sidebar" aria-label="Avsnitt">
+      <div class="side-group">
+        <div class="side-label">Innehåll</div>
+        <button class="side-link" type="button" data-panel="ord" aria-controls="panel-ord"><svg class="ic"><use href="#i-list"/></svg>Ord &amp; ledtrådar <span class="count" id="wordCount">0</span></button>
+        <button class="side-link" type="button" data-panel="ai" aria-controls="panel-ai"><svg class="ic"><use href="#i-spark"/></svg>Skapa med AI</button>
+        <button class="side-link" type="button" data-panel="exempel" aria-controls="panel-exempel"><svg class="ic"><use href="#i-book"/></svg>Exempel</button>
+      </div>
+      <div class="side-group">
+        <div class="side-label">Inställningar</div>
+        <button class="side-link" type="button" data-panel="hjalp" aria-controls="panel-hjalp"><svg class="ic"><use href="#i-help"/></svg>Elevhjälp</button>
+        <button class="side-link" type="button" data-panel="mina" aria-controls="panel-mina"><svg class="ic"><use href="#i-folder"/></svg>Mina korsord</button>
+        <button class="side-link" type="button" data-panel="visning" aria-controls="panel-visning"><svg class="ic"><use href="#i-eye"/></svg>Visning</button>
+      </div>
+      <div class="side-tip"><b>Tips</b>Klicka på Dela för att få en länk som eleverna kan öppna i Teams eller Classroom. Facit följer inte med.</div>
+    </nav>
+
+    <main class="center" id="main">
+      <!-- Ord & ledtrådar -->
+      <section class="panel card" id="panel-ord" aria-labelledby="h-ord">
+        <div class="card-head">
+          <div>
+            <h2 id="h-ord">Ord &amp; ledtrådar</h2>
+            <p class="sub">Skriv ett ord och en ledtråd per rad. Förhandsvisningen uppdateras medan du skriver.</p>
+          </div>
+        </div>
+        <div class="meta-grid">
+          <div>
+            <span class="field-label" id="lbl-amne">Ämne</span>
+            <div class="chips" id="subjectChips" role="group" aria-labelledby="lbl-amne"></div>
+            <input class="input" id="subjectOther" type="text" maxlength="40" placeholder="Skriv ämne" aria-label="Annat ämne" style="margin-top:8px;max-width:260px" hidden>
+          </div>
+          <div>
+            <span class="field-label" id="lbl-niva">Nivå</span>
+            <div class="chips" id="levelChips" role="radiogroup" aria-labelledby="lbl-niva">
+              <button type="button" class="chip" role="radio" data-level="grund">Grund</button>
+              <button type="button" class="chip" role="radio" data-level="medel">Medel</button>
+              <button type="button" class="chip" role="radio" data-level="avancerad">Avancerad</button>
+            </div>
+          </div>
+        </div>
+        <div class="rows-head" aria-hidden="true"><span>#</span><span>Ord</span><span>Ledtråd</span><span></span></div>
+        <ol class="wrows" id="rows"></ol>
+        <button class="add-row" id="addRow" type="button"><svg class="ic"><use href="#i-plus"/></svg>Lägg till rad</button>
+        <div class="list-actions">
+          <button class="btn ghost sm" id="bulkBtn" type="button">Klistra in lista</button>
+          <button class="btn ghost sm" id="sortBtn" type="button">Sortera A–Ö</button>
+          <button class="btn danger sm" id="clearBtn" type="button">Rensa listan</button>
+        </div>
+      </section>
+
+      <!-- Skapa med AI -->
+      <section class="panel card" id="panel-ai" aria-labelledby="h-ai" hidden>
+        <div class="card-head">
+          <div>
+            <h2 id="h-ai">Skapa med AI</h2>
+            <p class="sub">Skriv ett ämne eller ladda upp ett eget underlag, till exempel en text, en presentation eller en artikel. AI:n föreslår ord och ledtrådar som du sedan kan ändra.</p>
+          </div>
+        </div>
+        <div class="stack">
+          <div>
+            <label class="field-label" for="aiTopic">Ämne eller område</label>
+            <input class="input" id="aiTopic" type="text" maxlength="300" placeholder="T.ex. Franska revolutionen, cellbiologi eller begrepp i Macbeth">
+          </div>
+          <div class="drop" id="drop">
+            <svg class="ic" style="width:28px;height:28px;color:var(--muted)" aria-hidden="true"><use href="#i-upload"/></svg>
+            <p>Dra och släpp en fil här, eller välj en fil.<br>PDF, Word (.docx), PowerPoint (.pptx), .txt eller .md</p>
+            <input type="file" id="aiFile" accept=".pdf,.docx,.pptx,.txt,.md,.markdown,text/plain,application/pdf" class="sr-only" tabindex="-1">
+            <button class="btn ghost sm" id="aiFileBtn" type="button"><svg class="ic"><use href="#i-upload"/></svg>Välj fil</button>
+            <div class="file-info" id="fileInfo" hidden><span id="fileInfoText" role="status"></span><button class="icon-btn" id="fileClear" type="button" aria-label="Ta bort filen"><svg class="ic"><use href="#i-x"/></svg></button></div>
+          </div>
+          <div class="grid-3">
+            <div>
+              <label class="field-label" for="aiLevel">Nivå</label>
+              <select class="select input" id="aiLevel">
+                <option value="grund">Grund</option>
+                <option value="medel">Medel</option>
+                <option value="avancerad">Avancerad</option>
+              </select>
+              <p class="level-info" id="aiLevelInfo"></p>
+            </div>
+            <div>
+              <label class="field-label" for="aiCount">Antal ord</label>
+              <div class="range-line"><input type="range" id="aiCount" min="6" max="30" value="12"><output id="aiCountOut" for="aiCount">12</output></div>
+            </div>
+            <div>
+              <label class="field-label" for="aiLang">Språk</label>
+              <select class="select input" id="aiLang">
+                <option value="sv">Svenska</option>
+                <option value="en">Engelska</option>
+              </select>
+            </div>
+          </div>
+          <div class="row">
+            <button class="btn primary" id="aiGen" type="button"><svg class="ic"><use href="#i-spark"/></svg>Generera</button>
+            <button class="btn ghost" id="aiMore" type="button"><svg class="ic"><use href="#i-plus"/></svg>Lägg till fler ord</button>
+          </div>
+          <div id="aiStatus" role="status" aria-live="polite"></div>
+          <p class="note">Texten skickas till AI (Anthropic) för att skapa ord. Ladda inte upp personuppgifter.</p>
+        </div>
+      </section>
+
+      <!-- Exempel -->
+      <section class="panel card" id="panel-exempel" aria-labelledby="h-ex" hidden>
+        <div class="card-head">
+          <div>
+            <h2 id="h-ex">Exempel</h2>
+            <p class="sub">Färdiga korsord att använda direkt eller bygga vidare på.</p>
+          </div>
+        </div>
+        <div id="exList"></div>
+      </section>
+
+      <!-- Elevhjälp -->
+      <section class="panel card" id="panel-hjalp" aria-labelledby="h-hjalp" hidden>
+        <div class="card-head">
+          <div>
+            <h2 id="h-hjalp">Elevhjälp</h2>
+            <p class="sub">Välj vilket stöd eleverna får när de spelar. Nivån ger ett förslag som du kan ändra.</p>
+          </div>
+          <button class="btn ghost sm" id="helpReset" type="button">Återställ efter nivå</button>
+        </div>
+        <div class="help-list" id="helpList"></div>
+      </section>
+
+      <!-- Mina korsord -->
+      <section class="panel card" id="panel-mina" aria-labelledby="h-mina" hidden>
+        <div class="card-head">
+          <div>
+            <h2 id="h-mina">Mina korsord</h2>
+            <p class="sub">Sparas bara i den här webbläsaren. Exportera en fil om du vill flytta eller säkerhetskopiera.</p>
+          </div>
+          <button class="btn soft sm" id="newBtn" type="button"><svg class="ic"><use href="#i-plus"/></svg>Nytt korsord</button>
+        </div>
+        <ul class="saved-list" id="savedList"></ul>
+        <div class="list-actions">
+          <button class="btn ghost sm" id="exportBtn" type="button">Exportera som fil (.json)</button>
+          <button class="btn ghost sm" id="importBtn" type="button">Importera fil</button>
+          <input type="file" id="importFile" accept=".json,application/json" class="sr-only" tabindex="-1">
+        </div>
+      </section>
+
+      <!-- Visning -->
+      <section class="panel card" id="panel-visning" aria-labelledby="h-vis" hidden>
+        <div class="card-head"><div><h2 id="h-vis">Visning</h2><p class="sub">Gäller både redigering och spelläge på den här datorn.</p></div></div>
+        <div class="stack">
+          <div>
+            <span class="field-label">Textstorlek</span>
+            <div class="row"><button class="btn ghost sm" id="sizeMinus" type="button" aria-label="Mindre text">A−</button><button class="btn ghost sm" id="sizePlus" type="button" aria-label="Större text">A+</button></div>
+          </div>
+          <div>
+            <span class="field-label">Typsnitt</span>
+            <button class="btn ghost sm" id="fontToggle" type="button" aria-pressed="false">Dyslexivänligt typsnitt</button>
+          </div>
+          <div>
+            <span class="field-label">Tema</span>
+            <div class="row"><button class="btn ghost sm" type="button" data-theme-btn="light" aria-pressed="false">Ljust</button><button class="btn ghost sm" type="button" data-theme-btn="dark" aria-pressed="false">Mörkt</button></div>
+            <p class="level-info">Inget valt betyder att datorns inställning används.</p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <aside class="preview" aria-labelledby="h-pv">
+      <div class="card">
+        <div class="pv-head">
+          <h2 id="h-pv"><span class="live-dot" aria-hidden="true"></span>Förhandsvisning i realtid</h2>
+          <label class="switch-line"><span class="toggle"><input type="checkbox" id="hideAns"><span></span></span>Dölj svar</label>
+        </div>
+        <div class="pv-stage" id="pvStage"></div>
+        <div class="pv-status" id="pvStatus"></div>
+        <div id="pvWarn"></div>
+        <div class="pv-clues" id="pvClues"></div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<!-- Spelläge -->
+<div class="play" id="play" hidden role="region" aria-label="Spelläge">
+  <div class="play-top">
+    <div class="play-title"><h1 id="playTitle"></h1><span class="badge" id="playLevel"></span></div>
+    <div class="play-stats">
+      <span class="stat" id="timerWrap"><svg class="ic"><use href="#i-clock"/></svg><span id="playTimer" aria-label="Tid">00:00</span></span>
+      <span class="stat"><span class="prog" aria-hidden="true"><i id="progBar"></i></span><span id="playPct">0 %</span></span>
+    </div>
+    <div class="play-actions">
+      <button class="btn soft sm" id="pCheck" type="button">Kontrollera</button>
+      <button class="btn ghost sm" id="pWord" type="button">Visa ord</button>
+      <button class="btn ghost sm" id="pAll" type="button">Visa allt</button>
+      <button class="btn ghost sm" id="pReset" type="button">Börja om</button>
+      <button class="btn ghost sm" id="pBig" type="button" aria-pressed="false">Stor text</button>
+      <button class="btn ghost sm" id="pFont" type="button" aria-pressed="false">Dyslexivänligt</button>
+      <button class="btn ghost sm" id="pFull" type="button">Helskärm</button>
+      <button class="btn pill sm" id="pClose" type="button">Stäng</button>
+      <a class="own-link" id="pOwn" href="korsord-generator.html" hidden>Skapa ett eget korsord</a>
+    </div>
+  </div>
+  <div class="play-body" id="playBody">
+    <div class="play-main">
+      <div class="cluebar" id="clueBar" aria-live="polite"></div>
+      <div class="board-wrap" id="boardWrap">
+        <div class="board" id="board" role="grid" aria-label="Korsord"></div>
+        <input class="kbd" id="kbd" type="text" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" enterkeyhint="next" aria-label="Skriv i korsordet">
+      </div>
+      <p class="play-help">Klicka på en ruta och skriv. Piltangenter flyttar, Tab eller Enter går till nästa ord, mellanslag byter riktning och Esc lämnar rutnätet.</p>
+    </div>
+    <div class="play-clues">
+      <div class="ordbank" id="ordbank" hidden></div>
+      <section aria-labelledby="h-va"><h2 id="h-va">Vågrätt</h2><ol id="clA"></ol></section>
+      <section aria-labelledby="h-lo"><h2 id="h-lo">Lodrätt</h2><ol id="clD"></ol></section>
+    </div>
+  </div>
+</div>
+
+<!-- Dialoger -->
+<dialog id="dlgConfirm" aria-labelledby="cfTitle">
+  <form method="dialog" class="dlg">
+    <h2 id="cfTitle"></h2>
+    <p id="cfText" class="muted"></p>
+    <div class="dlg-actions"><button class="btn ghost" value="no">Avbryt</button><button class="btn primary" value="yes" id="cfOk">OK</button></div>
+  </form>
+</dialog>
+
+<dialog id="dlgBulk" aria-labelledby="bkTitle">
+  <form method="dialog" class="dlg">
+    <h2 id="bkTitle">Klistra in lista</h2>
+    <p class="muted">Ett ord per rad, följt av ledtråden. Skilj med tankstreck, semikolon eller tabb (som när du kopierar två kolumner från Excel).</p>
+    <label class="sr-only" for="bulkText">Lista med ord och ledtrådar</label>
+    <textarea class="input" id="bulkText" placeholder="Riksdag – Sveriges lagstiftande församling&#10;Kommun; Lokal nivå som ansvarar för skolan&#10;Val	Hålls vart fjärde år"></textarea>
+    <p class="muted" id="bulkCount" style="font-size:.86em"></p>
+    <div class="dlg-actions">
+      <button class="btn ghost" value="cancel">Avbryt</button>
+      <button class="btn ghost" value="replace" id="bulkReplace">Ersätt listan</button>
+      <button class="btn primary" value="append" id="bulkAppend">Lägg till</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlgShare" aria-labelledby="shTitle">
+  <div class="dlg">
+    <h2 id="shTitle">Dela korsordet</h2>
+    <p class="muted">Eleverna får bara spelvyn. Svaren syns inte, och de kan inte ändra korsordet.</p>
+    <div class="copy-line">
+      <label class="sr-only" for="shareUrl">Länk till korsordet</label>
+      <input class="input" id="shareUrl" type="text" readonly>
+      <button class="btn primary" id="copyBtn" type="button">Kopiera länk</button>
+    </div>
+    <div class="status err" id="shareWarn" hidden></div>
+    <div class="qr-wrap" id="qrWrap" hidden><div id="qr"></div><span>Skanna för att öppna</span></div>
+    <p class="note">Länken fungerar i Teams, Classroom, Google Drive och e-post. Klistra in den i ett inlägg eller en uppgift. Om du ändrar korsordet behöver du dela en ny länk.</p>
+    <div class="dlg-actions"><a class="btn ghost" id="shareOpen" href="#" target="_blank" rel="noopener">Öppna elevvyn</a><button class="btn pill" type="button" data-close>Klar</button></div>
+  </div>
+</dialog>
+
+<dialog id="dlgPrint" aria-labelledby="prTitle">
+  <form method="dialog" class="dlg">
+    <h2 id="prTitle">Skriv ut</h2>
+    <fieldset style="border:0;display:grid;gap:8px">
+      <legend class="field-label">Vad vill du skriva ut?</legend>
+      <div class="radio-cards">
+        <label class="radio-card"><input type="radio" name="prWhat" value="elev" checked><span class="t">Elevblad</span><span class="d">Tomt rutnät, ledtrådar och rad för namn</span></label>
+        <label class="radio-card"><input type="radio" name="prWhat" value="facit"><span class="t">Facit</span><span class="d">Ifyllt rutnät med svar</span></label>
+        <label class="radio-card"><input type="radio" name="prWhat" value="both"><span class="t">Båda</span><span class="d">Elevblad, sedan facit på ny sida</span></label>
+      </div>
+    </fieldset>
+    <label class="check-line"><input type="checkbox" id="prBank">Ta med ordbank på elevbladet</label>
+    <label class="check-line"><input type="checkbox" id="prFirst">Visa första bokstaven i varje ord</label>
+    <label class="check-line"><input type="checkbox" id="prLen" checked>Visa antal bokstäver efter ledtråden</label>
+    <div class="dlg-actions"><button class="btn ghost" value="cancel">Avbryt</button><button class="btn primary" value="print" id="prGo"><svg class="ic"><use href="#i-print"/></svg>Skriv ut</button></div>
+  </form>
+</dialog>
+
+<dialog id="dlgResult" aria-labelledby="rsTitle">
+  <div class="dlg">
+    <h2 id="rsTitle">Bra jobbat!</h2>
+    <p id="rsText" class="muted"></p>
+    <div class="result-stats" id="rsStats"></div>
+    <div class="dlg-actions"><button class="btn ghost" type="button" id="rsAgain">Spela igen</button><button class="btn primary" type="button" data-close>Visa korsordet</button></div>
+  </div>
+</dialog>
+
+<div id="printArea" aria-hidden="true"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="js/korsord-layout.js"></script>
+<script src="js/korsord-exempel.js"></script>
+<script>
+(function () {
+  'use strict';
+  const $ = (s, el) => (el || document).querySelector(s);
+  const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
+  const root = document.documentElement;
+
+  // Serverdelen på Vercel (samma projekt som skrivcoachen, se skrivcoach/README.md).
+  const KORSORD_URL = 'https://bionic-reading-skrivcoach.vercel.app/api/korsord';
+  const MAX_TEXT = 40000;
+  const QR_SRC = 'https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';
+  const Layout = window.KorsordLayout || null;
+
+  /* ---------- Hjälpfunktioner ---------- */
+  const mem = {};
+  const store = {
+    get(k, d) {
+      if (k in mem) { try { return JSON.parse(mem[k]); } catch (e) { return d; } }
+      try { const v = localStorage.getItem('korsord:' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; }
+    },
+    set(k, v) { try { mem[k] = JSON.stringify(v); localStorage.setItem('korsord:' + k, mem[k]); } catch (e) {} },
+    del(k) { delete mem[k]; try { localStorage.removeItem('korsord:' + k); } catch (e) {} }
+  };
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+  let toastTimer;
+  function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2600); }
+  function uid() { return 'k' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+  function hashStr(s) { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); }
+  function seeded(seed) { let s = (seed >>> 0) || 1; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+  function shuffle(arr, seed) { const a = arr.slice(), r = seeded(seed); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+  function norm(a) { if (Layout) { try { return String(Layout.normalize(a) || ''); } catch (e) {} } return String(a || '').toUpperCase().replace(/[^\p{L}\p{N}]/gu, ''); }
+  function fmtTime(sec) { sec = Math.max(0, Math.floor(sec)); const m = Math.floor(sec / 60), s = sec % 60; return (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s; }
+  function reducedMotion() { return window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches; }
+  function loadScript(src) {
+    return new Promise((resolve, reject) => {
+      if ($('script[data-src="' + src + '"]')) { resolve(); return; }
+      const s = document.createElement('script'); s.src = src; s.async = true; s.dataset.src = src;
+      s.onload = () => resolve(); s.onerror = () => { s.remove(); reject(new Error('Kunde inte ladda ' + src)); };
+      document.head.appendChild(s);
+    });
+  }
+  function download(name, text) {
+    const blob = new Blob([text], { type: 'application/json' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+  function fileSafe(s) { return (String(s || 'korsord').toLowerCase().replace(/[åä]/g, 'a').replace(/ö/g, 'o').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'korsord').slice(0, 50); }
+
+  const LEVELS = {
+    grund: { label: 'Grund', info: 'Vanliga ord och raka ledtrådar. Passar som introduktion eller repetition.' },
+    medel: { label: 'Medel', info: 'Centrala ämnesbegrepp med ledtrådar som kräver att man kan innehållet.' },
+    avancerad: { label: 'Avancerad', info: 'Svårare begrepp och ledtrådar som kräver resonemang och detaljkunskap.' }
+  };
+  const PRESETS = {
+    grund: { ordbank: true, forsta: true, kontrollera: true, visa: false, timer: false },
+    medel: { ordbank: false, forsta: false, kontrollera: true, visa: false, timer: false },
+    avancerad: { ordbank: false, forsta: false, kontrollera: false, visa: false, timer: true }
+  };
+  const HELP_KEYS = ['ordbank', 'forsta', 'kontrollera', 'visa', 'timer'];
+  const HELP_TEXT = {
+    ordbank: ['Visa ordbank', 'Alla svar visas i blandad ordning under rutnätet.'],
+    forsta: ['Visa första bokstaven', 'Första bokstaven i varje ord är redan ifylld.'],
+    kontrollera: ['Tillåt Kontrollera', 'Eleven kan markera rutor som är fel.'],
+    visa: ['Tillåt Visa ord och Visa allt', 'Eleven kan visa svaret på ett ord eller hela korsordet.'],
+    timer: ['Visa tidtagning', 'En klocka visar hur lång tid det har tagit.']
+  };
+  const SUBJECTS = ['Svenska', 'Engelska', 'Matematik', 'Historia', 'Samhällskunskap', 'Religion', 'Geografi', 'Biologi', 'Kemi', 'Fysik', 'Naturkunskap', 'Filosofi', 'Psykologi'];
+  const EXAMPLES = Array.isArray(window.KORSORD_EXEMPEL) ? window.KORSORD_EXEMPEL : [];
+
+  /* ---------- Visning: storlek, typsnitt, tema ---------- */
+  function applySize(n) { n = Math.max(1, Math.min(4, n | 0 || 2)); root.setAttribute('data-size', String(n)); store.set('size', n); }
+  function applyFont(f) {
+    root.setAttribute('data-font', f);
+    ['#fontToggle', '#pFont'].forEach(s => { const b = $(s); if (b) b.setAttribute('aria-pressed', String(f === 'dyslexi')); });
+    store.set('font', f);
+  }
+  function applyTheme(t) {
+    if (t) root.setAttribute('data-theme', t); else root.removeAttribute('data-theme');
+    $$('[data-theme-btn]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.themeBtn === t)));
+    store.set('theme', t || '');
+  }
+  applySize(store.get('size', 2));
+  applyFont(store.get('font', 'system'));
+  applyTheme(store.get('theme', ''));
+  $('#sizeMinus').addEventListener('click', () => applySize(+root.dataset.size - 1));
+  $('#sizePlus').addEventListener('click', () => applySize(+root.dataset.size + 1));
+  $('#fontToggle').addEventListener('click', () => applyFont(root.dataset.font === 'dyslexi' ? 'system' : 'dyslexi'));
+  $('#pFont').addEventListener('click', () => { applyFont(root.dataset.font === 'dyslexi' ? 'system' : 'dyslexi'); fitBoard(); });
+  $$('[data-theme-btn]').forEach(b => b.addEventListener('click', () => applyTheme(root.dataset.theme === b.dataset.themeBtn ? '' : b.dataset.themeBtn)));
+
+  /* ---------- Dialoger ---------- */
+  $$('dialog [data-close]').forEach(b => b.addEventListener('click', () => b.closest('dialog').close()));
+  function confirmDlg(title, text, okLabel) {
+    const d = $('#dlgConfirm');
+    $('#cfTitle').textContent = title; $('#cfText').textContent = text || ''; $('#cfOk').textContent = okLabel || 'OK';
+    d.returnValue = '';
+    return new Promise(resolve => {
+      d.addEventListener('close', function h() { d.removeEventListener('close', h); resolve(d.returnValue === 'yes'); });
+      d.showModal();
+      $('#cfOk').focus();
+    });
+  }
+
+  /* ---------- Rutnät (gemensamt för förhandsvisning, spel och utskrift) ---------- */
+  function cellsOf(p) {
+    const out = [];
+    for (let i = 0; i < p.answer.length; i++) out.push(p.dir === 'down' ? [p.row + i, p.col] : [p.row, p.col + i]);
+    return out;
+  }
+  function buildSolution(placed, rows, cols) {
+    const sol = [], num = [];
+    for (let r = 0; r < rows; r++) { sol.push(new Array(cols).fill('')); num.push(new Array(cols).fill(0)); }
+    placed.forEach(p => {
+      const chars = Array.from(p.answer);
+      p.answer = chars.join('');
+      chars.forEach((ch, i) => {
+        const r = p.dir === 'down' ? p.row + i : p.row, c = p.dir === 'down' ? p.col : p.col + i;
+        if (r >= 0 && r < rows && c >= 0 && c < cols && !sol[r][c]) sol[r][c] = ch;
+      });
+      if (p.row >= 0 && p.row < rows && p.col >= 0 && p.col < cols) num[p.row][p.col] = p.number;
+    });
+    return { sol, num };
+  }
+  // mode: 'screen' (mörk bakgrund) eller 'print' (svarta kanter). letters: true | false | 'first'
+  function gridSvg(placed, rows, cols, opts) {
+    const S = 10, { sol, num } = buildSolution(placed, rows, cols);
+    const first = {};
+    if (opts.letters === 'first') placed.forEach(p => { first[p.row + ',' + p.col] = 1; });
+    let s = '';
+    const pad = opts.mode === 'screen' ? 2.5 : 0.5;
+    const W = cols * S + pad * 2, H = rows * S + pad * 2;
+    s += '<svg xmlns="http://www.w3.org/2000/svg" viewBox="' + (-pad) + ' ' + (-pad) + ' ' + W + ' ' + H + '" role="img" aria-label="' + esc(opts.label || 'Korsord') + '" preserveAspectRatio="xMidYMin meet">';
+    if (opts.mode === 'screen') s += '<rect x="' + (-pad) + '" y="' + (-pad) + '" width="' + W + '" height="' + H + '" rx="2.5" fill="#1c211d" style="fill:var(--grid-back)"/>';
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+      if (!sol[r][c]) continue;
+      const x = c * S, y = r * S;
+      if (opts.mode === 'screen') s += '<rect x="' + (x + 0.45) + '" y="' + (y + 0.45) + '" width="' + (S - 0.9) + '" height="' + (S - 0.9) + '" rx="0.6" fill="#fffef9"/>';
+      else s += '<rect x="' + x + '" y="' + y + '" width="' + S + '" height="' + S + '" fill="#fff" stroke="#000" stroke-width="0.35"/>';
+      if (num[r][c]) s += '<text x="' + (x + 0.9) + '" y="' + (y + 3.1) + '" font-size="2.7" font-weight="700" fill="#3d443e" font-family="Arial, sans-serif">' + num[r][c] + '</text>';
+      const show = opts.letters === true || (opts.letters === 'first' && first[r + ',' + c]);
+      if (show) s += '<text x="' + (x + S / 2) + '" y="' + (y + 7.6) + '" font-size="5.6" font-weight="700" text-anchor="middle" fill="#151a16" font-family="Arial, sans-serif">' + esc(sol[r][c]) + '</text>';
+    }
+    return s + '</svg>';
+  }
+  function sortedClues(placed, dir) { return placed.map((p, k) => Object.assign({ k }, p)).filter(p => p.dir === dir).sort((a, b) => a.number - b.number); }
+
+  /* ---------- Delning: koda och avkoda ---------- */
+  function b64urlFromBytes(bytes) {
+    let bin = '';
+    for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  function bytesFromB64url(s) {
+    s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '=';
+    const bin = atob(s), out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+  async function streamBytes(bytes, stream) { return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer()); }
+  async function encodeShare(obj) {
+    const bytes = new TextEncoder().encode(JSON.stringify(obj));
+    if (typeof CompressionStream === 'function') {
+      try { return 'z' + b64urlFromBytes(await streamBytes(bytes, new CompressionStream('deflate-raw'))); } catch (e) { /* okomprimerat i stället */ }
+    }
+    return 'u' + b64urlFromBytes(bytes);
+  }
+  async function decodeShare(code) {
+    const kind = code.charAt(0), bytes = bytesFromB64url(code.slice(1));
+    let raw;
+    if (kind === 'z') {
+      if (typeof DecompressionStream !== 'function') throw new Error('old-browser');
+      raw = await streamBytes(bytes, new DecompressionStream('deflate-raw'));
+    } else if (kind === 'u') raw = bytes;
+    else throw new Error('bad');
+    return JSON.parse(new TextDecoder().decode(raw));
+  }
+  function helpToBits(h) { return HELP_KEYS.map(k => (h[k] ? 1 : 0)).join(''); }
+  function bitsToHelp(b) { const h = {}; HELP_KEYS.forEach((k, i) => { h[k] = String(b || '').charAt(i) === '1'; }); return h; }
+  function gameFromShare(o) {
+    if (!o || o.v !== 1 || !Array.isArray(o.w)) throw new Error('bad');
+    const rows = Math.min(60, Math.max(1, o.r | 0)), cols = Math.min(60, Math.max(1, o.c | 0));
+    const placed = o.w.slice(0, 80).map(w => ({
+      answer: String(w[0] || '').toUpperCase().slice(0, 40), clue: String(w[1] || '').slice(0, 300),
+      row: w[2] | 0, col: w[3] | 0, dir: w[4] === 1 ? 'down' : 'across', number: Math.max(1, w[5] | 0)
+    })).filter(p => p.answer.length >= 2 && p.row >= 0 && p.col >= 0 &&
+      (p.dir === 'down' ? p.row + Array.from(p.answer).length <= rows && p.col < cols : p.col + Array.from(p.answer).length <= cols && p.row < rows));
+    if (!placed.length) throw new Error('bad');
+    const niva = LEVELS[o.n] ? o.n : 'medel';
+    return { id: 's' + hashStr(JSON.stringify(o)), title: String(o.t || '').slice(0, 90), amne: String(o.a || '').slice(0, 40), niva, rows, cols, placed, help: bitsToHelp(o.h) };
+  }
+
+  /* =====================================================================
+     SPELLÄGE
+     ===================================================================== */
+  let G = null;        // aktuellt spel {id, title, niva, rows, cols, placed, help, student}
+  let S = null;        // spelstatus
+  let timerId = 0;
+
+  function cellKey(r, c) { return r + ',' + c; }
+  function openPlay(game, opts) {
+    opts = opts || {};
+    G = game; G.student = !!opts.student;
+    const { sol, num } = buildSolution(G.placed, G.rows, G.cols);
+    const map = [];
+    for (let r = 0; r < G.rows; r++) { map.push([]); for (let c = 0; c < G.cols; c++) map[r].push(sol[r][c] ? { a: -1, d: -1, ia: 0, id: 0 } : null); }
+    G.placed.forEach((p, k) => {
+      p.cells = cellsOf(Object.assign({}, p, { answer: Array.from(p.answer) }));
+      p.cells.forEach(([r, c], i) => { const m = map[r][c]; if (!m) return; if (p.dir === 'across') { m.a = k; m.ia = i; } else { m.d = k; m.id = i; } });
+    });
+    G.sol = sol; G.num = num; G.map = map;
+    G.order = sortedClues(G.placed, 'across').concat(sortedClues(G.placed, 'down')).map(p => p.k);
+    G.bank = shuffle(G.placed.map((p, k) => k), parseInt(hashStr(G.id), 36));
+
+    S = { cells: [], given: new Set(), rev: new Set(), bad: new Set(), elapsed: 0, hints: { check: 0, word: 0, all: false }, done: false, sel: null };
+    for (let r = 0; r < G.rows; r++) S.cells.push(new Array(G.cols).fill(''));
+    if (G.help.forsta) G.placed.forEach(p => { S.given.add(cellKey(p.row, p.col)); S.cells[p.row][p.col] = G.sol[p.row][p.col]; });
+
+    const saved = store.get('prog:' + G.id, null);
+    let restored = false;
+    if (saved && Array.isArray(saved.u) && saved.u.length === G.rows) {
+      saved.u.forEach((row, r) => { if (Array.isArray(row)) row.forEach((ch, c) => { if (c < G.cols && G.sol[r][c] && typeof ch === 'string' && !S.given.has(cellKey(r, c))) S.cells[r][c] = ch.slice(0, 2); }); });
+      (saved.rev || []).forEach(k => { if (typeof k === 'string') S.rev.add(k); });
+      S.elapsed = +saved.t || 0; S.hints = Object.assign(S.hints, saved.h || {}); S.done = !!saved.done;
+      restored = S.cells.some((row, r) => row.some((ch, c) => ch && !S.given.has(cellKey(r, c))));
+    }
+
+    $('#playTitle').textContent = G.title || 'Korsord';
+    const lv = $('#playLevel'); lv.textContent = LEVELS[G.niva].label; lv.className = 'badge ' + G.niva;
+    $('#pCheck').hidden = !G.help.kontrollera;
+    $('#pWord').hidden = $('#pAll').hidden = !G.help.visa;
+    $('#timerWrap').hidden = !G.help.timer;
+    $('#pClose').hidden = G.student;
+    $('#pOwn').hidden = !G.student;
+    $('#pFull').hidden = !document.fullscreenEnabled;
+    const big = !!store.get('big', false);
+    $('#play').classList.toggle('big', big); $('#pBig').setAttribute('aria-pressed', String(big));
+
+    renderBoard(); renderPlayClues(); renderBank();
+    $('#play').hidden = false;
+    document.body.style.overflow = 'hidden';
+    $('#play').scrollTop = 0;
+    selectWord(G.order[0]);
+    fitBoard();
+    startTimer();
+    if (restored && !S.done) toast('Du fortsätter där du slutade.');
+    if (!G.student) setTimeout(() => $('#kbd').focus({ preventScroll: true }), 50);
+  }
+  function closePlay() {
+    if (G && G.student) return;
+    saveProgress(); stopTimer();
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    $('#play').hidden = true; document.body.style.overflow = '';
+    G = null; S = null;
+    $('#playBtn').focus();
+  }
+  function cellLabel(r, c) {
+    const m = G.map[r][c], parts = [];
+    if (m.a >= 0) parts.push(G.placed[m.a].number + ' vågrätt, bokstav ' + (m.ia + 1) + ' av ' + G.placed[m.a].cells.length);
+    if (m.d >= 0) parts.push(G.placed[m.d].number + ' lodrätt, bokstav ' + (m.id + 1) + ' av ' + G.placed[m.d].cells.length);
+    const v = S.cells[r][c];
+    return parts.join('; ') + (v ? ', ifylld: ' + v : ', tom') + (S.bad.has(cellKey(r, c)) ? ', fel' : '');
+  }
+  function renderBoard() {
+    const b = $('#board');
+    b.style.gridTemplateColumns = 'repeat(' + G.cols + ', var(--cs))';
+    let h = '';
+    for (let r = 0; r < G.rows; r++) {
+      h += '<div class="rw" role="row">';
+      for (let c = 0; c < G.cols; c++) {
+        if (!G.sol[r][c]) { h += '<div class="cell" role="presentation"></div>'; continue; }
+        h += '<div class="cell on" role="gridcell" data-r="' + r + '" data-c="' + c + '">' + (G.num[r][c] ? '<span class="n" aria-hidden="true">' + G.num[r][c] + '</span>' : '') + '<span class="l" aria-hidden="true"></span></div>';
+      }
+      h += '</div>';
+    }
+    b.innerHTML = h;
+    b.classList.remove('solved');
+  }
+  function renderPlayClues() {
+    const li = p => '<li><button type="button" class="clue-btn" data-k="' + p.k + '"><b>' + p.number + '</b><span>' + esc(p.clue || '(ledtråd saknas)') + ' <span class="muted">(' + p.cells.length + ')</span></span></button></li>';
+    $('#clA').innerHTML = sortedClues(G.placed, 'across').map(p => li(Object.assign(p, { cells: G.placed[p.k].cells }))).join('') || '<li class="muted" style="padding:6px 8px">Inga ord</li>';
+    $('#clD').innerHTML = sortedClues(G.placed, 'down').map(p => li(Object.assign(p, { cells: G.placed[p.k].cells }))).join('') || '<li class="muted" style="padding:6px 8px">Inga ord</li>';
+  }
+  function renderBank() {
+    const ob = $('#ordbank');
+    ob.hidden = !G.help.ordbank;
+    if (!G.help.ordbank) return;
+    ob.innerHTML = '<h2>Ordbank</h2><ul>' + G.bank.map(k => '<li data-bk="' + k + '">' + esc(G.placed[k].answer) + '</li>').join('') + '</ul>';
+  }
+  function wordSolved(k) { return G.placed[k].cells.every(([r, c]) => S.cells[r][c] === G.sol[r][c]); }
+  function curWord() { if (!S.sel) return -1; const m = G.map[S.sel.r][S.sel.c]; return S.sel.dir === 'across' ? m.a : m.d; }
+  function refresh() {
+    const k = curWord(), inWord = new Set(k >= 0 ? G.placed[k].cells.map(([r, c]) => cellKey(r, c)) : []);
+    let filled = 0, total = 0;
+    $$('#board .cell.on').forEach(el => {
+      const r = +el.dataset.r, c = +el.dataset.c, key = cellKey(r, c), v = S.cells[r][c];
+      total++; if (v) filled++;
+      el.querySelector('.l').textContent = v;
+      el.classList.toggle('given', S.given.has(key));
+      el.classList.toggle('rev', S.rev.has(key));
+      el.classList.toggle('bad', S.bad.has(key));
+      el.classList.toggle('word', inWord.has(key));
+      el.classList.toggle('cur', !!S.sel && S.sel.r === r && S.sel.c === c);
+      el.setAttribute('aria-label', cellLabel(r, c));
+      el.setAttribute('aria-selected', String(!!S.sel && S.sel.r === r && S.sel.c === c));
+    });
+    const pct = total ? Math.round(filled / total * 100) : 0;
+    $('#playPct').textContent = pct + ' %'; $('#progBar').style.width = pct + '%';
+    $$('.clue-btn').forEach(b => {
+      const kk = +b.dataset.k, solved = wordSolved(kk);
+      b.classList.toggle('solved', solved);
+      b.classList.toggle('active', kk === k);
+      b.setAttribute('aria-label', G.placed[kk].number + (G.placed[kk].dir === 'across' ? ' vågrätt: ' : ' lodrätt: ') + (G.placed[kk].clue || '') + ', ' + G.placed[kk].cells.length + ' bokstäver' + (solved ? ', löst' : ''));
+    });
+    $$('#ordbank li').forEach(li => li.classList.toggle('used', wordSolved(+li.dataset.bk)));
+    if (k >= 0) {
+      const p = G.placed[k];
+      $('#clueBar').innerHTML = '<span class="cb-n">' + p.number + ' ' + (p.dir === 'across' ? 'vågrätt' : 'lodrätt') + '</span><span>' + esc(p.clue || '(ledtråd saknas)') + ' <span class="muted">(' + p.cells.length + ')</span></span>';
+      const kbd = $('#kbd');
+      kbd.setAttribute('aria-label', 'Skriv i korsordet. ' + cellLabel(S.sel.r, S.sel.c) + '. Ledtråd: ' + (p.clue || ''));
+      const cellEl = $('#board .cell[data-r="' + S.sel.r + '"][data-c="' + S.sel.c + '"]');
+      if (cellEl) { kbd.style.left = (cellEl.offsetLeft + cellEl.offsetWidth / 2) + 'px'; kbd.style.top = (cellEl.offsetTop + cellEl.offsetHeight / 2) + 'px'; }
+    }
+    $('#board').classList.toggle('solved', S.done && !S.hints.all);
+  }
+  function select(r, c, dir, quiet) {
+    const m = G.map[r] && G.map[r][c]; if (!m) return;
+    if (dir === 'across' && m.a < 0) dir = 'down';
+    if (dir === 'down' && m.d < 0) dir = 'across';
+    S.sel = { r, c, dir };
+    if (!quiet) refresh();
+  }
+  function selectWord(k, focus) {
+    const p = G.placed[k];
+    const empty = p.cells.find(([r, c]) => !S.cells[r][c]) || p.cells[0];
+    select(empty[0], empty[1], p.dir);
+    if (focus) $('#kbd').focus({ preventScroll: true });
+    const el = $('#board .cell[data-r="' + empty[0] + '"][data-c="' + empty[1] + '"]');
+    if (el && el.scrollIntoView) el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
+  function locked(r, c) { const k = cellKey(r, c); return S.given.has(k) || S.rev.has(k) || S.done; }
+  function stepInWord(delta) {
+    const k = curWord(); if (k < 0) return false;
+    const cells = G.placed[k].cells, i = cells.findIndex(([r, c]) => r === S.sel.r && c === S.sel.c);
+    const j = i + delta;
+    if (j < 0 || j >= cells.length) return false;
+    S.sel = { r: cells[j][0], c: cells[j][1], dir: S.sel.dir };
+    return true;
+  }
+  function typeLetter(ch) {
+    if (!S.sel || S.done) return;
+    ch = ch.toLocaleUpperCase('sv-SE');
+    // Ifyllda hjälpbokstäver: rätt bokstav går vidare, annars skrivs den i nästa lediga ruta.
+    if (locked(S.sel.r, S.sel.c)) {
+      if (S.cells[S.sel.r][S.sel.c] === ch) { stepInWord(1); afterChange(); return; }
+      while (locked(S.sel.r, S.sel.c) && stepInWord(1)) { /* hoppa fram */ }
+      if (locked(S.sel.r, S.sel.c)) { afterChange(); return; }
+    }
+    const { r, c } = S.sel;
+    S.cells[r][c] = ch; S.bad.delete(cellKey(r, c));
+    stepInWord(1);
+    afterChange();
+  }
+  function backspace() {
+    if (!S.sel || S.done) return;
+    const { r, c } = S.sel;
+    if (S.cells[r][c] && !locked(r, c)) { S.cells[r][c] = ''; S.bad.delete(cellKey(r, c)); }
+    else if (stepInWord(-1)) { const s = S.sel; if (!locked(s.r, s.c)) { S.cells[s.r][s.c] = ''; S.bad.delete(cellKey(s.r, s.c)); } }
+    afterChange();
+  }
+  function moveArrow(dr, dc) {
+    const want = dc ? 'across' : 'down', m = G.map[S.sel.r][S.sel.c];
+    if (S.sel.dir !== want && (want === 'across' ? m.a : m.d) >= 0) { select(S.sel.r, S.sel.c, want); return; }
+    let r = S.sel.r + dr, c = S.sel.c + dc;
+    while (r >= 0 && r < G.rows && c >= 0 && c < G.cols) { if (G.map[r][c]) { select(r, c, S.sel.dir); return; } r += dr; c += dc; }
+  }
+  function nextWord(delta) {
+    const k = curWord(), i = Math.max(0, G.order.indexOf(k));
+    const n = G.order.length;
+    selectWord(G.order[((i + delta) % n + n) % n]);
+  }
+  function afterChange() {
+    refresh(); saveProgress();
+    if (S.done) return;
+    const all = G.placed.every((p, k) => wordSolved(k));
+    if (all) finish(false);
+    else {
+      const full = $$('#board .cell.on').every(el => S.cells[+el.dataset.r][+el.dataset.c]);
+      if (full && !S.fullWarned) { S.fullWarned = true; toast(G.help.kontrollera ? 'Alla rutor är ifyllda, men något stämmer inte. Prova Kontrollera.' : 'Alla rutor är ifyllda, men något stämmer inte än.'); }
+      if (!full) S.fullWarned = false;
+    }
+  }
+  function stats() {
+    let total = 0, right = 0;
+    for (let r = 0; r < G.rows; r++) for (let c = 0; c < G.cols; c++) {
+      if (!G.sol[r][c] || S.given.has(cellKey(r, c))) continue;
+      total++;
+      if (S.cells[r][c] === G.sol[r][c] && !S.rev.has(cellKey(r, c))) right++;
+    }
+    return { total, right, pct: total ? Math.round(right / total * 100) : 100 };
+  }
+  function finish(revealedAll) {
+    S.done = true; stopTimer(); saveProgress(); refresh();
+    const st = stats();
+    $('#rsTitle').textContent = revealedAll ? 'Här är lösningen' : (st.pct === 100 ? 'Snyggt, allt rätt!' : 'Korsordet är klart!');
+    $('#rsText').textContent = revealedAll ? 'Hela korsordet visas nu. Jämför med det du hade skrivit.' : (st.pct === 100 ? 'Du löste hela korsordet på egen hand.' : 'Alla ord är på plats. Några bokstäver fick du hjälp med.');
+    const hints = S.hints.check + S.hints.word + (S.hints.all ? 1 : 0);
+    $('#rsStats').innerHTML =
+      '<div><b>' + fmtTime(S.elapsed) + '</b><span>Tid</span></div>' +
+      '<div><b>' + st.pct + ' %</b><span>Rätt på egen hand</span></div>' +
+      '<div><b>' + hints + '</b><span>' + (hints === 1 ? 'Hjälp använd' : 'Hjälp använda') + '</span></div>';
+    if (!revealedAll) confetti();
+    setTimeout(() => $('#dlgResult').showModal(), revealedAll ? 0 : 500);
+  }
+  function confetti() {
+    if (reducedMotion()) return;
+    const box = document.createElement('div'); box.className = 'confetti'; box.setAttribute('aria-hidden', 'true');
+    const colors = ['#2c7a4b', '#7dd19a', '#ffd966', '#f28b6b', '#5b8def', '#c084fc'];
+    let h = '';
+    for (let i = 0; i < 90; i++) h += '<i style="left:' + (Math.random() * 100) + '%;background:' + colors[i % colors.length] + ';animation-duration:' + (1.8 + Math.random() * 1.8) + 's;animation-delay:' + (Math.random() * 0.6) + 's;transform:rotate(' + (Math.random() * 360) + 'deg)"></i>';
+    box.innerHTML = h; document.body.appendChild(box);
+    setTimeout(() => box.remove(), 4500);
+  }
+  function saveProgress() {
+    if (!G || !S) return;
+    store.set('prog:' + G.id, { u: S.cells, rev: Array.from(S.rev), t: Math.round(S.elapsed), h: S.hints, done: S.done, at: Date.now() });
+  }
+  function startTimer() {
+    stopTimer();
+    let last = Date.now();
+    $('#playTimer').textContent = fmtTime(S.elapsed);
+    timerId = setInterval(() => {
+      const now = Date.now();
+      if (S && !S.done && document.visibilityState === 'visible') { S.elapsed += (now - last) / 1000; $('#playTimer').textContent = fmtTime(S.elapsed); if (Math.floor(S.elapsed) % 10 === 0) saveProgress(); }
+      last = now;
+    }, 1000);
+  }
+  function stopTimer() { clearInterval(timerId); timerId = 0; }
+  function fitBoard() {
+    if (!G || $('#play').hidden) return;
+    const wrap = $('#boardWrap'), big = $('#play').classList.contains('big');
+    const w = wrap.clientWidth - 14;
+    const narrow = window.innerWidth < 900;
+    const top = wrap.getBoundingClientRect().top + $('#play').scrollTop;
+    const h = narrow ? Infinity : Math.max(260, window.innerHeight - top - 60);
+    const gap = 2;
+    let cs = Math.floor(Math.min((w - gap * (G.cols - 1)) / G.cols, (h - gap * (G.rows - 1)) / G.rows));
+    cs = Math.max(narrow ? 17 : 26, Math.min(big ? 88 : 58, cs));
+    $('#board').style.setProperty('--cs', cs + 'px');
+    if (S && S.sel) refresh();
+  }
+  window.addEventListener('resize', () => { clearTimeout(fitBoard.t); fitBoard.t = setTimeout(fitBoard, 120); });
+
+  // Klick i rutnätet
+  $('#board').addEventListener('click', e => {
+    const el = e.target.closest('.cell.on'); if (!el || !S) return;
+    const r = +el.dataset.r, c = +el.dataset.c;
+    if (S.sel && S.sel.r === r && S.sel.c === c) select(r, c, S.sel.dir === 'across' ? 'down' : 'across');
+    else select(r, c, S.sel ? S.sel.dir : 'across');
+    $('#kbd').focus({ preventScroll: true });
+  });
+  $('#play').addEventListener('click', e => {
+    const b = e.target.closest('.clue-btn'); if (b) selectWord(+b.dataset.k, true);
+  });
+  const kbd = $('#kbd');
+  const SENT = '​';
+  function resetKbd() { kbd.value = SENT; try { kbd.setSelectionRange(1, 1); } catch (e) {} }
+  kbd.addEventListener('focus', () => { $('#board').classList.add('focused'); resetKbd(); });
+  kbd.addEventListener('blur', () => $('#board').classList.remove('focused'));
+  kbd.addEventListener('keydown', e => {
+    if (!S || e.ctrlKey || e.metaKey || e.altKey) return;
+    const k = e.key;
+    if (k === 'ArrowLeft') { e.preventDefault(); moveArrow(0, -1); }
+    else if (k === 'ArrowRight') { e.preventDefault(); moveArrow(0, 1); }
+    else if (k === 'ArrowUp') { e.preventDefault(); moveArrow(-1, 0); }
+    else if (k === 'ArrowDown') { e.preventDefault(); moveArrow(1, 0); }
+    else if (k === 'Backspace') { e.preventDefault(); backspace(); }
+    else if (k === 'Delete') { e.preventDefault(); const { r, c } = S.sel; if (!locked(r, c)) { S.cells[r][c] = ''; S.bad.delete(cellKey(r, c)); } afterChange(); }
+    else if (k === 'Tab' || k === 'Enter') { e.preventDefault(); nextWord(e.shiftKey ? -1 : 1); }
+    else if (k === ' ') { e.preventDefault(); select(S.sel.r, S.sel.c, S.sel.dir === 'across' ? 'down' : 'across'); }
+    else if (k === 'Escape') { e.preventDefault(); kbd.blur(); const f = $('.clue-btn.active') || $('.clue-btn'); if (f) f.focus(); }
+    else if (k.length === 1 && /[\p{L}\p{N}]/u.test(k)) { e.preventDefault(); typeLetter(k); }
+  });
+  // Mobiltangentbord skickar ofta inte riktiga tangenttryck, så vi läser fältets värde.
+  kbd.addEventListener('input', () => {
+    if (!S) return;
+    const v = kbd.value;
+    if (!v.includes(SENT) && v.length === 0) backspace();
+    else {
+      const chars = Array.from(v.replace(new RegExp(SENT, 'g'), '')).filter(ch => /[\p{L}\p{N}]/u.test(ch));
+      chars.forEach(typeLetter);
+    }
+    resetKbd();
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && G && !G.student && !$('#play').hidden && document.activeElement !== kbd && !document.querySelector('dialog[open]')) closePlay();
+  });
+
+  $('#pCheck').addEventListener('click', () => {
+    if (!S || S.done) return;
+    S.bad.clear(); let n = 0;
+    for (let r = 0; r < G.rows; r++) for (let c = 0; c < G.cols; c++) if (S.cells[r][c] && S.cells[r][c] !== G.sol[r][c]) { S.bad.add(cellKey(r, c)); n++; }
+    S.hints.check++; refresh(); saveProgress();
+    toast(n ? (n === 1 ? '1 ruta är fel. Den är markerad.' : n + ' rutor är fel. De är markerade.') : 'Inga fel hittills!');
+  });
+  $('#pWord').addEventListener('click', () => {
+    if (!S || S.done) return;
+    const k = curWord(); if (k < 0) return;
+    G.placed[k].cells.forEach(([r, c]) => { if (S.cells[r][c] !== G.sol[r][c]) { S.cells[r][c] = G.sol[r][c]; S.rev.add(cellKey(r, c)); } S.bad.delete(cellKey(r, c)); });
+    S.hints.word++; afterChange();
+    if (!S.done) nextWord(1);
+  });
+  $('#pAll').addEventListener('click', async () => {
+    if (!S || S.done) return;
+    if (!(await confirmDlg('Visa hela lösningen?', 'Alla svar fylls i och korsordet avslutas.', 'Visa allt'))) return;
+    for (let r = 0; r < G.rows; r++) for (let c = 0; c < G.cols; c++) if (G.sol[r][c] && S.cells[r][c] !== G.sol[r][c]) { S.cells[r][c] = G.sol[r][c]; S.rev.add(cellKey(r, c)); }
+    S.bad.clear(); S.hints.all = true;
+    finish(true);
+  });
+  $('#pReset').addEventListener('click', async () => {
+    if (!S) return;
+    if (!(await confirmDlg('Börja om?', 'Allt du har skrivit i korsordet tas bort.', 'Börja om'))) return;
+    store.del('prog:' + G.id);
+    openPlay(G, { student: G.student });
+  });
+  $('#rsAgain').addEventListener('click', () => { $('#dlgResult').close(); store.del('prog:' + G.id); openPlay(G, { student: G.student }); });
+  $('#pBig').addEventListener('click', () => {
+    const on = !$('#play').classList.contains('big');
+    $('#play').classList.toggle('big', on); $('#pBig').setAttribute('aria-pressed', String(on)); store.set('big', on); fitBoard();
+  });
+  $('#pFull').addEventListener('click', () => {
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    else $('#play').requestFullscreen().catch(() => toast('Helskärm fungerar inte här.'));
+  });
+  document.addEventListener('fullscreenchange', () => { $('#pFull').textContent = document.fullscreenElement ? 'Lämna helskärm' : 'Helskärm'; setTimeout(fitBoard, 100); });
+  $('#pClose').addEventListener('click', closePlay);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') saveProgress(); });
+
+  /* =====================================================================
+     ELEVLÄGE: sidan öppnades med #k= i adressen
+     ===================================================================== */
+  const hashCode = (location.hash.match(/^#k=([A-Za-z0-9_-]+)/) || [])[1];
+  window.addEventListener('hashchange', () => { if (/^#k=/.test(location.hash) || hashCode) location.reload(); });
+  if (hashCode) {
+    $('#app').remove();
+    document.title = 'Korsord';
+    decodeShare(hashCode).then(o => {
+      const game = gameFromShare(o);
+      document.title = (game.title || 'Korsord') + ' – korsord';
+      openPlay(game, { student: true });
+    }).catch(err => {
+      const p = $('#play'); p.hidden = false;
+      p.innerHTML = '<div class="play-msg card"><h1>Korsordet gick inte att öppna</h1><p class="muted">' +
+        (err && err.message === 'old-browser' ? 'Din webbläsare är för gammal för den här länken. Prova att öppna den i en uppdaterad webbläsare.' : 'Länken verkar vara ofullständig. Be läraren om en ny länk, och kontrollera att hela länken kom med.') +
+        '</p><p style="margin-top:14px"><a class="btn primary" href="korsord-generator.html">Skapa ett eget korsord</a></p></div>';
+    });
+    return; // resten av sidan (redigeraren) behövs inte för elever
+  }
+
+  /* =====================================================================
+     REDIGERAREN
+     ===================================================================== */
+  // Integritetsskyddet (påminnelse och maskning) laddas bara för läraren.
+  loadScript('js/privacy.js').catch(() => {});
+
+  function cleanWords(list) {
+    return (Array.isArray(list) ? list : []).slice(0, 80).map(w => ({ answer: String((w && w.answer) || '').slice(0, 40), clue: String((w && w.clue) || '').slice(0, 300) }));
+  }
+  function newPuzzle() {
+    return { id: uid(), title: '', amne: '', niva: 'medel', words: Array.from({ length: 5 }, () => ({ answer: '', clue: '' })), seed: 1 + Math.floor(Math.random() * 1e9), help: Object.assign({}, PRESETS.medel), updated: Date.now() };
+  }
+  function sanitizePuzzle(p) {
+    if (!p || typeof p !== 'object' || !Array.isArray(p.words)) return null;
+    const niva = LEVELS[p.niva] ? p.niva : 'medel';
+    const help = Object.assign({}, PRESETS[niva]);
+    if (p.help && typeof p.help === 'object') HELP_KEYS.forEach(k => { if (k in p.help) help[k] = !!p.help[k]; });
+    return {
+      id: typeof p.id === 'string' && /^[\w-]{1,40}$/.test(p.id) ? p.id : uid(),
+      title: String(p.title || '').slice(0, 90), amne: String(p.amne || '').slice(0, 40), niva,
+      words: cleanWords(p.words), seed: Math.abs(parseInt(p.seed, 10)) || 1 + Math.floor(Math.random() * 1e9), help, updated: +p.updated || Date.now()
+    };
+  }
+  let P = sanitizePuzzle(store.get('utkast', null)) || newPuzzle();
+  if (!P.words.length) P.words.push({ answer: '', clue: '' });
+  let layout = null;        // senaste resultatet från KorsordLayout.generate
+  let unplacedRows = new Set(), dupRows = new Set();
+  let layoutTimer = 0;
+
+  function hasWords() { return P.words.some(w => norm(w.answer) || w.clue.trim()); }
+  function computeLayout() {
+    unplacedRows = new Set();
+    if (!Layout) { layout = null; return; }
+    const items = [], map = [], seen = new Set();
+    dupRows = new Set();
+    P.words.forEach((w, i) => {
+      const a = norm(w.answer);
+      if (a.length < 2) return;
+      if (seen.has(a)) { dupRows.add(i); return; }
+      seen.add(a); items.push({ answer: a, clue: w.clue.trim() }); map.push(i);
+    });
+    if (!items.length) { layout = { rows: 0, cols: 0, grid: [], placed: [], unplaced: [] }; return; }
+    try {
+      const res = Layout.generate(items, { attempts: 40, seed: P.seed });
+      const placed = (res.placed || []).map(p => ({ answer: String(p.answer), clue: p.clue != null ? String(p.clue) : (items[p.index] ? items[p.index].clue : ''), row: p.row, col: p.col, dir: p.dir === 'down' ? 'down' : 'across', number: p.number, row_i: map[p.index] }));
+      const unplaced = (res.unplaced || []).map(u => ({ answer: String(u.answer), row_i: map[u.index] }));
+      unplaced.forEach(u => { if (u.row_i != null) unplacedRows.add(u.row_i); });
+      layout = { rows: res.rows, cols: res.cols, placed, unplaced };
+    } catch (e) {
+      console.error(e); layout = null;
+    }
+  }
+  function schedule() {
+    clearTimeout(layoutTimer);
+    layoutTimer = setTimeout(() => { computeLayout(); renderPreview(); markRows(); saveDraft(); }, 250);
+  }
+  function saveDraft() { P.updated = Date.now(); store.set('utkast', P); }
+  function updateNow() { clearTimeout(layoutTimer); computeLayout(); renderPreview(); markRows(); saveDraft(); }
+
+  /* ---------- Paneler ---------- */
+  function showPanel(name) {
+    $$('.side-link').forEach(b => b.setAttribute('aria-current', String(b.dataset.panel === name)));
+    $$('.panel').forEach(p => { p.hidden = p.id !== 'panel-' + name; });
+    store.set('panel', name);
+    if (name === 'mina') renderSaved();
+  }
+  $$('.side-link').forEach(b => b.addEventListener('click', () => {
+    showPanel(b.dataset.panel);
+    if (window.innerWidth < 900) $('#panel-' + b.dataset.panel).scrollIntoView({ block: 'start', behavior: reducedMotion() ? 'auto' : 'smooth' });
+  }));
+
+  /* ---------- Titel, ämne och nivå ---------- */
+  $('#titleInput').addEventListener('input', e => { P.title = e.target.value; saveDraft(); });
+  function renderSubjects() {
+    const set = SUBJECTS.slice();
+    EXAMPLES.forEach(ex => { if (ex && ex.amne && !set.includes(ex.amne)) set.push(ex.amne); });
+    const custom = P.amne && !set.includes(P.amne);
+    $('#subjectChips').innerHTML = set.map(s => '<button type="button" class="chip" data-subject="' + esc(s) + '" aria-pressed="' + (P.amne === s) + '">' + esc(s) + '</button>').join('') +
+      '<button type="button" class="chip" data-subject="__other" aria-pressed="' + custom + '">Annat</button>';
+    $('#subjectOther').hidden = !custom;
+    if (custom) $('#subjectOther').value = P.amne;
+  }
+  $('#subjectChips').addEventListener('click', e => {
+    const b = e.target.closest('[data-subject]'); if (!b) return;
+    const s = b.dataset.subject;
+    if (s === '__other') { $('#subjectOther').hidden = false; $$('#subjectChips .chip').forEach(c => c.setAttribute('aria-pressed', String(c === b))); P.amne = $('#subjectOther').value.trim(); $('#subjectOther').focus(); }
+    else { P.amne = P.amne === s ? '' : s; $('#subjectOther').hidden = true; renderSubjects(); }
+    saveDraft();
+  });
+  $('#subjectOther').addEventListener('input', e => { P.amne = e.target.value.trim().slice(0, 40); saveDraft(); });
+  function renderLevel() {
+    $$('#levelChips .chip').forEach(c => { const on = c.dataset.level === P.niva; c.setAttribute('aria-checked', String(on)); c.tabIndex = on ? 0 : -1; });
+  }
+  function setLevel(lv, announce) {
+    if (!LEVELS[lv]) return;
+    P.niva = lv; P.help = Object.assign({}, PRESETS[lv]);
+    renderLevel(); renderHelp(); saveDraft();
+    $('#aiLevel').value = lv; renderAiLevelInfo();
+    if (announce) toast('Elevhjälpen är anpassad till nivå ' + LEVELS[lv].label + '. Du kan ändra under Elevhjälp.');
+  }
+  $('#levelChips').addEventListener('click', e => { const b = e.target.closest('[data-level]'); if (b && b.dataset.level !== P.niva) setLevel(b.dataset.level, true); });
+  $('#levelChips').addEventListener('keydown', e => {
+    const order = ['grund', 'medel', 'avancerad'], i = order.indexOf(P.niva);
+    let j = -1;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') j = Math.min(2, i + 1);
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') j = Math.max(0, i - 1);
+    if (j >= 0 && j !== i) { e.preventDefault(); setLevel(order[j], true); $('#levelChips [data-level="' + order[j] + '"]').focus(); }
+  });
+
+  /* ---------- Ordrader ---------- */
+  function rowHtml(w, i, n) {
+    const no = i + 1;
+    return '<li class="wrow" data-i="' + i + '">' +
+      '<span class="wnum" aria-hidden="true">' + no + '</span>' +
+      '<input class="input w-ans" type="text" value="' + esc(w.answer) + '" placeholder="Ord" maxlength="40" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Ord ' + no + '">' +
+      '<input class="input w-clue" type="text" value="' + esc(w.clue) + '" placeholder="Ledtråd" maxlength="300" autocomplete="off" aria-label="Ledtråd ' + no + '">' +
+      '<div class="wtools">' +
+      '<button type="button" class="icon-btn" data-act="up" aria-label="Flytta upp rad ' + no + '"' + (i === 0 ? ' disabled' : '') + '><svg class="ic"><use href="#i-up"/></svg></button>' +
+      '<button type="button" class="icon-btn" data-act="down" aria-label="Flytta ned rad ' + no + '"' + (i === n - 1 ? ' disabled' : '') + '><svg class="ic"><use href="#i-down"/></svg></button>' +
+      '<button type="button" class="icon-btn del" data-act="del" aria-label="Ta bort rad ' + no + '"><svg class="ic"><use href="#i-x"/></svg></button>' +
+      '</div><span class="wflag" hidden>Får inte plats i rutnätet. Prova en ny layout eller ändra ordet.</span></li>';
+  }
+  function renderRows() {
+    $('#rows').innerHTML = P.words.map((w, i) => rowHtml(w, i, P.words.length)).join('');
+    markRows(); updateCount();
+  }
+  function markRows() {
+    $$('#rows .wrow').forEach(li => {
+      const i = +li.dataset.i, dup = dupRows.has(i), bad = dup || unplacedRows.has(i);
+      li.classList.toggle('unplaced', bad);
+      const f = li.querySelector('.wflag');
+      f.hidden = !bad;
+      f.textContent = dup ? 'Ordet finns redan i listan och används bara en gång.' : 'Får inte plats i rutnätet. Prova en ny layout eller ändra ordet.';
+    });
+    updateCount();
+  }
+  function updateCount() { $('#wordCount').textContent = P.words.filter(w => norm(w.answer).length >= 2).length; }
+  function focusRow(i, which) { const el = $('#rows .wrow[data-i="' + i + '"] ' + (which === 'clue' ? '.w-clue' : '.w-ans')); if (el) el.focus(); }
+  $('#rows').addEventListener('input', e => {
+    const li = e.target.closest('.wrow'); if (!li) return;
+    const w = P.words[+li.dataset.i]; if (!w) return;
+    if (e.target.classList.contains('w-ans')) w.answer = e.target.value; else w.clue = e.target.value;
+    schedule();
+  });
+  $('#rows').addEventListener('focusout', e => {
+    if (!e.target.classList.contains('w-ans')) return;
+    const li = e.target.closest('.wrow'), w = P.words[+li.dataset.i]; if (!w) return;
+    const n = norm(w.answer);
+    if (n !== w.answer) { w.answer = n; e.target.value = n; schedule(); }
+  });
+  $('#rows').addEventListener('keydown', e => {
+    if (e.key !== 'Enter') return;
+    const li = e.target.closest('.wrow'); if (!li) return;
+    e.preventDefault();
+    const i = +li.dataset.i;
+    if (e.target.classList.contains('w-ans')) focusRow(i, 'clue');
+    else if (i === P.words.length - 1) addRow(); else focusRow(i + 1, 'ans');
+  });
+  $('#rows').addEventListener('click', e => {
+    const b = e.target.closest('[data-act]'); if (!b) return;
+    const i = +b.closest('.wrow').dataset.i, act = b.dataset.act;
+    if (act === 'del') {
+      P.words.splice(i, 1);
+      if (!P.words.length) P.words.push({ answer: '', clue: '' });
+      renderRows(); updateNow();
+      focusRow(Math.min(i, P.words.length - 1), 'ans');
+    } else {
+      const j = act === 'up' ? i - 1 : i + 1;
+      if (j < 0 || j >= P.words.length) return;
+      [P.words[i], P.words[j]] = [P.words[j], P.words[i]];
+      renderRows(); updateNow();
+      const btn = $('#rows .wrow[data-i="' + j + '"] [data-act="' + act + '"]');
+      (btn && !btn.disabled ? btn : $('#rows .wrow[data-i="' + j + '"] .w-ans')).focus();
+    }
+  });
+  function addRow() {
+    if (P.words.length >= 80) { toast('Högst 80 ord i ett korsord.'); return; }
+    P.words.push({ answer: '', clue: '' });
+    renderRows(); saveDraft();
+    focusRow(P.words.length - 1, 'ans');
+  }
+  $('#addRow').addEventListener('click', addRow);
+  $('#sortBtn').addEventListener('click', () => {
+    P.words.sort((a, b) => { const x = norm(a.answer), y = norm(b.answer); if (!x) return 1; if (!y) return -1; return x.localeCompare(y, 'sv'); });
+    renderRows(); updateNow();
+  });
+  $('#clearBtn').addEventListener('click', async () => {
+    if (hasWords() && !(await confirmDlg('Rensa listan?', 'Alla ord och ledtrådar tas bort. Titel och inställningar finns kvar.', 'Rensa'))) return;
+    P.words = Array.from({ length: 5 }, () => ({ answer: '', clue: '' }));
+    renderRows(); updateNow();
+  });
+
+  /* ---------- Klistra in lista ---------- */
+  function parseBulk(text) {
+    const out = [];
+    String(text || '').split(/\r?\n/).forEach(line => {
+      line = line.trim(); if (!line) return;
+      let m = line.split('\t');
+      if (m.length < 2) { const i = line.search(/\s[–—-]\s|;|\s?[–—]\s?|:\s/); if (i >= 0) { const sep = line.slice(i).match(/^(\s[–—-]\s|;|\s?[–—]\s?|:\s)/)[0]; m = [line.slice(0, i), line.slice(i + sep.length)]; } else m = [line, '']; }
+      const answer = norm(m[0]); const clue = m.slice(1).join(' ').trim().replace(/^["']|["']$/g, '');
+      if (answer.length >= 2) out.push({ answer, clue });
+    });
+    return out;
+  }
+  $('#bulkBtn').addEventListener('click', () => { $('#bulkText').value = ''; $('#bulkCount').textContent = ''; $('#dlgBulk').showModal(); $('#bulkText').focus(); });
+  $('#bulkText').addEventListener('input', () => { const n = parseBulk($('#bulkText').value).length; $('#bulkCount').textContent = n ? n + (n === 1 ? ' ord hittades.' : ' ord hittades.') : ''; });
+  $('#dlgBulk').addEventListener('close', () => {
+    const v = $('#dlgBulk').returnValue; if (v !== 'append' && v !== 'replace') return;
+    const words = parseBulk($('#bulkText').value);
+    if (!words.length) { toast('Hittade inga ord. Skriv ett ord och en ledtråd per rad.'); return; }
+    if (v === 'replace') P.words = words;
+    else P.words = P.words.filter(w => norm(w.answer) || w.clue.trim()).concat(words);
+    P.words = P.words.slice(0, 80);
+    renderRows(); updateNow();
+    toast(words.length + ' ord lades till.');
+  });
+
+  /* ---------- Förhandsvisning ---------- */
+  let hideAnswers = !!store.get('hideAns', false);
+  $('#hideAns').checked = hideAnswers;
+  $('#hideAns').addEventListener('change', e => { hideAnswers = e.target.checked; store.set('hideAns', hideAnswers); renderPreview(); });
+  function renderPreview() {
+    const stage = $('#pvStage'), status = $('#pvStatus'), warn = $('#pvWarn'), clues = $('#pvClues');
+    if (!Layout) {
+      stage.innerHTML = '<div class="pv-empty">Layoutmotorn kunde inte laddas. Ladda om sidan och försök igen.</div>';
+      status.innerHTML = warn.innerHTML = clues.innerHTML = ''; return;
+    }
+    if (!layout || !layout.placed.length) {
+      stage.innerHTML = '<div class="pv-empty"><svg class="ic big-ic" aria-hidden="true"><use href="#i-grid"/></svg><p><b>Här visas korsordet.</b></p><p>Skriv minst två ord som har någon bokstav gemensam, skapa ord med AI eller välj ett exempel.</p>' +
+        '<div class="row" style="justify-content:center;margin-top:12px"><button type="button" class="btn soft sm" data-goto="ai">Skapa med AI</button><button type="button" class="btn ghost sm" data-goto="exempel">Exempel</button></div></div>';
+      status.innerHTML = clues.innerHTML = '';
+      warn.innerHTML = layout && layout.unplaced.length ? '<div class="warnbox"><b>Orden korsar inte varandra ännu.</b> Lägg till fler ord med gemensamma bokstäver.</div>' : '';
+      return;
+    }
+    stage.innerHTML = gridSvg(layout.placed, layout.rows, layout.cols, { mode: 'screen', letters: !hideAnswers, label: 'Förhandsvisning av korsordet med ' + layout.placed.length + ' ord' });
+    status.innerHTML = '<span>' + layout.placed.length + ' ord i rutnätet</span><span>' + layout.cols + ' × ' + layout.rows + ' rutor</span>';
+    warn.innerHTML = layout.unplaced.length ?
+      '<div class="warnbox" role="status"><b>' + (layout.unplaced.length === 1 ? '1 ord fick inte plats: ' : layout.unplaced.length + ' ord fick inte plats: ') + '</b>' + layout.unplaced.map(u => esc(u.answer)).join(', ') +
+      '. Orden behöver dela någon bokstav med ett annat ord.<div class="row"><button type="button" class="btn ghost sm" id="newLayout"><svg class="ic"><use href="#i-refresh"/></svg>Försök ny layout</button></div></div>' :
+      '<div class="row" style="margin-top:10px"><button type="button" class="btn ghost sm" id="newLayout"><svg class="ic"><use href="#i-refresh"/></svg>Försök ny layout</button></div>';
+    const li = p => '<li><b>' + p.number + '</b><span>' + esc(p.clue || '–') + '</span></li>';
+    clues.innerHTML = '<section><h3>Vågrätt</h3><ol>' + sortedClues(layout.placed, 'across').map(li).join('') + '</ol></section>' +
+      '<section><h3>Lodrätt</h3><ol>' + sortedClues(layout.placed, 'down').map(li).join('') + '</ol></section>';
+  }
+  $('.preview').addEventListener('click', e => {
+    if (e.target.closest('#newLayout')) {
+      const before = layout ? layout.placed.length : 0;
+      let best = null;
+      // prova några frön och behåll det som får in flest ord
+      for (let t = 0; t < 6; t++) {
+        P.seed = 1 + Math.floor(Math.random() * 1e9); computeLayout();
+        if (!best || (layout && layout.placed.length > best.n)) best = { n: layout ? layout.placed.length : 0, seed: P.seed };
+        if (layout && !layout.unplaced.length) break;
+      }
+      P.seed = best.seed; updateNow();
+      toast(layout && !layout.unplaced.length ? 'Ny layout klar. Alla ord fick plats.' : (layout && layout.placed.length > before ? 'Ny layout klar. Fler ord fick plats.' : 'Ny layout klar.'));
+    }
+    const g = e.target.closest('[data-goto]'); if (g) showPanel(g.dataset.goto);
+  });
+
+  /* ---------- Elevhjälp ---------- */
+  function renderHelp() {
+    $('#helpList').innerHTML = HELP_KEYS.map(k => '<label class="help-item"><span><span class="t">' + HELP_TEXT[k][0] + '</span><br><span class="d">' + HELP_TEXT[k][1] + '</span></span>' +
+      '<span class="toggle"><input type="checkbox" data-help="' + k + '"' + (P.help[k] ? ' checked' : '') + '><span></span></span></label>').join('');
+  }
+  $('#helpList').addEventListener('change', e => { const k = e.target.dataset.help; if (k) { P.help[k] = e.target.checked; saveDraft(); } });
+  $('#helpReset').addEventListener('click', () => { P.help = Object.assign({}, PRESETS[P.niva]); renderHelp(); saveDraft(); toast('Elevhjälpen följer nu nivå ' + LEVELS[P.niva].label + '.'); });
+
+  /* ---------- Exempel ---------- */
+  function renderExamples() {
+    const box = $('#exList');
+    if (!EXAMPLES.length) { box.innerHTML = '<p class="empty-msg">Exemplen kunde inte laddas. Ladda om sidan och försök igen.</p>'; return; }
+    const groups = {};
+    EXAMPLES.forEach((ex, i) => { if (!ex || !Array.isArray(ex.ord)) return; (groups[ex.amne || 'Övrigt'] = groups[ex.amne || 'Övrigt'] || []).push(i); });
+    const order = { grund: 0, medel: 1, avancerad: 2 };
+    box.innerHTML = Object.keys(groups).sort((a, b) => a.localeCompare(b, 'sv')).map(g => '<div class="ex-group"><h3>' + esc(g) + '</h3><div class="ex-list">' +
+      groups[g].sort((a, b) => (order[EXAMPLES[a].niva] || 0) - (order[EXAMPLES[b].niva] || 0)).map(i => {
+        const ex = EXAMPLES[i], lv = LEVELS[ex.niva] ? ex.niva : 'medel';
+        return '<button type="button" class="ex-card" data-ex="' + i + '"><span class="t">' + esc(ex.titel) + '</span><span class="m"><span class="badge ' + lv + '">' + LEVELS[lv].label + '</span>' + ex.ord.length + ' ord</span></button>';
+      }).join('') + '</div></div>').join('');
+  }
+  $('#exList').addEventListener('click', async e => {
+    const b = e.target.closest('[data-ex]'); if (!b) return;
+    const ex = EXAMPLES[+b.dataset.ex];
+    if (hasWords() && !(await confirmDlg('Använda exemplet?', 'Exemplet ”' + ex.titel + '” ersätter orden i redigeraren. Spara först om du vill behålla det du har.', 'Använd exemplet'))) return;
+    const lv = LEVELS[ex.niva] ? ex.niva : 'medel';
+    P = Object.assign(newPuzzle(), { title: String(ex.titel || ''), amne: String(ex.amne || ''), niva: lv, help: Object.assign({}, PRESETS[lv]), words: cleanWords(ex.ord).map(w => ({ answer: norm(w.answer), clue: w.clue })) });
+    renderAll(); showPanel('ord');
+    toast('Exemplet ”' + ex.titel + '” är inläst.');
+  });
+
+  /* ---------- Skapa med AI ---------- */
+  let aiFileData = null; // {name, text, total, truncated}
+  function renderAiLevelInfo() { $('#aiLevelInfo').textContent = LEVELS[$('#aiLevel').value].info; }
+  $('#aiLevel').addEventListener('change', renderAiLevelInfo);
+  $('#aiCount').addEventListener('input', e => { $('#aiCountOut').textContent = e.target.value; });
+  $('#aiFileBtn').addEventListener('click', () => $('#aiFile').click());
+  $('#aiFile').addEventListener('change', e => { const f = e.target.files && e.target.files[0]; if (f) handleFile(f); e.target.value = ''; });
+  const drop = $('#drop');
+  ['dragenter', 'dragover'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add('over'); }));
+  ['dragleave', 'drop'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); if (t === 'dragleave' && drop.contains(e.relatedTarget)) return; drop.classList.remove('over'); }));
+  drop.addEventListener('drop', e => { const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]; if (f) handleFile(f); });
+  $('#fileClear').addEventListener('click', () => { aiFileData = null; $('#fileInfo').hidden = true; toast('Filen är borttagen.'); });
+
+  async function readPdf(buf) {
+    if (typeof window.pdfjsLib === 'undefined') await loadScript('vendor/pdf.min.js');
+    try { pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdf.worker.min.js'; } catch (e) {}
+    const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+    let out = '';
+    for (let i = 1; i <= pdf.numPages && out.length < MAX_TEXT + 1000; i++) {
+      const page = await pdf.getPage(i), tc = await page.getTextContent();
+      out += tc.items.map(it => it.str + (it.hasEOL ? '\n' : ' ')).join('') + '\n\n';
+    }
+    return { text: out, pages: pdf.numPages };
+  }
+  async function readDocx(buf) {
+    if (typeof window.mammoth === 'undefined') await loadScript('vendor/mammoth.browser.min.js');
+    return { text: (await mammoth.extractRawText({ arrayBuffer: buf })).value || '' };
+  }
+  async function readPptx(buf) {
+    if (typeof window.JSZip === 'undefined') await loadScript('vendor/jszip.min.js');
+    const zip = await JSZip.loadAsync(buf);
+    const slides = Object.keys(zip.files).filter(n => /^ppt\/slides\/slide\d+\.xml$/.test(n)).sort((a, b) => parseInt(a.match(/(\d+)\.xml$/)[1], 10) - parseInt(b.match(/(\d+)\.xml$/)[1], 10));
+    const parser = new DOMParser();
+    let out = '';
+    for (const n of slides) {
+      const xml = parser.parseFromString(await zip.file(n).async('string'), 'application/xml');
+      const paras = Array.from(xml.getElementsByTagName('a:p')).map(p => Array.from(p.getElementsByTagName('a:t')).map(t => t.textContent).join('')).filter(Boolean);
+      out += paras.join('\n') + '\n\n';
+      if (out.length > MAX_TEXT + 1000) break;
+    }
+    return { text: out, pages: slides.length };
+  }
+  async function handleFile(file) {
+    const name = file.name || 'fil', ext = (name.split('.').pop() || '').toLowerCase();
+    const info = $('#fileInfo'), txt = $('#fileInfoText');
+    if (file.size > 30 * 1024 * 1024) { setAiStatus('err', 'Filen är för stor (högst 30 MB).'); return; }
+    if (!['pdf', 'docx', 'pptx', 'txt', 'md', 'markdown'].includes(ext)) { setAiStatus('err', 'Den filtypen kan inte läsas. Använd PDF, Word (.docx), PowerPoint (.pptx), .txt eller .md.'); return; }
+    info.hidden = false; txt.textContent = 'Läser ' + name + ' …';
+    try {
+      let res;
+      if (ext === 'txt' || ext === 'md' || ext === 'markdown') res = { text: await file.text() };
+      else {
+        const buf = await file.arrayBuffer();
+        res = ext === 'pdf' ? await readPdf(buf) : ext === 'docx' ? await readDocx(buf) : await readPptx(buf);
+      }
+      const clean = String(res.text || '').replace(/[ \t ]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
+      if (!clean) { aiFileData = null; txt.textContent = 'Hittade ingen text i ' + name + '. Om det är en inskannad PDF går texten inte att läsa.'; return; }
+      aiFileData = { name, text: clean.slice(0, MAX_TEXT), total: clean.length, truncated: clean.length > MAX_TEXT };
+      txt.textContent = 'Läste ' + aiFileData.text.length.toLocaleString('sv-SE') + ' tecken från ' + name +
+        (aiFileData.truncated ? ' (de första 40 000 av ' + clean.length.toLocaleString('sv-SE') + ' tecken används)' : '') + '.';
+      setAiStatus('', '');
+    } catch (err) {
+      console.error(err); aiFileData = null;
+      txt.textContent = 'Kunde inte läsa ' + name + '. Kontrollera att filen inte är skadad eller lösenordsskyddad.';
+    }
+  }
+  function setAiStatus(kind, msg) {
+    const el = $('#aiStatus');
+    if (!msg) { el.innerHTML = ''; return; }
+    el.innerHTML = '<div class="status ' + kind + '">' + (kind === 'busy' ? '<span class="spinner" aria-hidden="true"></span>' : '') + '<span>' + esc(msg) + '</span></div>';
+  }
+  function statusMessage(code) {
+    if (code === 400) return 'Förfrågan kunde inte behandlas. Kontrollera ämnet och försök igen.';
+    if (code === 403) return 'AI-tjänsten är inte tillgänglig från den här sidan just nu.';
+    if (code === 413) return 'Texten är för lång. Prova med en kortare fil.';
+    if (code === 422) return 'AI:n kunde inte skapa ord av underlaget. Prova ett tydligare ämne eller en annan text.';
+    if (code === 429) return 'Många använder tjänsten just nu. Vänta en minut och försök igen.';
+    return 'Något gick fel hos AI-tjänsten. Försök igen om en stund.';
+  }
+  let aiBusy = false;
+  async function aiGenerate(mode) {
+    if (aiBusy) return;
+    const topic = $('#aiTopic').value.trim(), text = aiFileData ? aiFileData.text : '';
+    if (!topic && !text) { setAiStatus('err', 'Skriv ett ämne eller ladda upp en fil först.'); $('#aiTopic').focus(); return; }
+    if (mode === 'replace' && hasWords() && !(await confirmDlg('Ersätta listan?', 'De ord du har nu ersätts av nya ord från AI:n. Välj ”Lägg till fler ord” om du vill behålla dem.', 'Ersätt'))) return;
+    const existing = P.words.map(w => norm(w.answer)).filter(a => a.length >= 2);
+    const level = $('#aiLevel').value, count = Math.max(6, Math.min(30, +$('#aiCount').value || 12));
+    let payload = { topic, text, level, count, language: $('#aiLang').value === 'en' ? 'en' : 'sv', avoid: mode === 'append' ? existing : [] };
+    try { if (window.__privacyGuard && window.__privacyGuard.maskString) { payload.topic = window.__privacyGuard.maskString(payload.topic); payload.text = window.__privacyGuard.maskString(payload.text); } } catch (e) {}
+    aiBusy = true; $('#aiGen').disabled = $('#aiMore').disabled = true;
+    setAiStatus('busy', mode === 'append' ? 'AI:n letar fler ord … det tar ofta 10–30 sekunder.' : 'AI:n skapar ord och ledtrådar … det tar ofta 10–30 sekunder.');
+    const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+    const tm = setTimeout(() => ctrl && ctrl.abort(), 90000);
+    try {
+      let res;
+      try { res = await fetch(KORSORD_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload), signal: ctrl ? ctrl.signal : undefined }); }
+      catch (e) { throw Object.assign(new Error(e && e.name === 'AbortError' ? 'Det tog för lång tid att få svar. Försök igen, gärna med färre ord eller en kortare text.' : 'Det gick inte att nå AI-tjänsten. Kontrollera internetanslutningen och försök igen.'), { shown: true }); }
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || (data && data.error)) throw Object.assign(new Error((data && typeof data.error === 'string' && data.error) || statusMessage(res.status)), { shown: true });
+      const seen = new Set(mode === 'append' ? existing : []);
+      const words = cleanWords(data.words).map(w => ({ answer: norm(w.answer), clue: w.clue.trim() })).filter(w => {
+        if (w.answer.length < 2 || seen.has(w.answer)) return false; seen.add(w.answer); return true;
+      });
+      if (!words.length) throw Object.assign(new Error(mode === 'append' ? 'AI:n hittade inga nya ord. Prova ett bredare ämne.' : 'AI:n gav inga användbara ord. Prova att formulera ämnet annorlunda.'), { shown: true });
+      if (mode === 'replace') {
+        P.words = words; P.seed = 1 + Math.floor(Math.random() * 1e9);
+        if (!P.title.trim() && data.title) P.title = String(data.title).slice(0, 90);
+        if (level !== P.niva) setLevel(level, false);
+      } else {
+        P.words = P.words.filter(w => norm(w.answer) || w.clue.trim()).concat(words).slice(0, 80);
+      }
+      renderAll();
+      setAiStatus('ok', (mode === 'append' ? words.length + ' nya ord lades till.' : words.length + ' ord skapades.') + ' Läs igenom ledtrådarna och ändra vid behov.');
+      toast(mode === 'append' ? words.length + ' nya ord lades till.' : 'Klart! ' + words.length + ' ord skapades.');
+    } catch (err) {
+      if (!err || !err.shown) console.error(err);
+      setAiStatus('err', err && err.shown ? err.message : 'Något gick fel. Försök igen.');
+    } finally {
+      clearTimeout(tm); aiBusy = false; $('#aiGen').disabled = $('#aiMore').disabled = false;
+    }
+  }
+  $('#aiGen').addEventListener('click', () => aiGenerate('replace'));
+  $('#aiMore').addEventListener('click', () => aiGenerate('append'));
+
+  /* ---------- Spela ---------- */
+  function currentGame() {
+    updateNow();
+    if (!layout || !layout.placed.length) { toast('Skriv minst två ord som korsar varandra först.'); return null; }
+    const placed = layout.placed.map(p => ({ answer: p.answer, clue: p.clue, row: p.row, col: p.col, dir: p.dir, number: p.number }));
+    const sig = placed.map(p => p.answer + p.row + ',' + p.col + p.dir).join('|');
+    return { id: 'e' + hashStr(P.id + '|' + sig), title: P.title.trim() || 'Namnlös aktivitet', amne: P.amne, niva: P.niva, rows: layout.rows, cols: layout.cols, placed, help: Object.assign({}, P.help) };
+  }
+  $('#playBtn').addEventListener('click', () => { const g = currentGame(); if (g) openPlay(g, { student: false }); });
+
+  /* ---------- Dela ---------- */
+  let qrFailed = false;
+  $('#shareBtn').addEventListener('click', async () => {
+    const g = currentGame(); if (!g) return;
+    const payload = { v: 1, t: g.title, a: g.amne, n: g.niva, h: helpToBits(g.help), r: g.rows, c: g.cols, w: g.placed.map(p => [p.answer, p.clue, p.row, p.col, p.dir === 'down' ? 1 : 0, p.number]) };
+    let url;
+    try { url = location.href.split('#')[0].split('?')[0] + '#k=' + await encodeShare(payload); }
+    catch (e) { console.error(e); toast('Länken kunde inte skapas.'); return; }
+    $('#shareUrl').value = url; $('#shareOpen').href = url;
+    const warn = $('#shareWarn');
+    warn.hidden = url.length <= 6000;
+    warn.textContent = 'Länken är lång (' + url.length.toLocaleString('sv-SE') + ' tecken) och kan bli avklippt i vissa program. Korta ledtrådarna eller använd färre ord om länken inte fungerar.';
+    $('#qr').innerHTML = ''; $('#qrWrap').hidden = true;
+    $('#dlgShare').showModal();
+    $('#copyBtn').focus();
+    if (qrFailed) return;
+    try {
+      if (typeof window.QRCode === 'undefined') await loadScript(QR_SRC);
+      if (url.length > 2300) return; // för lång för en läsbar QR-kod
+      new window.QRCode($('#qr'), { text: url, width: 180, height: 180, colorDark: '#000000', colorLight: '#ffffff', correctLevel: window.QRCode.CorrectLevel.L });
+      $('#qrWrap').hidden = false;
+    } catch (e) { qrFailed = !window.QRCode; $('#qr').innerHTML = ''; $('#qrWrap').hidden = true; }
+  });
+  $('#copyBtn').addEventListener('click', async () => {
+    const inp = $('#shareUrl');
+    try { await navigator.clipboard.writeText(inp.value); }
+    catch (e) { inp.select(); try { document.execCommand('copy'); } catch (e2) {} }
+    $('#copyBtn').textContent = 'Kopierad!'; toast('Länken är kopierad.');
+    setTimeout(() => { $('#copyBtn').textContent = 'Kopiera länk'; }, 2000);
+  });
+  $('#shareUrl').addEventListener('focus', e => e.target.select());
+
+  /* ---------- Skriv ut ---------- */
+  $('#printBtn').addEventListener('click', () => {
+    if (!currentGame()) return;
+    $('#prBank').checked = !!P.help.ordbank; $('#prFirst').checked = !!P.help.forsta;
+    $('#dlgPrint').showModal();
+  });
+  function buildPrint(what, opt) {
+    const g = currentGame(); if (!g) return false;
+    const meta = [g.amne, 'Nivå: ' + LEVELS[g.niva].label].filter(Boolean).map(esc).join(' · ');
+    const clueList = (dir, withAns) => sortedClues(g.placed, dir).map(p => '<li><b>' + p.number + '</b><span>' + (withAns ? '<span class="ans">' + esc(p.answer) + '</span> – ' : '') + esc(p.clue || '') + (opt.len && !withAns ? ' (' + Array.from(p.answer).length + ')' : '') + '</span></li>').join('');
+    const clues = withAns => '<div class="pr-clues"><h2>Vågrätt</h2><ol>' + clueList('across', withAns) + '</ol><h2>Lodrätt</h2><ol>' + clueList('down', withAns) + '</ol></div>';
+    const bank = shuffle(g.placed.map(p => p.answer), parseInt(hashStr(g.id), 36));
+    // Rutnätet krymper när ledtrådarna är många, så att elevbladet ryms på en A4.
+    const gridMax = extra => 'style="--gmax:' + Math.round(Math.max(90, Math.min(165, 205 - g.placed.length * 4.6 - extra))) + 'mm"';
+    let h = '';
+    if (what === 'elev' || what === 'both') {
+      h += '<section class="pr-page"><header class="pr-head"><h1>' + esc(g.title) + '</h1><span class="pr-meta">' + meta + '</span></header>' +
+        '<div class="pr-name"><span>Namn:</span><span>Klass:</span></div>' +
+        '<div class="pr-grid" ' + gridMax(opt.bank ? 16 : 0) + '>' + gridSvg(g.placed, g.rows, g.cols, { mode: 'print', letters: opt.first ? 'first' : false, label: 'Korsord' }) + '</div>' +
+        (opt.bank ? '<div class="pr-bank"><b>Ordbank</b>' + bank.map(a => '<span>' + esc(a) + '</span>').join('') + '</div>' : '') +
+        clues(false) + '</section>';
+    }
+    if (what === 'facit' || what === 'both') {
+      h += '<section class="pr-page"><header class="pr-head"><h1>Facit: ' + esc(g.title) + '</h1><span class="pr-meta">' + meta + '</span></header>' +
+        '<div class="pr-grid" ' + gridMax(8) + '>' + gridSvg(g.placed, g.rows, g.cols, { mode: 'print', letters: true, label: 'Facit' }) + '</div>' + clues(true) + '</section>';
+    }
+    $('#printArea').innerHTML = h;
+    return true;
+  }
+  $('#dlgPrint').addEventListener('close', () => {
+    if ($('#dlgPrint').returnValue !== 'print') return;
+    const what = ($('input[name="prWhat"]:checked') || {}).value || 'elev';
+    if (buildPrint(what, { bank: $('#prBank').checked, first: $('#prFirst').checked, len: $('#prLen').checked })) setTimeout(() => window.print(), 60);
+  });
+  window.__korsordBuildPrint = buildPrint; // används vid test
+
+  /* ---------- Spara, Mina korsord, export och import ---------- */
+  function savedList() { const l = store.get('lista', []); return Array.isArray(l) ? l.map(sanitizePuzzle).filter(Boolean) : []; }
+  function saveCurrent() {
+    const list = savedList(), i = list.findIndex(p => p.id === P.id);
+    P.updated = Date.now();
+    const copy = JSON.parse(JSON.stringify(P));
+    if (i >= 0) list[i] = copy; else list.unshift(copy);
+    store.set('lista', list); saveDraft();
+    let ok = false; try { ok = localStorage.getItem('korsord:lista') !== null; } catch (e) {}
+    toast(ok ? 'Sparat i Mina korsord.' : 'Sparat tillfälligt. Webbläsaren tillåter inte lagring, så exportera en fil för att behålla korsordet.');
+    if (!$('#panel-mina').hidden) renderSaved();
+  }
+  $('#saveBtn').addEventListener('click', saveCurrent);
+  document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's' && $('#play').hidden) { e.preventDefault(); saveCurrent(); } });
+  function renderSaved() {
+    const list = savedList().sort((a, b) => b.updated - a.updated);
+    $('#savedList').innerHTML = list.length ? list.map(p => {
+      const n = p.words.filter(w => norm(w.answer).length >= 2).length;
+      const d = new Date(p.updated).toLocaleDateString('sv-SE', { day: 'numeric', month: 'short', year: 'numeric' });
+      return '<li class="saved-item' + (p.id === P.id ? ' current' : '') + '"><div><div class="t">' + esc(p.title || 'Namnlös aktivitet') + '</div><div class="m">' +
+        [p.amne, LEVELS[p.niva].label, n + ' ord', 'ändrad ' + d].filter(Boolean).map(esc).join(' · ') + (p.id === P.id ? ' · öppen nu' : '') + '</div></div>' +
+        '<div class="row"><button type="button" class="btn soft sm" data-open="' + esc(p.id) + '">Öppna</button><button type="button" class="btn ghost sm" data-dup="' + esc(p.id) + '">Duplicera</button>' +
+        '<button type="button" class="btn danger sm" data-delsaved="' + esc(p.id) + '" aria-label="Ta bort ' + esc(p.title || 'Namnlös aktivitet') + '">Ta bort</button></div></li>';
+    }).join('') : '<li class="empty-msg">Du har inga sparade korsord ännu. Tryck på Spara uppe till höger.</li>';
+  }
+  function isDirty() {
+    if (!hasWords()) return false;
+    const s = savedList().find(p => p.id === P.id);
+    return !s || JSON.stringify(Object.assign({}, s, { updated: 0 })) !== JSON.stringify(Object.assign({}, P, { updated: 0 }));
+  }
+  $('#savedList').addEventListener('click', async e => {
+    const t = e.target.closest('button'); if (!t) return;
+    const list = savedList();
+    if (t.dataset.open) {
+      const p = list.find(x => x.id === t.dataset.open); if (!p) return;
+      if (p.id !== P.id && isDirty() && !(await confirmDlg('Öppna ett annat korsord?', 'Det du har i redigeraren är inte sparat och försvinner.', 'Öppna ändå'))) return;
+      P = p; renderAll(); showPanel('ord'); toast('”' + (p.title || 'Namnlös aktivitet') + '” är öppnat.');
+    } else if (t.dataset.dup) {
+      const p = list.find(x => x.id === t.dataset.dup); if (!p) return;
+      const copy = Object.assign(JSON.parse(JSON.stringify(p)), { id: uid(), title: (p.title || 'Namnlös aktivitet') + ' (kopia)', updated: Date.now() });
+      list.unshift(copy); store.set('lista', list); renderSaved(); toast('En kopia är skapad.');
+    } else if (t.dataset.delsaved) {
+      const p = list.find(x => x.id === t.dataset.delsaved); if (!p) return;
+      if (!(await confirmDlg('Ta bort korsordet?', '”' + (p.title || 'Namnlös aktivitet') + '” tas bort från Mina korsord. Det går inte att ångra.', 'Ta bort'))) return;
+      store.set('lista', list.filter(x => x.id !== p.id)); renderSaved(); toast('Korsordet är borttaget.');
+    }
+  });
+  $('#newBtn').addEventListener('click', async () => {
+    if (isDirty() && !(await confirmDlg('Börja på ett nytt korsord?', 'Det du har i redigeraren är inte sparat och försvinner.', 'Nytt korsord'))) return;
+    P = newPuzzle(); renderAll(); showPanel('ord'); focusRow(0, 'ans');
+  });
+  $('#exportBtn').addEventListener('click', () => {
+    download(fileSafe(P.title) + '.korsord.json', JSON.stringify({ format: 'korsordsgeneratorn', version: 1, puzzle: P }, null, 2));
+    toast('Filen är nedladdad.');
+  });
+  $('#importBtn').addEventListener('click', () => $('#importFile').click());
+  $('#importFile').addEventListener('change', async e => {
+    const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return;
+    try {
+      const data = JSON.parse(await f.text());
+      const p = sanitizePuzzle(data && data.puzzle ? data.puzzle : data);
+      if (!p) throw new Error('bad');
+      if (isDirty() && !(await confirmDlg('Importera korsordet?', 'Det du har i redigeraren är inte sparat och ersätts.', 'Importera'))) return;
+      if (savedList().some(x => x.id === p.id)) p.id = uid();
+      P = p; renderAll(); showPanel('ord'); toast('”' + (p.title || 'Namnlös aktivitet') + '” är importerat. Tryck på Spara för att lägga det i Mina korsord.');
+    } catch (err) { toast('Filen kunde inte läsas. Välj en fil som har exporterats från Korsordsgeneratorn.'); }
+  });
+
+  /* ---------- Start ---------- */
+  function renderAll() {
+    $('#titleInput').value = P.title;
+    renderSubjects(); renderLevel(); renderRows(); renderHelp();
+    $('#aiLevel').value = P.niva; renderAiLevelInfo();
+    updateNow();
+  }
+  renderExamples();
+  renderAll();
+  showPanel(['ord', 'ai', 'exempel', 'hjalp', 'mina', 'visning'].includes(store.get('panel', 'ord')) ? store.get('panel', 'ord') : 'ord');
+})();
+</script>
+</body>
+</html>
