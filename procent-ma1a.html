@@ -21,7 +21,7 @@
 --tag:light-dark(#ffd60a,#3a3206);--tagink:light-dark(#141414,#ffe35c);
 --red:light-dark(#d1281b,#ff6b5e);--green:light-dark(#17803d,#5fd38a);--panel:light-dark(#ffffff,#1e1e1e);
 --soft:light-dark(#f4f2ec,#252422);--line:light-dark(#d9d5cc,#3a3833);--fill:light-dark(#141414,#ffd60a);
---okbg:light-dark(#e5f5ea,#15301f);--badbg:light-dark(#fde9e7,#3a1a17);--hintbg:light-dark(#fff6c7,#2f2a10);
+--onacc:light-dark(#ffffff,#141414);--okbg:light-dark(#e5f5ea,#15301f);--badbg:light-dark(#fde9e7,#3a1a17);--hintbg:light-dark(#fff6c7,#2f2a10);
 --fs:17px;--font:'Atkinson',system-ui,-apple-system,'Segoe UI',sans-serif}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 html.dys{--font:'OpenDyslexic','Atkinson',sans-serif}
@@ -53,7 +53,7 @@ h3{font-size:20px;line-height:1.25;margin:0 0 8px}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:10px 20px;border-radius:12px;border:2px solid var(--ink);background:var(--ink);color:var(--bg);font-weight:700;cursor:pointer;text-decoration:none}
 .btn:hover{filter:brightness(1.15)}
 .btn.ghost{background:transparent;color:var(--ink)}
-.btn.red{background:var(--red);border-color:var(--red);color:#fff}
+.btn.red{background:var(--red);border-color:var(--red);color:var(--onacc)}
 .btn:focus-visible,.chip:focus-visible,.card:focus-visible,input:focus-visible,.tab:focus-visible,.opt:focus-visible{outline:3px solid var(--red);outline-offset:2px}
 .btn:disabled{opacity:.45;cursor:not-allowed}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
@@ -75,7 +75,7 @@ input[type=range]{width:100%;accent-color:var(--red);height:32px}
 .barline{display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:10px;align-items:center}
 .barline .track{height:38px;position:relative}
 .barline .fillb{height:100%;border-radius:6px;background:var(--fill);display:flex;align-items:center;justify-content:flex-end;padding:0 8px;color:var(--bg);font-weight:700;white-space:nowrap;transition:width .3s;min-width:3.5em}
-.barline .fillb.new{background:var(--red);color:#fff}
+.barline .fillb.new{background:var(--red);color:var(--onacc)}
 .years{display:flex;align-items:flex-end;gap:4px;height:180px;border-bottom:2px solid var(--line);padding-top:24px}
 .years div{flex:1;background:var(--fill);border-radius:4px 4px 0 0;position:relative;transition:height .3s}
 .years div span{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);font-size:13px;white-space:nowrap;color:var(--ink)}
@@ -90,11 +90,11 @@ input[type=range]{width:100%;accent-color:var(--red);height:32px}
 .card p{margin:4px 0 10px;color:var(--mute);font-size:16px}
 .lv{display:flex;gap:6px;flex-wrap:wrap}
 .lv span{font-size:14px;font-weight:700;padding:2px 10px;border-radius:999px;border:2px solid var(--line);white-space:nowrap}
-.lv span.done{background:var(--green);border-color:var(--green);color:#fff}
+.lv span.done{background:var(--green);border-color:var(--green);color:var(--onacc)}
 .lv span.part{border-color:var(--green)}
 .feature{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .feature p{color:color-mix(in srgb,var(--bg) 75%,var(--ink))}
-.feature .num{background:var(--red);color:#fff}
+.feature .num{background:var(--red);color:var(--onacc)}
 /* moment view */
 .crumb{font-weight:700;text-decoration:none;display:inline-flex;align-items:center;gap:6px;min-height:44px}
 .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-top:14px}
@@ -204,21 +204,44 @@ const R = {
 };
 const fmt = (n,d=2) => {
   if(!isFinite(n)) return '–';
-  const s = (Math.round(n*10**d)/10**d).toFixed(d).replace(/\.?0+$/,'');
+  let s = (Math.round(n*10**d)/10**d).toFixed(d);
+  if(s.includes('.')) s = s.replace(/\.?0+$/,'');
   const [i,f] = s.split('.');
   const neg = i.startsWith('-');
   const g = (neg?i.slice(1):i).replace(/\B(?=(\d{3})+(?!\d))/g,' ');
   return (neg?'−':'')+g+(f?','+f:'');
 };
 const esc = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* Tolkar elevens svar: "96", "96,0", "96 kr", "1 200", "1200,50", "−5", "15 %", "ca 96", "3/8".
+   Enheter och ord efter talet ignoreras, men en andra siffra (t.ex. "96 eller 97") ger NaN. */
+const cleanAns = raw => {
+  let s = String(raw).trim().toLowerCase().replace(/[−–—]/g,'-').replace(/[  \t]/g,' ').replace(/\s+/g,' ');
+  for(let k=0;k<2;k++) s = s.replace(/^(svar\s*[:=]?|x\s*=|ca\.?|cirka|ungefär|≈|~|=)\s*/,'');
+  return s.trim();
+};
 const parseNum = raw => {
-  let s = String(raw).trim().toLowerCase().replace(/−/g,'-').replace(/kr\/kg|kr|st|år|procentenheter|%|‰|ppm/g,'').replace(/[\s ]/g,'');
+  const s = cleanAns(raw);
   if(!s) return NaN;
-  if(/^-?\d+(?:[.,]\d+)?\/\d+(?:[.,]\d+)?$/.test(s)){const [a,b]=s.replace(/,/g,'.').split('/');return parseFloat(a)/parseFloat(b)}
-  if(/^-?\d+,\d{3}(,\d{3})*$/.test(s) && false) return NaN;
-  s = s.replace(',', '.');
-  if(!/^-?\d*\.?\d+$/.test(s)) return NaN;
-  return parseFloat(s);
+  const c = s.replace(/\s/g,'');
+  if(/^[-+]?\d+(?:[.,]\d+)?\/\d+(?:[.,]\d+)?$/.test(c)){const [a,b]=c.replace(/,/g,'.').split('/');return parseFloat(a)/parseFloat(b)}
+  const m = s.match(/^([-+]?)\s*(\d[\d ]*(?:[.,]\d+)?|[.,]\d+)\s*([^\d]*)$/);
+  if(!m) return NaN;
+  let n = m[2].trim(); const unit = m[3];
+  if(!/^[a-zåäöé%‰²³\/.:\-\s]*$/.test(unit)) return NaN;
+  if(/ /.test(n) && !/^\d{1,3}( \d{3})+([.,]\d+)?$/.test(n)) return NaN; // mellanslag bara som tusentalsavgränsare
+  n = n.replace(/ /g,'').replace(',','.');
+  const v = parseFloat(n);
+  return m[1]==='-' ? -v : v;
+};
+// "1.200" kan vara ett försök att skriva tusen tvåhundra; tolka det även så
+const altNum = raw => { const c = cleanAns(raw).replace(/\s*[a-zåäö%:\-]*$/,''); return /^-?[1-9]\d{0,2}(\.\d{3})+$/.test(c) ? parseFloat(c.replace(/\./g,'')) : NaN; };
+const decOf = q => { const t=q.tolerans||0; return t>=0.5?0:t>=0.05?1:t>=0.005?2:4; };
+const svarText = q => {
+  const t = q.tolerans||0, v = q.svar;
+  let s, approx;
+  if(t>=50){ const w=Math.round(v/100)*100; s=fmt(w,0); approx=Math.abs(w-v)>1e-9; }
+  else { const d=decOf(q), w=Math.round(v*10**d)/10**d; s=fmt(v,d); approx=Math.abs(w-v)>1e-9; }
+  return (approx?'≈ ':'')+s+(q.enhet?' '+esc(q.enhet):'');
 };
 const store = {
   get(){try{return JSON.parse(localStorage.getItem('procentMa1a.v1'))||{}}catch(e){return {}}},
@@ -445,15 +468,28 @@ const newQ = (id,n) => {
 };
 const checkAnswer = (q, val) => {
   if(q.typ==='val') return val===q.ratt;
-  const x = parseNum(val);
-  return isFinite(x) && Math.abs(x-q.svar) <= (q.tolerans||1e-6) + 1e-9;
+  const tol = (q.tolerans||1e-6) + 1e-9, ok = x => isFinite(x) && Math.abs(x-q.svar) <= tol;
+  return ok(parseNum(val)) || ok(altNum(val));
 };
+const near = (a,b,q) => Math.abs(a-b) <= Math.max(q.tolerans||0,1e-6)+1e-9;
 const typicalError = (q,val) => {
-  if(q.typ==='val' || !q.vanligtFel) return null;
+  if(q.typ==='val') return null;
   const x = parseNum(val); if(!isFinite(x)) return null;
-  const list = Array.isArray(q.vanligtFel)?q.vanligtFel:[q.vanligtFel];
-  const hit = list.find(v=>Math.abs(x-v.varde) <= Math.max(q.tolerans||0,1e-6)+1e-9);
-  return hit ? hit.text : null;
+  const list = q.vanligtFel ? (Array.isArray(q.vanligtFel)?q.vanligtFel:[q.vanligtFel]) : [];
+  const hit = list.find(v=>near(x,v.varde,q));
+  if(hit) return hit.text;
+  const e = q.enhet||'', isFaktor = /förändringsfaktor/i.test(q.fraga) && e==='';
+  // fel form: decimalform i stället för procent, eller tvärtom
+  if(/^\s*-?\d{1,3},\d{3}\s*[a-zåäö%]*\s*$/i.test(val) && near(x*1000,q.svar,q)) return 'Skriv tusental med mellanslag, till exempel 1 200. Kommatecken används bara för decimaler.';
+  if((e==='%'||e==='procentenheter') && x!==0 && near(x*100,q.svar,q)) return `Du har svarat ${/\//.test(val)?'som bråk':'i decimalform'}. Svaret ska skrivas i ${e==='%'?'procent':'procentenheter'}: gånga ditt tal med 100.`;
+  if(e==='' && x!==0 && near(x/100,q.svar,q)) return isFaktor ? 'Du har svarat i procent. Förändringsfaktorn skrivs som decimaltal: dela med 100, till exempel 115 % = 1,15.' : 'Du har svarat i procent. Här ska svaret skrivas som decimaltal: dela med 100.';
+  if(isFaktor && x!==0 && (near(1+x/100,q.svar,q)||near(1-x/100,q.svar,q)||near(1+x,q.svar,q)||near(1-x,q.svar,q))) return 'Du har skrivit hur stor förändringen är. Förändringsfaktorn är 1 + förändringen (ökning) eller 1 − förändringen (minskning), i decimalform.';
+  if(e==='%' && /‰/.test(val) && near(x/10,q.svar,q)) return 'Du har svarat i promille. Svaret ska vara i procent: dela med 10.';
+  // nästan rätt: avrundningsfel
+  const t = q.tolerans||0;
+  if((t===0.5||t===0.05||t===0.005) && Math.abs(x-q.svar) <= 2.5*t) return 'Du är nära! Kontrollera avrundningen. Räkna med alla decimaler och avrunda först i slutet.';
+  if(q.svar<0 && near(-x,q.svar,q)) return 'Kontrollera tecknet. En minskning skrivs med minustecken.';
+  return null;
 };
 const paneTrana = (pane,id,lvl) => {
   let n = +(lvl || S.m[id]&&S.m[id].senast || [1,2,3].find(k=>!isDone(id,k)) || 1);
@@ -514,6 +550,7 @@ const finish = (ok) => {
   else if(c) coachEl.innerHTML = c;
   document.querySelector('#aform .btn[type=submit]').outerHTML = '';
   document.getElementById('actions').innerHTML = `<button class="btn red" type="button" data-act="next" id="nextbtn">Nästa uppgift →</button>`;
+  const ain = document.getElementById('ansin'); if(ain) ain.readOnly = true;
   document.querySelectorAll('.opt').forEach((o,i)=>{o.disabled=true;if(i===q.ratt)o.classList.add('right');else if(i===current.sel)o.classList.add('wrong');});
   const nb = document.getElementById('nextbtn'); if(nb) nb.focus({preventScroll:true});
   // update meter/badges without rerender
@@ -524,18 +561,19 @@ const finish = (ok) => {
 const showSol = () => {
   const q = current.q, sol = document.getElementById('sol');
   sol.hidden = false;
-  sol.innerHTML = `<div class="box" style="margin:0"><h3>Lösning</h3><ol>${q.losning.map(s=>`<li>${s}</li>`).join('')}</ol>${q.typ==='tal'?`<p style="margin:8px 0 0"><b>Svar:</b> ${fmt(q.svar,4)} ${esc(q.enhet||'')}</p>`:''}</div>`;
+  sol.innerHTML = `<div class="box" style="margin:0"><h3>Lösning</h3><ol>${q.losning.map(s=>`<li>${s}</li>`).join('')}</ol>${q.typ==='tal'&&!/Svar/.test(q.losning[q.losning.length-1]||'')?`<p style="margin:8px 0 0"><b>Svar:</b> ${svarText(q)}</p>`:''}</div>`;
 };
 const submit = () => {
-  const q = current.q; if(!q || current.answered) return;
+  const q = current.q; if(!q) return;
+  if(current.answered){ const nb=document.getElementById('nextbtn'); if(nb) nb.click(); return; }
   let val;
   if(q.typ==='val'){ if(current.sel===null){flash('Välj ett av alternativen först.');return;} val=current.sel; }
-  else { val = document.getElementById('ansin').value; if(!String(val).trim()){flash('Skriv ditt svar i rutan först.');return;} if(!isFinite(parseNum(val))){flash('Skriv bara ett tal, till exempel 12,5. Använd kommatecken för decimaler.');return;} }
+  else { val = document.getElementById('ansin').value; if(!String(val).trim()){flash('Skriv ditt svar i rutan först.');return;} if(!isFinite(parseNum(val))){flash('Skriv bara ett tal, till exempel 12,5 eller 1 200. Använd kommatecken för decimaler.');return;} }
   if(checkAnswer(q,val)) return finish(true);
   current.wrongTries++;
   const fb = document.getElementById('fb'), te = typicalError(q,val);
   if(q.typ==='val' || current.wrongTries>=2){
-    fb.className='fb show bad'; fb.innerHTML = `<b>Inte riktigt.</b> ${te||''} Titta på lösningen och jämför med hur du tänkte.`;
+    fb.className='fb show bad'; fb.innerHTML = `<b>Inte riktigt.</b> ${te?te+' ':''}Titta på lösningen och jämför med hur du tänkte.`;
     return finish(false);
   }
   fb.className='fb show bad';
@@ -545,7 +583,7 @@ const submit = () => {
 const flash = msg => {const fb=document.getElementById('fb');fb.className='fb show hint';fb.textContent=msg;};
 const hint = () => {
   const q = current.q, L = q.ledtradar||[], box = document.getElementById('hintbox');
-  if(current.usedHelp>=L.length){box.className='fb hint show';box.innerHTML += L.length?'<p style="margin:6px 0 0">Inga fler ledtrådar. Visa lösningen om du vill.</p>':'Ingen ledtråd finns.';return;}
+  if(current.usedHelp>=L.length){box.className='fb hint show';if(!box.querySelector('.nomore'))box.insertAdjacentHTML('beforeend',L.length?'<p class="nomore" style="margin:6px 0 0">Inga fler ledtrådar. Visa lösningen om du vill.</p>':'<p class="nomore" style="margin:0">Ingen ledtråd finns.</p>');return;}
   current.usedHelp++;
   box.className='fb hint show';
   box.innerHTML = L.slice(0,current.usedHelp).map((h,i)=>`<p style="margin:${i?'8px':'0'} 0 0"><b>Ledtråd ${i+1}:</b> ${h}</p>`).join('');
@@ -635,7 +673,7 @@ const drawProvRes = () => {
   const lvl = {}; P.qs.forEach(it=>{lvl[it.n]=lvl[it.n]||{r:0,t:0};lvl[it.n].t++;if(it.ok)lvl[it.n].r++;});
   const mins = Math.round((P.doneAt-P.start)/60000);
   const showAns = it => it.q.typ==='val' ? (it.svar!=null?it.q.alternativ[it.svar]:'–') : (it.svar!=null&&it.svar!==''?esc(it.svar)+' '+esc(it.q.enhet||''):'–');
-  const right = it => it.q.typ==='val' ? it.q.alternativ[it.q.ratt] : fmt(it.q.svar,4)+' '+esc(it.q.enhet||'');
+  const right = it => it.q.typ==='val' ? it.q.alternativ[it.q.ratt] : svarText(it.q);
   app.innerHTML = header(`<a class="crumb" href="#start">← Alla områden</a><div class="heroRow"><div><h1>${r} av ${t} rätt</h1><p class="lead">${P.timeout?'Tiden tog slut. ':''}Du blev klar på ${mins<1?'under en minut':mins+' min'}. ${r/t>=.85?'Riktigt starkt!':r/t>=.6?'Bra jobbat – kolla vad du kan träna mer på.':'Bra att du testade. Nu vet du vad du ska träna på.'}</p></div>
     <div class="stats">${[1,2,3].filter(n=>lvl[n]).map(n=>`<div class="stat"><b>${lvl[n].r}/${lvl[n].t}</b><span>${NIVA[n]}-uppgifter</span></div>`).join('')}</div></div>`) + `
   <main class="band"><div class="wrap cols"><div>
@@ -672,7 +710,7 @@ document.addEventListener('click', e => {
     document.querySelectorAll('.opt').forEach(o=>{const s=o===el;o.classList.toggle('sel',s);o.setAttribute('aria-checked',s);});
     return;
   }
-  if(el.dataset.popt!=null){ P.qs[P.i].svar = +el.dataset.popt; document.querySelectorAll('.opt').forEach(o=>{const s=o===el;o.classList.toggle('sel',s);o.setAttribute('aria-checked',s);}); return; }
+  if(el.dataset.popt!=null){ if(!P||!P.active) return; P.qs[P.i].svar = +el.dataset.popt; document.querySelectorAll('.opt').forEach(o=>{const s=o===el;o.classList.toggle('sel',s);o.setAttribute('aria-checked',s);}); return; }
   const a = el.dataset.act;
   if(a==='fs+'||a==='fs-'){ S.pref.fs = Math.max(15,Math.min(24,(S.pref.fs||17)+(a==='fs+'?1:-1))); save(); applyPref(); }
   else if(a==='dys'){ S.pref.dys=!S.pref.dys; save(); applyPref(); el.setAttribute('aria-pressed',S.pref.dys); }
@@ -692,9 +730,32 @@ document.addEventListener('submit', e => {
   e.preventDefault();
   if(e.target.id==='aform') submit();
   else if(e.target.id==='provform') startProv(e.target);
-  else if(e.target.id==='pform'){ storePAnswer(); if(P.i<P.qs.length-1){P.i++;drawProvQ();} else endProv(false); }
+  else if(e.target.id==='pform'){
+    storePAnswer();
+    if(P.i<P.qs.length-1){P.i++;drawProvQ();return;}
+    const tom = P.qs.map((it,i)=>it.svar==null||it.svar===''?i+1:0).filter(Boolean);
+    if(tom.length && !P.confirm){
+      P.confirm = true;
+      const fb = document.getElementById('pfb'); fb.className='fb hint show';
+      fb.innerHTML = `Du har inte svarat på ${tom.length===1?'uppgift':'uppgifterna'} ${tom.join(', ')}. Gå tillbaka med <b>← Förra</b>, eller klicka på <b>Lämna in</b> igen för att lämna in ändå.`;
+      return;
+    }
+    endProv(false);
+  }
 });
-document.addEventListener('input', e => { if(e.target.id==='calcin') document.getElementById('calcres').textContent = calcEval(e.target.value); });
+document.addEventListener('keydown', e => {
+  const o = e.target.closest && e.target.closest('.opt');
+  if(!o || !['ArrowDown','ArrowRight','ArrowUp','ArrowLeft'].includes(e.key)) return;
+  const all = [...o.parentElement.querySelectorAll('.opt:not(:disabled)')], i = all.indexOf(o);
+  if(i<0) return;
+  e.preventDefault();
+  const n = all[(i + (e.key==='ArrowDown'||e.key==='ArrowRight' ? 1 : all.length-1)) % all.length];
+  n.focus(); n.click();
+});
+document.addEventListener('input', e => {
+  if(e.target.id==='calcin') document.getElementById('calcres').textContent = calcEval(e.target.value);
+  else if(e.target.id==='pin' && P && P.active) P.qs[P.i].svar = e.target.value.trim()||null;
+});
 
 /* ---------- router ---------- */
 const route = () => {

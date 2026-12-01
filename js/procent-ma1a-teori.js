@@ -290,7 +290,7 @@
           svar: '≈ 11,1 % sänkning'
         }
       ],
-      huvudrakning: 'Rimlighetskoll: Gör ett överslag med jämna tal. Från 64 till 72 är cirka 8 av 64, och 8 / 64 = 1/8 = 12,5 %. Kom ihåg: <span class="hl">1/2 = 50 %, 1/4 = 25 %, 1/5 = 20 %, 1/8 = 12,5 %, 1/10 = 10 %</span>.',
+      huvudrakning: 'Rimlighetskoll: Gör ett överslag med enkla bråk. Från 64 till 72 är en ökning med 8, och 8 / 64 = 1/8 = 12,5 %. Kom ihåg: <span class="hl">1/2 = 50 %, 1/4 = 25 %, 1/5 = 20 %, 1/8 = 12,5 %, 1/10 = 10 %</span>.',
       vanligaFel: [
         'Att dela med det nya värdet. Dela alltid med värdet <b>före</b> förändringen.',
         'Att svara med förändringen i kronor när frågan gäller procent, eller tvärtom.',
@@ -484,7 +484,7 @@
       forklaring: '<p><b>Moms</b> (mervärdesskatt) är en skatt på det mesta vi köper. I Sverige finns tre nivåer: <b>25 %</b> på de flesta varor och tjänster, <b>12 %</b> till exempel på hotell och restaurang, och <b>6 %</b> till exempel på böcker, tidningar och resor med buss och tåg. Lägg på moms: gånga med 1,25 (eller 1,12 eller 1,06). Räkna bort moms: dela med samma faktor. Obs! Momsen är inte 25 % av priset med moms.</p>' +
         '<p><b>Lön och skatt:</b> Bruttolön är lönen före skatt. Skatten dras med en viss procent, ofta runt 30 %. Det som blir kvar är nettolönen. <b>Semesterersättning</b> är minst 12 % av det du tjänat, för den som inte har betald semester, till exempel vid timanställning.</p>' +
         '<p><b>Lån och ränta:</b> Ränta är det du betalar för att låna pengar, angiven i procent per år. <b>Jämförpris</b> är priset per kilo, liter eller styck, så att du kan jämföra olika förpackningar. <b>Index</b>, till exempel KPI (konsumentprisindex), visar hur priser förändras jämfört med ett basår. Om KPI går från 320 till 336 har priserna i genomsnitt ökat med 16 / 320 = 5 %.</p>',
-      formel: 'pris med moms = pris utan moms · 1,25 (1,12 eller 1,06)<br>pris utan moms = pris med moms / 1,25<br>nettolön = bruttolön · (1 − skattesats)<br>jämförpris = pris / mängd<br>prisförändring enligt index = nytt index / gammalt index',
+      formel: 'pris med moms = pris utan moms · 1,25 (1,12 eller 1,06)<br>pris utan moms = pris med moms / 1,25<br>nettolön = bruttolön · (1 − skattesats)<br>jämförpris = pris / mängd<br>förändringsfaktor för priserna = nytt index / gammalt index',
       begrepp: [
         { term: 'Moms', forklaring: 'Mervärdesskatt. En skatt som läggs på priset: 25 %, 12 % eller 6 %.' },
         { term: 'Bruttolön / nettolön', forklaring: 'Bruttolön är lön före skatt. Nettolön är lön efter skatt.' },
@@ -526,12 +526,12 @@
           svar: 'Momsen är 144 kr, ≈ 10,7 % av priset'
         }
       ],
-      huvudrakning: 'Bra att kunna: momsen på 25 % är <span class="hl">20 % (en femtedel) av priset med moms</span>. En vara för 500 kr med moms har 100 kr i moms. Överslag för jämförpris: 54,90 kr för 450 g är ungefär 55 kr för ett halvt kilo, alltså cirka 110–120 kr/kg.',
+      huvudrakning: 'Bra att kunna: momsen på 25 % är <span class="hl">20 % (en femtedel) av priset med moms</span>. En vara för 500 kr med moms har 100 kr i moms. Överslag för jämförpris: 54,90 kr för 450 g är ungefär 55 kr för lite mindre än ett halvt kilo. Ett kilo kostar alltså lite mer än 2 · 55 = 110 kr (exakt: 54,90 / 0,45 = 122 kr/kg).',
       vanligaFel: [
         'Att räkna bort moms genom att ta 25 % av priset med moms. 25 % av 750 kr är 187,50 kr, men momsen är bara 150 kr. Dela med 1,25 i stället.',
         'Att blanda ihop brutto och netto. Skatten räknas på bruttolönen.',
         'Att jämföra paketpriser i stället för jämförpris. Ett större paket är inte alltid billigare per kilo.',
-        'Att glömma att räntan anges per år. 6 % ränta på ett halvår är ungefär 3 %.'
+        'Att glömma att räntan anges per år. Med 6 % årsränta blir räntan för ett halvår bara ungefär 3 %.'
       ],
       utmaning: 'En tröja kostar 89 kr. Butik A har "köp 3, betala för 2". Butik B har 30 % rabatt. Du vill köpa 3 tröjor. Var är det billigast, och hur stor rabatt i procent är "3 för 2"?' +
         '<details><summary>Visa svar</summary>Butik A: 2 · 89 = 178 kr för 3 st, cirka 59,33 kr/st. Butik B: 0,70 · 89 = 62,30 kr/st, alltså 186,90 kr för 3 st. <b>Butik A</b> är billigast. "3 för 2" betyder att du får 1 av 3 gratis: 1/3 ≈ 33 % rabatt. Men bara om du verkligen vill ha 3 tröjor!</details>'
@@ -585,7 +585,7 @@
       rader: [
         'procentenheter = ny procentsats − gammal procentsats',
         'procent = skillnaden / gammal procentsats',
-        '3 % → 5 %: +2 procentenheter = +67 %'
+        '3 % → 5 %: +2 procentenheter, vilket är ≈ +67 %'
       ]
     },
     {

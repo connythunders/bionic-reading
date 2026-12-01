@@ -287,12 +287,12 @@
         f: 'Skriv bråket <b>' + n + '/' + d + '</b> i procent. Avrunda till en decimal.',
         svar: c, tol: AVR1, enhet: '%', calc: true,
         l: ['Gör först om bråket till decimalform genom att dela täljaren med nämnaren.', 'Räkna ' + n + ' / ' + d + ' på räknaren och multiplicera sedan med 100.'],
-        s: [n + ' / ' + d + ' ≈ ' + fmt(n / d, 4), fmt(n / d, 4) + ' ≈ ' + pr(c, 2), 'Avrundat: ' + pr(c, 1)],
+        s: [n + ' / ' + d + ' ≈ ' + fmt(n / d, 4), fmt(n / d, 4) + ' ≈ ' + pr(c, 2), 'Svar: ≈ ' + pr(c, 1)],
         fel: { varde: rd(d / n * 100), text: 'Du har delat åt fel håll. Det är täljaren (' + n + ') som ska delas med nämnaren (' + d + ').' }
       });
     } },
     { niva: 2, gen: function (r) {
-      var hav = r.chance(0.6) ? ['världshaven', r.int(33, 37)] : ['Östersjön utanför Stockholm', r.int(6, 8)];
+      var hav = r.chance(0.6) ? ['världshaven', r.int(33, 37)] : ['Östersjön utanför Stockholm', r.int(5, 7)];
       var x = hav[1];
       var m = r.pick([2, 3, 4, 5, 10, 20]);
       var g = m * x;
@@ -413,7 +413,7 @@
         f: 'Vilket alternativ visar talen i ordning <b>från minst till störst</b>?',
         ratt: ratt, fel: fel, calc: true,
         l: ['Gör om alla tal till procent, gärna med en eller två decimaler.', 'Bråket: dela täljaren med nämnaren. Decimaltal: · 100. Promille: / 10.'],
-        s: ['Gör om alla till procent:'].concat(items.map(function (x) { return x.t + (heltal(x.v * 10) ? ' = ' : ' ≈ ') + pr(x.v, 2); })).concat(['Från minst till störst: ' + ratt])
+        s: ['Gör om alla till procent:'].concat(items.filter(function (x) { return x.t !== pr(x.v, 1); }).map(function (x) { return x.t + (heltal(x.v * 10) ? ' = ' : ' ≈ ') + pr(x.v, 2); })).concat(['Från minst till störst: ' + ratt])
       });
     } },
     { niva: 3, gen: function (r) {
@@ -465,7 +465,7 @@
         l: ['Delen = andelen · det hela. ' + DEL_TIPS[p], 'Räkna ' + fmt(B) + ' / ' + DEL_MULT[p] + '.'],
         s: ['Delen = andelen · det hela', DEL_TIPS[p], fmt(B) + ' / ' + DEL_MULT[p] + ' = ' + fmt(D), 'Med decimalform: ' + fmt(p / 100) + ' · ' + fmt(B) + ' = ' + fmt(D), 'Svar: ' + kr(D)],
         fel: [{ varde: B - D, text: 'Du har dragit bort ' + pr(p) + ' från beloppet. Frågan gäller bara hur mycket ' + pr(p) + ' är.' },
-          { varde: B / p, text: 'Du har delat med ' + p + '. Procent betyder hundradelar: ' + pr(p) + ' = ' + fmt(p / 100) + '.' }]
+          p === 1 ? { varde: B, text: 'Du har skrivit hela beloppet. 1 % är en hundradel, så dela med 100.' } : { varde: B / p, text: 'Du har delat med ' + p + '. Procent betyder hundradelar: ' + pr(p) + ' = ' + fmt(p / 100) + '.' }]
       });
     } },
     { niva: 1, gen: function (r) {
@@ -867,7 +867,8 @@
     { niva: 2, gen: function (r) {
       var S = r.int(30, 80), H = r.int(Math.ceil(S * 0.4), Math.floor(S * 0.88));
       var namn = r.namn();
-      var t = r.chance(0.5)
+      var bask = r.chance(0.5);
+      var t = bask
         ? namn + ' spelar basket. Under säsongen tog ' + namn + ' ' + S + ' skott och satte ' + H + ' av dem. Hur många procent av skotten satte ' + namn + '?'
         : namn + ' är målvakt i handboll. Under en turnering fick ' + namn + ' ' + S + ' skott på sig och räddade ' + H + ' av dem. Hur många procent av skotten räddade ' + namn + '?';
       var pc = rd(H / S * 100);
@@ -875,7 +876,7 @@
         f: t + ' Avrunda till en decimal.', svar: pc, tol: AVR1, enhet: '%', calc: true,
         l: ['Andelen = delen / det hela.', 'Räkna ' + H + ' / ' + S + ' och gör om till procent.'],
         s: andelLosning(H, S, pc, 1),
-        fel: [{ varde: S / H * 100, text: 'Du har delat åt fel håll.' }, { varde: (S - H) / S * 100, text: 'Det där är andelen missar. Frågan gäller andelen träffar/räddningar.' }]
+        fel: [{ varde: S / H * 100, text: 'Du har delat åt fel håll.' }, { varde: (S - H) / S * 100, text: bask ? 'Det där är andelen skott som missade. Frågan gäller andelen skott som gick in.' : 'Det där är andelen skott som gick in i mål. Frågan gäller andelen räddningar.' }]
       });
     } },
     { niva: 2, gen: function (r) {
@@ -911,7 +912,7 @@
       }
       var fel = Math.abs(mat - ratt), pc = rd(fel / ratt * 100);
       return tal({
-        f: t + ' Hur många procent fel är mätningen? (Jämför med det rätta värdet.) Avrunda till en decimal.',
+        f: t + ' Hur stort är mätfelet i procent? Jämför med det rätta värdet. Avrunda till en decimal.',
         svar: pc, tol: AVR1, enhet: '%', calc: true,
         l: ['Felet är skillnaden mellan mätt och rätt värde. Andelen = felet / det rätta värdet.', 'Felet är ' + fmt(fel, 2) + ' ' + enh + '. Dela med ' + fmt(ratt, 2) + '.'],
         s: ['Fel: |' + fmt(mat, 2) + ' − ' + fmt(ratt, 2) + '| = ' + fmt(fel, 2) + ' ' + enh].concat(andelLosning(fel, ratt, pc, 1)),
@@ -1112,7 +1113,7 @@
       var p = r.pick([10, 15, 20, 25]), P = steg(r, 80000, 300000, 1000), I = P * p / 100;
       var namn = r.namn();
       return tal({
-        f: namn + ' betalar en kontantinsats på ' + kr(I) + ' när en begagnad bil köps. Kontantinsatsen är ' + pr(p) + ' av bilens pris. Vad kostar bilen?',
+        f: namn + ' köper en begagnad bil och betalar en kontantinsats på ' + kr(I) + '. Kontantinsatsen är ' + pr(p) + ' av bilens pris. Vad kostar bilen?',
         svar: P, tol: AVR0, enhet: 'kr', calc: true,
         l: ['Kontantinsatsen är delen. Bilens pris är det hela.', 'Det hela = delen / andelen = ' + fmt(I) + ' / ' + fmt(p / 100) + '.'],
         s: helaLosning(I, p, P, 'kr'),
@@ -1147,7 +1148,7 @@
       var p = r.int(28, 34), L = steg(r, 22000, 40000, 100), N = L * (100 - p) / 100;
       var namn = r.namn();
       return tal({
-        f: 'Efter att ' + pr(p) + ' skatt har dragits har ' + namn + ' ' + kr(N) + ' kvar av månadslönen. Hur stor är lönen före skatt?',
+        f: 'Efter att ' + pr(p) + ' skatt har dragits av har ' + namn + ' ' + kr(N) + ' kvar av månadslönen. Hur stor är lönen före skatt?',
         svar: L, tol: AVR0, enhet: 'kr', calc: true,
         l: ['Det som är kvar är 100 % − ' + pr(p) + ' av lönen före skatt.', fmt(N) + ' är ' + (100 - p) + ' % av lönen. Det hela = delen / andelen = ' + fmt(N) + ' / ' + fmt((100 - p) / 100) + '.'],
         s: ['Kvar: 100 % − ' + pr(p) + ' = ' + (100 - p) + ' %', 'Det hela = delen / andelen', fmt(N) + ' / ' + fmt((100 - p) / 100) + ' = ' + fmt(L), 'Kontroll: ' + fmt((100 - p) / 100) + ' · ' + fmt(L) + ' = ' + fmt(N), 'Svar: ' + kr(L)],
@@ -1471,7 +1472,7 @@
     { niva: 1, gen: function (r) {
       var p = r.pick([5, 10, 15, 20, 25, 30, 50, 3, 8]), f = rd(1 + p / 100);
       return tal({
-        f: 'Ett pris ökar med <b>' + pr(p) + '</b>. Vilken är förändringsfaktorn? Skriv förändringsfaktorn som decimaltal.',
+        f: 'Ett pris ökar med <b>' + pr(p) + '</b>. Vilken är förändringsfaktorn? Svara med ett decimaltal.',
         svar: f, tol: 0.0001, enhet: '',
         l: ['Efter en ökning har du 100 % + ökningen av det gamla priset.', '100 % + ' + pr(p) + ' = ' + (100 + p) + ' %. Skriv det i decimalform.'],
         s: ['100 % + ' + pr(p) + ' = ' + (100 + p) + ' %', (100 + p) + ' % = ' + fmt(f, 2), 'Svar: ' + fmt(f, 2)],
@@ -1481,7 +1482,7 @@
     { niva: 1, gen: function (r) {
       var p = r.pick([5, 10, 15, 20, 25, 30, 40, 50, 8]), f = rd(1 - p / 100);
       return tal({
-        f: 'Ett pris minskar med <b>' + pr(p) + '</b>. Vilken är förändringsfaktorn? Skriv förändringsfaktorn som decimaltal.',
+        f: 'Ett pris minskar med <b>' + pr(p) + '</b>. Vilken är förändringsfaktorn? Svara med ett decimaltal.',
         svar: f, tol: 0.0001, enhet: '',
         l: ['Efter en minskning har du 100 % − minskningen kvar.', '100 % − ' + pr(p) + ' = ' + (100 - p) + ' %. Skriv det i decimalform.'],
         s: ['100 % − ' + pr(p) + ' = ' + (100 - p) + ' %', (100 - p) + ' % = ' + fmt(f, 2), 'Svar: ' + fmt(f, 2)],
@@ -1550,7 +1551,7 @@
       var f = r.pick([1.05, 1.1, 1.15, 1.2, 1.25, 0.9, 0.85, 0.8, 0.75, 1.08, 0.96]);
       var A = steg(r, 200, 2000, 100), B = rd(A * f);
       return tal({
-        f: 'Ett pris ändras från ' + kr(A) + ' till ' + kr(B) + '. Bestäm förändringsfaktorn. Skriv förändringsfaktorn som decimaltal.',
+        f: 'Ett pris ändras från ' + kr(A) + ' till ' + kr(B) + '. Bestäm förändringsfaktorn. Svara med ett decimaltal.',
         svar: f, tol: 0.001, enhet: '', calc: true,
         l: ['Förändringsfaktor = nytt värde / gammalt värde.', 'Räkna ' + fmt(B) + ' / ' + fmt(A) + '.'],
         s: ['Förändringsfaktor = nytt värde / gammalt värde', fmt(B) + ' / ' + fmt(A) + ' = ' + fmt(f, 2), f > 1 ? 'Faktorn är större än 1, alltså en ökning med ' + pr((f - 1) * 100) + '.' : 'Faktorn är mindre än 1, alltså en minskning med ' + pr((1 - f) * 100) + '.', 'Svar: ' + fmt(f, 2)],
@@ -1821,7 +1822,7 @@
         svar: n, tol: EXAKT, enhet: 'år', calc: true,
         l: ['Gränsen är ' + pr(andel) + ' av nypriset, alltså förändringsfaktorn ' + fmt(andel / 100) + ' totalt. Testa ' + fmt(f) + '<sup>år</sup>.', 'Testa olika år tills ' + fmt(f) + '<sup>år</sup> blir mindre än ' + fmt(andel / 100) + '.'],
         s: ['Gräns: ' + fmt(andel / 100) + ' · ' + fmt(V) + ' = ' + kr(grans), 'Förändringsfaktor: ' + fmt(f), fmt(f) + '<sup>' + (n - 1) + '</sup> ≈ ' + fmt(pot(f, n - 1), 3) + ' → ' + kr(Math.round(V * pot(f, n - 1))) + ' (inte under gränsen)', fmt(f) + '<sup>' + n + '</sup> ≈ ' + fmt(pot(f, n), 3) + ' → ' + kr(Math.round(V * pot(f, n))) + ' (under gränsen)', 'Svar: ' + n + ' år'],
-        fel: { varde: Math.ceil((100 - andel) / p + 1e-9), text: 'Du har räknat som om bilen tappar ' + pr(p) + ' av nypriset varje år. Men minskningen räknas på det värde som är kvar, så det tar längre tid.' }
+        fel: { varde: Math.ceil((100 - andel) / p + 1e-9), text: 'Du har räknat som om lastbilen tappar ' + pr(p) + ' av nypriset varje år. Men minskningen räknas på det värde som är kvar, så det tar längre tid.' }
       });
     } },
     { niva: 3, gen: function (r) {
@@ -2116,7 +2117,7 @@
       });
     } },
     { niva: 1, gen: function (r) {
-      var L = r.pick([5000, 10000, 20000, 50000, 100000]), p = r.int(2, 8), R = L * p / 100, namn = r.namn();
+      var L = r.pick([5000, 10000, 15000, 20000, 25000, 30000]), p = r.int(2, 8), R = L * p / 100, namn = r.namn();
       return tal({
         f: namn + ' lånar ' + kr(L) + ' till ett körkort. Räntan är ' + pr(p) + ' per år. Hur mycket ränta blir det första året?',
         svar: R, tol: EXAKT, enhet: 'kr',
@@ -2140,7 +2141,7 @@
       var net = steg(r, 200, 8000, 10), br = rd(net * 1.25);
       var sak = r.pick(['En tvättmaskin', 'En el-installation', 'En vinterjacka', 'En reparation av en bil']);
       return tal({
-        f: sak + ' kostar ' + kr(br) + ' med 25 % moms. Vad kostar det utan moms?',
+        f: sak + ' kostar ' + kr(br) + ' med 25 % moms. Vad blir priset utan moms?',
         svar: net, tol: AVR2, enhet: 'kr', calc: true,
         l: ['Priset med moms är 125 % av priset utan moms. Förändringsfaktorn är 1,25.', 'Pris utan moms = ' + fmt(br, 2) + ' / 1,25.'],
         s: ['Pris med moms = 1,25 · pris utan moms', 'Pris utan moms = ' + fmt(br, 2) + ' / 1,25 = ' + fmt(net), 'Kontroll: 1,25 · ' + fmt(net) + ' = ' + fmt(br, 2), 'Svar: ' + kr(net)],
@@ -2149,12 +2150,12 @@
     } },
     { niva: 2, gen: function (r) {
       var typ = r.pick([
-        { m: 12, t: function (b) { return 'En restaurangnota är ' + kr(b) + ' inklusive 12 % moms.'; } },
-        { m: 12, t: function (b) { return 'En hotellnatt kostar ' + kr(b) + ' inklusive 12 % moms.'; } },
-        { m: 6, t: function (b) { return 'En bok kostar ' + kr(b) + ' inklusive 6 % moms.'; } },
-        { m: 6, t: function (b) { return 'En tågbiljett kostar ' + kr(b) + ' inklusive 6 % moms.'; } }
+        { m: 12, a: 300, b: 2000, t: function (b) { return 'En restaurangnota är ' + kr(b) + ' inklusive 12 % moms.'; } },
+        { m: 12, a: 800, b: 2500, t: function (b) { return 'En hotellnatt kostar ' + kr(b) + ' inklusive 12 % moms.'; } },
+        { m: 6, a: 100, b: 400, t: function (b) { return 'En bok kostar ' + kr(b) + ' inklusive 6 % moms.'; } },
+        { m: 6, a: 150, b: 1500, t: function (b) { return 'En tågbiljett kostar ' + kr(b) + ' inklusive 6 % moms.'; } }
       ]);
-      var net = steg(r, 100, 2000, 5), br = rd(net * (1 + typ.m / 100)), moms = rd(br - net);
+      var net = steg(r, typ.a, typ.b, 5), br = rd(net * (1 + typ.m / 100)), moms = rd(br - net);
       var f = fmt(1 + typ.m / 100);
       return tal({
         f: typ.t(br) + ' Hur mycket av priset är moms?',
@@ -2187,8 +2188,9 @@
     } },
     { niva: 2, gen: function (r) {
       var g, P, K;
-      for (var i = 0; i < 50; i++) { g = steg(r, 300, 1500, 50); P = r.int(19, 129) + 0.9; K = P / (g / 1000); if (inteHalv(K)) break; }
-      var sak = r.pick(['En förpackning kycklingfilé', 'En påse kaffebönor', 'En burk proteinpulver', 'En ask choklad']);
+      var vara = r.pick([['En förpackning kycklingfilé', 600, 1500, 69, 169], ['En påse kaffebönor', 400, 1000, 59, 149], ['En burk proteinpulver', 500, 1000, 149, 299], ['En ask choklad', 150, 400, 29, 79]]);
+      for (var i = 0; i < 50; i++) { g = steg(r, vara[1], vara[2], 50); P = r.int(vara[3], vara[4]) + 0.9; K = P / (g / 1000); if (inteHalv(K)) break; }
+      var sak = vara[0];
       return tal({
         f: sak + ' väger ' + fmt(g) + ' g och kostar ' + kr(P) + '. Vad är jämförpriset? Avrunda till hela kronor per kilo.',
         svar: K, tol: AVR0, enhet: 'kr/kg', calc: true,
