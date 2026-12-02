@@ -9,11 +9,11 @@
 <style>
 :root{
   --bg:#faf6ef; --surface:#ffffff; --surface-2:#f3ede3;
-  --text:#1f1d1a; --text-soft:#4f4a43; --text-faint:#756e64;
-  --line:#e2d9cb; --line-strong:#c9bca8;
+  --text:#1f1d1a; --text-soft:#4f4a43; --text-faint:#68615a;
+  --line:#e2d9cb; --line-strong:#8f8270;
   --accent:#b4471b; --accent-weak:#fbe9df; --accent-ink:#8f3412;
   --calm:#2f6f73; --calm-weak:#e2f0f0;
-  --good:#2e7d4f; --good-weak:#e3f3e8;
+  --good:#276b43; --good-weak:#e3f3e8;
   --bad:#a63d3d; --bad-weak:#f8e5e5;
   --warn:#8a5a00; --warn-weak:#fbf0d9;
   --focus:#1d5fd1;
@@ -25,7 +25,7 @@
   :root:not([data-theme="light"]){
     --bg:#16181b; --surface:#1e2125; --surface-2:#262a2f;
     --text:#ece8e1; --text-soft:#c3bdb3; --text-faint:#9a948a;
-    --line:#343a41; --line-strong:#4a525c;
+    --line:#343a41; --line-strong:#6b7480;
     --accent:#f0915f; --accent-weak:#3a2519; --accent-ink:#f6b48f;
     --calm:#7cc2c5; --calm-weak:#1d3133;
     --good:#7fc79a; --good-weak:#1b2f23;
@@ -37,7 +37,7 @@
 :root[data-theme="dark"]{
   --bg:#16181b; --surface:#1e2125; --surface-2:#262a2f;
   --text:#ece8e1; --text-soft:#c3bdb3; --text-faint:#9a948a;
-  --line:#343a41; --line-strong:#4a525c;
+  --line:#343a41; --line-strong:#6b7480;
   --accent:#f0915f; --accent-weak:#3a2519; --accent-ink:#f6b48f;
   --calm:#7cc2c5; --calm-weak:#1d3133;
   --good:#7fc79a; --good-weak:#1b2f23;
@@ -52,6 +52,8 @@ html[data-lh="wide"]{ --lh:2.05; }
 html[data-lh="wide"] .prose p, html[data-lh="wide"] .prose li{ word-spacing:.12em; letter-spacing:.02em; }
 
 *{ box-sizing:border-box; }
+html{ scroll-padding-top:110px; }
+html[data-size="4"] header.top, html[data-size="5"] header.top{ position:static; }
 body{ margin:0; background:var(--bg); color:var(--text); font-family:var(--font-body); font-size:var(--fs); line-height:var(--lh); }
 button, input, textarea, select{ font:inherit; color:inherit; }
 :focus-visible{ outline:3px solid var(--focus); outline-offset:2px; border-radius:6px; }
@@ -119,7 +121,7 @@ h3{ font-size:1.12em; margin:1em 0 .4em; }
 /* Read view */
 .read-layout{ display:grid; grid-template-columns:250px 1fr; gap:24px; align-items:start; }
 @media (max-width:900px){ .read-layout{ grid-template-columns:1fr; } .toc{ display:none; } .toc.open{ display:block; } }
-.toc{ position:sticky; top:96px; max-height:calc(100vh - 110px); overflow:auto; font-size:.85em; }
+.toc{ position:sticky; top:100px; max-height:calc(100vh - 116px); overflow:auto; font-size:.85em; }
 .toc h3{ font-size:.8em; text-transform:uppercase; letter-spacing:.06em; color:var(--text-faint); margin:14px 0 4px; }
 .toc button{ display:flex; gap:8px; width:100%; text-align:left; border:none; background:none; padding:6px 8px; border-radius:8px; cursor:pointer; color:var(--text-soft); line-height:1.35; }
 .toc button[aria-current="true"]{ background:var(--accent-weak); color:var(--accent-ink); font-weight:700; }
@@ -147,6 +149,7 @@ h3{ font-size:1.12em; margin:1em 0 .4em; }
 .box.compare{ background:var(--warn-weak); border-color:var(--warn); }
 .box.compare .bt{ color:var(--warn); }
 .box.think{ background:var(--surface-2); border-color:var(--line-strong); }
+.linkbtn{ border:none; background:none; padding:0; color:var(--calm); font-weight:700; text-decoration:underline; cursor:pointer; text-align:left; }
 .term{ border:none; background:none; padding:0; font-weight:700; color:var(--accent-ink); text-decoration:underline; text-decoration-style:dotted; text-underline-offset:3px; cursor:help; }
 b.bio{ font-weight:800; }
 html[data-bionic="on"] .prose, html[data-bionic="on"] .keypoints{ font-weight:400; }
@@ -292,7 +295,7 @@ footer{ text-align:center; font-size:.8em; color:var(--text-faint); padding:20px
   <div class="tools-panel" id="toolsPanel" hidden>
     <div class="tools-grid">
       <div class="tool"><span class="lbl">Textstorlek</span>
-        <div class="row"><button class="toolbtn" id="sizeMinus" aria-label="Mindre text">A−</button><button class="toolbtn" id="sizePlus" aria-label="Större text">A+</button></div></div>
+        <div class="row"><button class="toolbtn" id="sizeMinus" aria-label="Mindre text">A−</button><button class="toolbtn" id="sizePlus" aria-label="Större text">A+</button><span id="sizeInfo" role="status" style="font-size:.8em;color:var(--text-soft)"></span></div></div>
       <div class="tool"><span class="lbl">Typsnitt</span>
         <div class="row"><button class="toolbtn" id="fontToggle" aria-pressed="false">Dyslexivänligt</button></div>
         <div class="hint">Byter till typsnittet OpenDyslexic.</div></div>
@@ -305,9 +308,9 @@ footer{ text-align:center; font-size:.8em; color:var(--text-faint); padding:20px
         <div class="row"><button class="toolbtn" id="rulerToggle" aria-pressed="false">Visa linjal</button></div>
         <div class="hint">Ett gult band följer musen eller fingret.</div></div>
       <div class="tool"><span class="lbl">Uppläsning – tempo</span>
-        <div class="row"><input type="range" id="rate" min="0.6" max="1.3" step="0.1" value="0.9" aria-label="Tempo för uppläsning" style="width:100%"></div></div>
+        <div class="row"><input type="range" id="rate" style="height:28px" min="0.6" max="1.3" step="0.1" value="0.9" aria-label="Tempo för uppläsning"></div></div>
       <div class="tool"><span class="lbl">Färgtema</span>
-        <div class="row"><button class="toolbtn" id="themeToggle">Byt ljust / mörkt</button></div></div>
+        <div class="row"><button class="toolbtn" id="themeToggle" aria-pressed="false">Mörkt tema</button></div></div>
     </div>
   </div>
   <div class="progress-strip" aria-hidden="true"><i id="topProgress"></i></div>
@@ -358,7 +361,7 @@ footer{ text-align:center; font-size:.8em; color:var(--text-faint); padding:20px
     <h1 id="exH">Öva</h1>
     <p class="lead">Välj en övning. Du kan göra dem i vilken ordning du vill och hur många gånger du vill.</p>
     <div class="ex-menu" id="exMenu"></div>
-    <div class="ex-area card" id="exArea" aria-live="polite"></div>
+    <div class="ex-area card" id="exArea" hidden></div>
   </section>
 
   <!-- GLOSSARY -->
@@ -377,7 +380,7 @@ footer{ text-align:center; font-size:.8em; color:var(--text-faint); padding:20px
   </section>
 </main>
 
-<div class="pop" id="pop" role="dialog" aria-modal="false" hidden><button class="x" aria-label="Stäng">×</button><div id="popBody"></div></div>
+<div class="pop" id="pop" role="dialog" aria-modal="false" aria-labelledby="popTitle" hidden><button class="x" aria-label="Stäng">×</button><div id="popBody"></div></div>
 
 <dialog id="pauseDlg" aria-labelledby="pauseH">
   <h2 id="pauseH" style="margin-top:0">Paus</h2>
@@ -461,7 +464,7 @@ function pickVoice(){ if(!synth) return; const v = synth.getVoices(); svVoice = 
 if(synth){ pickVoice(); synth.onvoiceschanged = pickVoice; }
 function stopSpeak(){ speakQueue = []; speaking = false; if(synth) synth.cancel(); $$('.speaking').forEach(e=>e.classList.remove('speaking')); updateListenBtns(); }
 function speakItems(items){ // [{text, el}]
-  if(!synth){ alert('Din webbläsare kan tyvärr inte läsa upp text.'); return; }
+  if(!synth){ toast('Din webbläsare kan tyvärr inte läsa upp text.'); return; }
   stopSpeak(); speakQueue = items.slice(); speaking = true; updateListenBtns(); next();
   function next(){
     $$('.speaking').forEach(e=>e.classList.remove('speaking'));
@@ -473,6 +476,7 @@ function speakItems(items){ // [{text, el}]
     u.onend = next; u.onerror = next; synth.speak(u);
   }
 }
+function toast(msg){ let t = $('#toast'); if(!t){ t = document.createElement('div'); t.id='toast'; t.setAttribute('role','status'); t.style.cssText='position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:10px 16px;border-radius:10px;z-index:60;max-width:90vw'; document.body.appendChild(t); } t.textContent = msg; t.hidden = false; clearTimeout(t._h); t._h = setTimeout(()=>t.hidden=true, 4000); }
 function speakText(t){ speakItems([{text:t}]); }
 function updateListenBtns(){ $$('[data-listen]').forEach(b => { b.textContent = speaking ? '⏹ Stoppa uppläsning' : '🔊 Lyssna på avsnittet'; b.setAttribute('aria-pressed', String(speaking)); }); }
 
@@ -481,11 +485,11 @@ let currentView = 'start';
 function show(view){
   currentView = view; stopSpeak(); hidePop();
   $$('.view').forEach(v => v.hidden = v.id !== 'view-' + view);
-  $$('nav.tabs button').forEach(b => b.toggleAttribute('aria-current', b.dataset.view === view) || b.dataset.view === view && b.setAttribute('aria-current','page'));
   $$('nav.tabs button').forEach(b => { if(b.dataset.view === view) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current'); });
   if(view === 'start') renderStart();
   if(view === 'read') renderSection(state.cur || 's01', false);
-  if(view === 'ex') renderExMenu();
+  if(view === 'ex'){ curEx = null; renderExMenu(); }
+  try{ history.replaceState(null, '', '#' + view); }catch(e){}
   if(view === 'gloss') renderGloss();
   window.scrollTo(0,0);
 }
@@ -502,6 +506,8 @@ function updateProgress(){
 function renderStart(){
   $('#goals').innerHTML = TEACHER.goals.map(g => '<li>' + inline(g) + '</li>').join('');
   const n = updateProgress();
+  const cb = $('#startBtn'); const nextSec = SECTIONS.find(s=>!state.done[s.id]);
+  cb.textContent = n === 0 ? 'Börja läsa' : nextSec ? `Fortsätt: ${nextSec.title}` : 'Läs igen från början';
   $('#startProgressText').textContent = n === 0 ? '6 delar · 14 korta avsnitt · ca 35 minuter läsning' : `Du har läst ${n} av ${SECTIONS.length} avsnitt.`;
   $('#partGrid').innerHTML = PARTS.map((p,i) => {
     const d = p.sections.filter(s=>state.done[s]).length, all = d === p.sections.length;
@@ -583,7 +589,6 @@ function renderSection(id, focus){
   const i = secIndex(id), s = SECTIONS[i], pi = partOf(id);
   renderToc(id);
   const checks = (EX.checks && EX.checks[id]) || [];
-  const done = Object.keys(state.done).length;
   $('#article').innerHTML = `
     <p class="where">Del ${pi+1}: ${esc(PARTS[pi].title)} · Avsnitt ${i+1} av ${SECTIONS.length}</p>
     <div class="bar" role="progressbar" aria-label="Hur långt du har kommit" aria-valuemin="0" aria-valuemax="${SECTIONS.length}" aria-valuenow="${i+1}"><i style="width:${(i+1)/SECTIONS.length*100}%"></i></div>
@@ -630,7 +635,7 @@ function wireQuestion(box, q, onAnswer){
       btn.classList.add('right'); $$('.opt', box).forEach(b => b.disabled = true);
       fb.className = 'fb ok'; fb.innerHTML = '<b>Rätt!</b> ' + inline(q.right || '');
     } else {
-      btn.classList.add('wrong'); btn.disabled = true;
+      btn.classList.add('wrong'); btn.disabled = true; ($$('.opt', box).find(b=>!b.disabled))?.focus();
       fb.className = 'fb no'; fb.innerHTML = '<b>Inte riktigt.</b> ' + inline(q.wrong || '') + ' <i>Försök igen.</i>';
     }
     onAnswer && onAnswer(ok);
@@ -645,7 +650,7 @@ function renderChecks(el, checks, id){
 const pop = $('#pop');
 function showPop(btn){
   const t = GL.find(g => g.term === btn.dataset.term); if(!t) return;
-  $('#popBody').innerHTML = `<b>${esc(t.term)}</b>${esc(t.definition)}<div style="margin-top:8px"><button class="toolbtn" id="popSay">🔊 Lyssna</button></div>`;
+  $('#popBody').innerHTML = `<b id="popTitle">${esc(t.term)}</b>${esc(t.definition)}<div style="margin-top:8px"><button class="toolbtn" id="popSay">🔊 Lyssna</button></div>`;
   pop.hidden = false;
   const r = btn.getBoundingClientRect(), pw = pop.offsetWidth, ph = pop.offsetHeight;
   let x = Math.min(Math.max(16, r.left), innerWidth - pw - 16);
@@ -661,8 +666,9 @@ document.addEventListener('click', e => {
   if(!e.target.closest('#pop')) hidePop();
 });
 $('.x', pop).addEventListener('click', hidePop);
-document.addEventListener('keydown', e => { if(e.key === 'Escape') { hidePop(); } });
-addEventListener('scroll', () => { if(!pop.hidden && pop._from){ const r = pop._from.getBoundingClientRect(); if(r.bottom < 0 || r.top > innerHeight) hidePop(); } }, {passive:true});
+pop.addEventListener('focusout', e => { if(e.relatedTarget && !pop.contains(e.relatedTarget)) { pop._from = null; pop.hidden = true; } });
+document.addEventListener('keydown', e => { if(e.key === 'Escape') { if(!pop.hidden) hidePop(); else if(!$('#toolsPanel').hidden){ $('#toolsPanel').hidden = true; $('#toolsBtn').setAttribute('aria-expanded','false'); $('#toolsBtn').focus(); } } });
+addEventListener('scroll', () => { if(!pop.hidden && pop._from){ const r = pop._from.getBoundingClientRect(); if(r.bottom < 0 || r.top > innerHeight){ hidePop(); return; } let y = r.bottom + 8; if(y + pop.offsetHeight > innerHeight - 8) y = Math.max(8, r.top - pop.offsetHeight - 8); pop.style.top = y + 'px'; } }, {passive:true});
 
 /* ---------- Exercises ---------- */
 const EXLIST = [
@@ -677,22 +683,33 @@ const EXLIST = [
 ].filter(x => x.ok());
 let curEx = null;
 function renderExMenu(){
+  $('#exMenu').hidden = !!curEx; $('#exArea').hidden = !curEx;
+  $('#exH').parentElement.querySelector('.lead').hidden = !!curEx;
   $('#exMenu').innerHTML = EXLIST.map(x => `<button class="ex-tile" data-ex="${x.id}" ${curEx===x.id?'aria-current="true"':''}>
     <span class="ic" aria-hidden="true">${x.icon}</span><span class="t">${esc(x.t)} ${state.ex[x.id] ? '<span class="pill done">✓ Gjord</span>' : ''}</span><span class="d">${esc(x.d)}</span></button>`).join('');
   $$('.ex-tile').forEach(b => b.addEventListener('click', () => openEx(b.dataset.ex)));
-  if(!curEx) $('#exArea').innerHTML = '<p style="margin:0;color:var(--text-soft)">👆 Välj en övning ovanför. Tips: börja med <b>Begreppspar</b> om du vill träna på orden först.</p>';
 }
+function focusEx(){ const h = $('#exTitle'); if(h) h.focus({preventScroll:false}); }
 function openEx(id){
-  curEx = id; stopSpeak(); renderExMenu();
+  curEx = id; stopSpeak(); renderExMenu(); window.scrollTo(0,0);
   const a = $('#exArea');
   ({matching:exMatching, cloze:exCloze, sorting:()=>exSorting(EX.sorting,'sorting'), sorting2:()=>exSorting(EX.sorting2,'sorting2'),
     sequence:()=>exSequence(EX.sequence.title, EX.sequence.instruction, EX.sequence.steps, 'sequence'),
     timeline:()=>exSequence(EX.timeline.title, EX.timeline.instruction || 'Lägg händelserna i tidsordning. Den äldsta högst upp.', EX.timeline.events.slice().sort((x,y)=>x.order-y.order).map(e=>e.text), 'timeline'),
     final:exFinal, reflection:exReflection})[id](a);
-  a.scrollIntoView({block:'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto':'smooth'});
+  focusEx();
 }
-function markEx(id){ state.ex[id] = true; save(); renderExMenu(); }
-function exHead(t, instr){ return `<h2 style="margin-top:0">${esc(t)}</h2><div class="instr">${instr}</div>`; }
+function markEx(id){ state.ex[id] = true; save(); }
+function exHead(t, instr, noFocus){ if(!noFocus) setTimeout(focusEx, 0); return `<p style="margin:0 0 10px"><button class="toolbtn" data-back>← Alla övningar</button></p><h2 id="exTitle" tabindex="-1" style="margin-top:0">${esc(t)}</h2><div class="instr">${instr}</div>`; }
+function endBtns(id){
+  const i = EXLIST.findIndex(x=>x.id===id), nx = EXLIST[i+1];
+  return `<p style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><button class="btn ghost" data-again>Gör om</button>${nx ? `<button class="btn" data-nextex="${nx.id}">Nästa övning: ${esc(nx.t)} →</button>` : `<button class="btn" data-back>Tillbaka till alla övningar</button>`}</p>`;
+}
+document.addEventListener('click', e => {
+  if(e.target.closest('[data-back]')){ curEx = null; renderExMenu(); window.scrollTo(0,0); $('#exMenu .ex-tile')?.focus(); }
+  const n = e.target.closest('[data-nextex]'); if(n) openEx(n.dataset.nextex);
+  if(e.target.closest('[data-again]') && curEx) openEx(curEx);
+});
 
 /* Matching – i omgångar om 5–6 */
 function exMatching(a){
@@ -718,10 +735,10 @@ function exMatching(a){
         sel = null; left--;
         if(left === 0){
           if(r < rounds.length-1){ fb.innerHTML += `<div style="margin-top:10px"><button class="btn small" id="nextRound">Nästa omgång →</button></div>`; $('#nextRound').addEventListener('click', ()=>{ r++; round(); }); $('#nextRound').focus(); }
-          else { markEx('matching'); fb.innerHTML = `<b>Bra jobbat! Du har parat ihop alla ${all.length} begrepp.</b> ${mistakes ? `Du gjorde ${mistakes} felförsök – det är helt okej, så lär man sig.` : 'Helt utan fel!'}<div style="margin-top:10px"><button class="btn small" id="again">Gör om</button></div>`; $('#again').addEventListener('click', ()=>exMatching(a)); }
+          else { markEx('matching'); fb.innerHTML = `<b>Bra jobbat! Du har parat ihop alla ${all.length} begrepp.</b> ${mistakes ? `Du gjorde ${mistakes} felförsök – det är helt okej, så lär man sig.` : 'Helt utan fel!'}` + endBtns('matching'); }
         }
       } else {
-        mistakes++; b.classList.add('no'); setTimeout(()=>b.classList.remove('no'), 900);
+        mistakes++; $$('[data-d]', a).forEach(x=>x.classList.remove('no')); b.classList.add('no');
         fb.className = 'fb no'; fb.textContent = 'Inte den. Läs förklaringarna en gång till och prova en annan.';
       }
     }));
@@ -735,7 +752,7 @@ function exCloze(a){
   function step(){
     const it = items[i];
     if(!it){ markEx('cloze'); a.innerHTML = exHead('Lucktext', 'Klart!') + `<p class="score">Du fick ${score} av ${items.length} rätt på första försöket.</p>
-      <ol>${items.map(x=>`<li>${esc(x.before)} <b>${esc(x.answer)}</b> ${esc(x.after)}</li>`).join('')}</ol><button class="btn" id="again">Gör om</button>`; $('#again').addEventListener('click', ()=>exCloze(a)); return; }
+      <ol>${items.map(x=>`<li>${esc(x.before)} <b>${esc(x.answer)}</b> ${esc(x.after)}</li>`).join('')}</ol>` + endBtns('cloze'); return; }
     let first = true;
     a.innerHTML = exHead('Lucktext', `<b>Gör så här:</b> Läs meningen. Tryck på det ord som passar i luckan.`) +
       `<div class="dots" aria-hidden="true">${items.map((_,k)=>`<i class="${k<i?(res[k]?'ok':'no'):k===i?'cur':''}"></i>`).join('')}</div>
@@ -754,7 +771,7 @@ function exCloze(a){
         fb.className = 'fb ok'; fb.innerHTML = `<b>Rätt!</b> <div style="margin-top:10px"><button class="btn small" id="nx">${i<items.length-1?'Nästa mening →':'Se resultat →'}</button></div>`;
         $('#nx').addEventListener('click', ()=>{ i++; step(); }); $('#nx').focus();
       } else {
-        first = false; b.classList.add('no'); b.disabled = true;
+        first = false; b.classList.add('no'); b.disabled = true; ($$('[data-o]', a).find(x=>!x.disabled))?.focus();
         fb.className = 'fb no'; fb.textContent = `"${b.dataset.o}" passar inte här. Prova ett annat ord.`;
       }
     }));
@@ -764,29 +781,28 @@ function exCloze(a){
 
 /* Sorting – ett kort i taget */
 function exSorting(cfg, key){
-  const a = $('#exArea'), items = shuffle(cfg.items); let i = 0, score = 0;
+  const a = $('#exArea'), items = shuffle(cfg.items); let i = 0, score = 0; const res = [];
   function step(){
     const it = items[i];
     if(!it){ markEx(key);
       a.innerHTML = exHead(cfg.title, 'Klart! Så här ska korten sorteras:') + `<p class="score">${score} av ${items.length} rätt på första försöket.</p>
         <div class="result-groups">${cfg.categories.map((c,k)=>`<div class="card"><b>${esc(c)}</b><ul>${cfg.items.filter(x=>x.category===k).map(x=>'<li>'+esc(x.text)+'</li>').join('')}</ul></div>`).join('')}</div>
-        <p><button class="btn" id="again">Gör om</button></p>`;
-      $('#again').addEventListener('click', ()=>exSorting(cfg,key)); return; }
+` + endBtns(key); return; }
     let first = true;
     a.innerHTML = exHead(cfg.title, `<b>Gör så här:</b> Läs kortet. Tryck på den grupp där kortet hör hemma.`) +
-      `<p class="where">Kort ${i+1} av ${items.length}</p>
+      `<div class="dots" aria-hidden="true">${items.map((_,k)=>`<i class="${k<i?(res[k]?'ok':'no'):k===i?'cur':''}"></i>`).join('')}</div><p class="where">Kort ${i+1} av ${items.length}</p>
        <div class="sort-card">${bionic(esc(it.text))}</div>
        <div class="cats" role="group" aria-label="Grupper">${cfg.categories.map((c,k)=>`<button class="chip" data-c="${k}">${esc(c)}</button>`).join('')}</div>
        <div class="fb" role="status" aria-live="polite"></div>`;
     const fb = $('.fb', a);
     $$('[data-c]', a).forEach(b => b.addEventListener('click', () => {
       if(Number(b.dataset.c) === it.category){
-        if(first) score++;
+        if(first) score++; res[i] = first;
         b.classList.add('ok'); $$('[data-c]', a).forEach(x=>x.disabled=true);
         fb.className = 'fb ok'; fb.innerHTML = `<b>Rätt!</b> ${it.explanation ? esc(it.explanation) : ''}<div style="margin-top:10px"><button class="btn small" id="nx">${i<items.length-1?'Nästa kort →':'Se resultat →'}</button></div>`;
         $('#nx').addEventListener('click', ()=>{ i++; step(); }); $('#nx').focus();
       } else {
-        first = false; b.classList.add('no'); b.disabled = true;
+        first = false; b.classList.add('no'); b.disabled = true; ($$('[data-c]', a).find(x=>!x.disabled))?.focus();
         fb.className = 'fb no'; fb.textContent = 'Inte den gruppen. Prova en annan.';
       }
     }));
@@ -797,20 +813,22 @@ function exSorting(cfg, key){
 /* Sequence – flytta med pilknappar */
 function exSequence(title, instr, correct, key){
   const a = $('#exArea');
+  let firstDraw = true;
   let order = shuffle(correct.map((t,k)=>k)); if(order.every((v,k)=>v===k) && order.length>1) order.reverse();
-  function draw(checked){
-    a.innerHTML = exHead(title, `<b>Gör så här:</b> ${esc(instr || 'Lägg i rätt ordning.')} Använd pilarna ↑ ↓ för att flytta. Tryck sedan på <i>Kontrollera</i>.`) +
-      `<ol class="seq">${order.map((k,pos)=>`<li class="${checked ? (k===pos?'ok':'no') : ''}"><span class="num">${pos+1}</span><span class="txt">${bionic(esc(correct[k]))}</span>
-        <span class="mv"><button data-up="${pos}" aria-label="Flytta upp: ${esc(correct[k])}" ${pos===0?'disabled':''}>↑</button><button data-down="${pos}" aria-label="Flytta ner: ${esc(correct[k])}" ${pos===order.length-1?'disabled':''}>↓</button></span></li>`).join('')}</ol>
-       <p><button class="btn" id="chk">Kontrollera</button></p><div class="fb" role="status" aria-live="polite"></div>`;
-    $$('[data-up]', a).forEach(b => b.addEventListener('click', () => { const p = +b.dataset.up; [order[p-1],order[p]]=[order[p],order[p-1]]; draw(false); $(`[data-up="${p-1}"]`, a)?.focus() || $(`[data-down="${p-1}"]`, a)?.focus(); }));
-    $$('[data-down]', a).forEach(b => b.addEventListener('click', () => { const p = +b.dataset.down; [order[p+1],order[p]]=[order[p],order[p+1]]; draw(false); $(`[data-down="${p+1}"]`, a)?.focus() || $(`[data-up="${p+1}"]`, a)?.focus(); }));
+  function draw(checked, finished){
+    a.innerHTML = exHead(title, `<b>Gör så här:</b> ${esc(instr || 'Lägg i rätt ordning.')} Använd pilarna ↑ ↓ för att flytta. Tryck sedan på <i>Kontrollera</i>.`, !firstDraw) + (firstDraw = false, '') +
+      `<ol class="seq">${order.map((k,pos)=>`<li class="${checked ? (k===pos?'ok':'no') : ''}"><span class="num">${checked ? (k===pos?'✓':'✗') : pos+1}</span><span class="txt">${bionic(esc(correct[k]))}${checked ? `<span class="sr-only">${k===pos?' – rätt plats':' – fel plats'}</span>` : ''}</span>
+        ${finished ? '' : `<span class="mv"><button data-up="${pos}" aria-label="Flytta upp: ${esc(correct[k])}" ${pos===0?'disabled':''}>↑</button><button data-down="${pos}" aria-label="Flytta ner: ${esc(correct[k])}" ${pos===order.length-1?'disabled':''}>↓</button></span>`}</li>`).join('')}</ol>
+       ${finished ? '' : '<p><button class="btn" id="chk">Kontrollera</button></p>'}<div class="fb" role="status" aria-live="polite"></div>`;
+    if(finished){ const fb = $('.fb', a); fb.className = 'fb ok'; fb.innerHTML = '<b>Helt rätt ordning! 🎉</b>' + endBtns(key); return; }
+    $$('[data-up]', a).forEach(b => b.addEventListener('click', () => { const p = +b.dataset.up; [order[p-1],order[p]]=[order[p],order[p-1]]; draw(false); ($(`[data-up="${p-1}"]:not(:disabled)`, a) || $(`[data-down="${p-1}"]`, a)).focus(); }));
+    $$('[data-down]', a).forEach(b => b.addEventListener('click', () => { const p = +b.dataset.down; [order[p+1],order[p]]=[order[p],order[p+1]]; draw(false); ($(`[data-down="${p+1}"]:not(:disabled)`, a) || $(`[data-up="${p+1}"]`, a)).focus(); }));
     $('#chk').addEventListener('click', () => {
       const right = order.filter((k,pos)=>k===pos).length;
+      if(right === order.length){ markEx(key); draw(true, true); return; }
       draw(true);
       const fb = $('.fb', a);
-      if(right === order.length){ markEx(key); fb.className = 'fb ok'; fb.innerHTML = '<b>Helt rätt ordning! 🎉</b>'; }
-      else { fb.className = 'fb no'; fb.innerHTML = `<b>${right} av ${order.length} ligger rätt.</b> De gröna är på rätt plats. Flytta de röda och kontrollera igen.`; }
+      { fb.className = 'fb no'; fb.innerHTML = `<b>${right} av ${order.length} ligger rätt.</b> De gröna är på rätt plats. Flytta de röda och kontrollera igen.`; }
     });
   }
   draw(false);
@@ -818,28 +836,27 @@ function exSequence(title, instr, correct, key){
 
 /* Final quiz */
 function exFinal(a){
-  const qs = EX.finalQuiz; let i = 0, score = 0; const wrongSecs = new Set();
+  const qs = EX.finalQuiz; let i = 0, score = 0; const wrongSecs = new Set(), res = [];
   function step(){
     const q = qs[i];
     if(!q){ markEx('final');
       const pct = Math.round(score/qs.length*100);
       a.innerHTML = exHead('Slutquiz', 'Resultat') + `<p class="score">Du fick ${score} av ${qs.length} rätt på första försöket (${pct} %).</p>
         <p>${pct>=80 ? 'Mycket bra! Du har koll på hinduismen.' : pct>=50 ? 'Bra jobbat! Läs gärna igen där det blev fel.' : 'Bra att du gjorde quizet! Läs avsnitten nedan en gång till och prova sedan igen.'}</p>
-        ${wrongSecs.size ? `<p><b>Läs gärna igen:</b></p><ul>${[...wrongSecs].filter(s=>secIndex(s)>=0).map(s=>`<li><button class="term" data-read="${s}">${esc(SECTIONS[secIndex(s)].title)}</button></li>`).join('')}</ul>` : ''}
-        <p><button class="btn" id="again">Gör quizet igen</button></p>`;
-      $('#again').addEventListener('click', ()=>exFinal(a));
+        ${wrongSecs.size ? `<p><b>Läs gärna igen:</b></p><ul>${[...wrongSecs].filter(s=>secIndex(s)>=0).map(s=>`<li><button class="linkbtn" data-read="${s}">${esc(SECTIONS[secIndex(s)].title)}</button></li>`).join('')}</ul>` : ''}
+` + endBtns('final');
       $$('[data-read]', a).forEach(b => b.addEventListener('click', e => { e.stopPropagation(); state.cur = b.dataset.read; show('read'); }));
       return; }
     let first = true;
     a.innerHTML = exHead('Slutquiz', '<b>Gör så här:</b> Läs frågan och välj ett svar. Det blir en fråga i taget. Om det blir fel kan du försöka igen.') +
-      `<div class="dots" aria-hidden="true">${qs.map((_,k)=>`<i class="${k<i?'ok':k===i?'cur':''}"></i>`).join('')}</div>
+      `<div class="dots" aria-hidden="true">${qs.map((_,k)=>`<i class="${k<i?(res[k]?'ok':'no'):k===i?'cur':''}"></i>`).join('')}</div>
        <p class="where">Fråga ${i+1} av ${qs.length}</p><div id="qbox">${questionHtml(q,0)}</div>
        <p><button class="toolbtn" id="say">🔊 Läs upp frågan</button></p>`;
     $('#say').addEventListener('click', ()=>speakText(plain(q.q) + '. ' + (q.type==='tf' ? 'Sant eller falskt?' : q.options.map((o,k)=>'Alternativ ' + (k+1) + ': ' + plain(o)).join('. '))));
     const box = $('.q-item', a);
     wireQuestion(box, q, ok => {
       if(!ok){ first = false; if(q.section) wrongSecs.add(q.section); return; }
-      if(first) score++;
+      if(first) score++; res[i] = first;
       const fb = $('.fb', box);
       fb.insertAdjacentHTML('beforeend', `<div style="margin-top:10px"><button class="btn small" id="nx">${i<qs.length-1?'Nästa fråga →':'Se resultat →'}</button></div>`);
       $('#nx').addEventListener('click', ()=>{ i++; step(); }); $('#nx').focus();
@@ -857,7 +874,7 @@ function exReflection(a){
       ${r.starters?.length ? `<div class="starters" aria-label="Meningsbörjan">${r.starters.map(s=>`<button data-st="${k}">${esc(s)}</button>`).join('')}</div>` : ''}
       <label class="sr-only" for="refl${k}">Ditt svar</label>
       <textarea id="refl${k}" data-r="${k}" placeholder="Skriv ditt svar här …">${esc(state.refl[k]||'')}</textarea>
-      <div class="saved" id="saved${k}"></div>
+      <div class="saved" id="saved${k}" aria-live="polite"></div>
       ${r.hint ? `<details><summary>Visa tips</summary><p style="margin:.4em 0 0">${inline(r.hint)}</p></details>` : ''}
       ${r.examples ? `<details><summary>Visa exempelsvar på E, C och A</summary><div class="examples">${['E','C','A'].filter(l=>r.examples[l]).map(l=>`<div><b>${l}:</b> ${inline(r.examples[l])}</div>`).join('')}</div></details>` : ''}
     </div>`).join('')}</div>
@@ -865,7 +882,7 @@ function exReflection(a){
   let t;
   $$('textarea[data-r]', a).forEach(ta => ta.addEventListener('input', () => {
     state.refl[ta.dataset.r] = ta.value; clearTimeout(t);
-    t = setTimeout(()=>{ save(); $('#saved'+ta.dataset.r).textContent = '✓ Sparat'; if(Object.values(state.refl).some(v=>v.trim().length>20)) { state.ex.reflection = true; save(); } }, 500);
+    t = setTimeout(()=>{ save(); const sv = $('#saved'+ta.dataset.r); sv.textContent = '✓ Sparat'; clearTimeout(sv._h); sv._h = setTimeout(()=>sv.textContent='', 2500); if(Object.values(state.refl).some(v=>v.trim().length>20)) { state.ex.reflection = true; save(); } }, 500);
   }));
   $$('[data-st]', a).forEach(b => b.addEventListener('click', () => {
     const ta = $('#refl'+b.dataset.st); ta.value = (ta.value.trim() ? ta.value.trimEnd() + '\n' : '') + b.textContent + ' ';
@@ -895,7 +912,7 @@ function renderTeacher(){ $('#teacherContent').innerHTML = TEACHER.html; }
 /* ---------- Tools ---------- */
 $('#toolsBtn').addEventListener('click', e => { const p = $('#toolsPanel'); p.hidden = !p.hidden; e.currentTarget.setAttribute('aria-expanded', String(!p.hidden)); });
 function rerender(){ if(currentView==='read') renderSection(state.cur, false); else if(currentView==='gloss') renderGloss(); else if(currentView==='start') renderStart(); else if(currentView==='ex' && curEx==='reflection') openEx('reflection'); }
-function setSize(n){ n = Math.max(1, Math.min(5, n)); html.dataset.size = n; state.set.size = n; save(); }
+function setSize(n){ n = Math.max(1, Math.min(5, n)); html.dataset.size = n; state.set.size = n; save(); $('#sizeInfo').textContent = `Storlek ${n} av 5`; }
 $('#sizeMinus').addEventListener('click', ()=>setSize(+html.dataset.size - 1));
 $('#sizePlus').addEventListener('click', ()=>setSize(+html.dataset.size + 1));
 function loadDys(){ if($('#dysFont')) return; const l = document.createElement('link'); l.id='dysFont'; l.rel='stylesheet'; l.href='fonts/opendyslexic.css'; document.head.appendChild(l); }
@@ -906,12 +923,14 @@ $('#bionicToggle').addEventListener('click', e => setToggle('#bionicToggle','bio
 $('#rulerToggle').addEventListener('click', e => setToggle('#rulerToggle','ruler', e.currentTarget.getAttribute('aria-pressed') !== 'true'));
 $('#themeToggle').addEventListener('click', () => {
   const dark = html.dataset.theme ? html.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
-  html.dataset.theme = dark ? 'light' : 'dark'; state.set.theme = html.dataset.theme; save();
+  html.dataset.theme = dark ? 'light' : 'dark'; state.set.theme = html.dataset.theme; save(); syncTheme();
 });
+function syncTheme(){ const dark = html.dataset.theme ? html.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; $('#themeToggle').setAttribute('aria-pressed', String(dark)); }
 $('#rate').addEventListener('change', e => { state.set.rate = e.target.value; save(); });
 const ruler = $('#ruler');
 const moveRuler = y => { ruler.style.top = (y - ruler.offsetHeight/2) + 'px'; };
 addEventListener('mousemove', e => { if(html.dataset.ruler==='on') moveRuler(e.clientY); }, {passive:true});
+document.addEventListener('focusin', e => { if(html.dataset.ruler==='on' && e.target !== document.body){ const r = e.target.getBoundingClientRect(); moveRuler(r.top + r.height/2); } });
 addEventListener('touchmove', e => { if(html.dataset.ruler==='on' && e.touches[0]) moveRuler(e.touches[0].clientY); }, {passive:true});
 
 /* Pause */
@@ -935,7 +954,7 @@ dlg.addEventListener('close', () => clearInterval(pauseTimer));
   if(s.ruler) setToggle('#rulerToggle','ruler',true);
   if(s.theme) html.dataset.theme = s.theme;
   if(s.rate) $('#rate').value = s.rate;
-  renderTeacher();
+  syncTheme(); renderTeacher();
   const hash = location.hash.replace('#','');
   if(['start','read','ex','gloss','teacher'].includes(hash)) show(hash); else show('start');
 })();
