@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Korsordsgeneratorn</title>
-<meta name="description" content="Skapa korsord med egna ord och ledtrådar eller med AI. Spela direkt, dela en länk med eleverna eller skriv ut elevblad och facit.">
+<meta name="description" content="Skapa korsord och ordgömmor med egna ord och ledtrådar eller med AI. Spela direkt, dela en länk med eleverna eller skriv ut elevblad och facit.">
 <link rel="stylesheet" href="fonts/atkinson.css">
 <style>
 :root {
@@ -303,6 +303,40 @@ dialog::backdrop { background: rgba(20, 22, 18, 0.5); }
 .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(10px); background: var(--pill); color: var(--on-pill); padding: 10px 18px; border-radius: 12px; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; font-size: 0.92em; z-index: 200; max-width: calc(100vw - 32px); box-shadow: var(--shadow-lg); }
 .toast.show { opacity: 1; transform: translateX(-50%); }
 
+/* ---------- Flikar: korsord eller ordgömma ---------- */
+.type-tabs { display: inline-flex; gap: 2px; padding: 3px; border-radius: 999px; background: var(--surface-3); flex: none; }
+.type-tab { display: inline-flex; align-items: center; gap: 0.4em; min-height: 36px; padding: 0.3em 1em; border-radius: 999px; font-weight: 650; font-size: 0.92em; color: var(--muted); }
+.type-tab:hover { color: var(--text); }
+.type-tab[aria-selected="true"] { background: var(--surface); color: var(--accent-ink); box-shadow: var(--shadow); }
+.pv-clues ol.pv-ws { columns: 2 150px; column-gap: 14px; display: block; }
+.pv-clues ol.pv-ws li { display: block; break-inside: avoid; padding: 1px 0; }
+
+/* ---------- Ordgömma i spelläge ---------- */
+.ws-main { display: flex; flex-direction: column; align-items: center; min-width: 0; }
+.ws-wrap { position: relative; width: 320px; height: 320px; max-width: 100%; user-select: none; -webkit-user-select: none; }
+.ws-wrap.shake { animation: ws-shake .35s; }
+@keyframes ws-shake { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+.ws-grid { display: grid; width: 100%; height: 100%; background: var(--cell); color: var(--cell-ink); border: 3px solid var(--grid-back); border-radius: 10px; touch-action: none; cursor: pointer; }
+.ws-grid:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+.ws-cell { display: grid; place-items: center; font-weight: 750; line-height: 1; }
+.ws-grid.kb .ws-cell.cur { box-shadow: inset 0 0 0 2px #1d3d27; border-radius: 4px; background: var(--hl-cell); }
+.ws-svg { position: absolute; top: 3px; left: 3px; width: calc(100% - 6px); height: calc(100% - 6px); pointer-events: none; overflow: visible; }
+.ws-svg line { stroke-linecap: round; stroke-width: 0.78; }
+.ws-tip { animation: ws-pulse 1s ease-in-out infinite; }
+@keyframes ws-pulse { 50% { opacity: 0.3; } }
+.ws-help { max-width: 640px; }
+@media (pointer: coarse) { .ws-help { display: block; } }
+.ws-list { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; }
+.ws-list h2 { font-size: 0.8em; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin: 0 0 6px 8px; }
+.ws-list ol { list-style: none; display: grid; gap: 2px; }
+.ws-list li { display: flex; align-items: baseline; gap: 8px; padding: 5px 8px; border-radius: 10px; line-height: 1.35; }
+.ws-list .dot { width: 0.75em; height: 0.75em; border-radius: 50%; flex: none; background: var(--surface-3); border: 1px solid var(--border-strong); }
+.ws-list li.found { color: var(--muted); }
+.ws-list li.found .w { text-decoration: line-through; text-decoration-thickness: 2px; }
+.ws-list .ans { font-weight: 750; letter-spacing: 0.04em; color: var(--text); }
+.ws-list .len { color: var(--muted); letter-spacing: 0.15em; }
+.play.big .ws-list { font-size: 1.15em; }
+
 #printArea { display: none; }
 
 /* ---------- Responsivt ---------- */
@@ -325,6 +359,9 @@ dialog::backdrop { background: rgba(20, 22, 18, 0.5); }
   .title-wrap { order: 0; flex: 1 1 0; }
   .top-actions { order: 2; width: 100%; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
   .top-actions .btn { padding: 0.4em 0.4em; font-size: 0.86em; }
+  .type-tabs { order: 1; width: 100%; }
+  .type-tab { flex: 1; justify-content: center; }
+  #wFull { display: none; }
   .card { padding: 16px; border-radius: 16px; }
   .meta-grid { grid-template-columns: 1fr; }
   .rows-head { display: none; }
@@ -376,6 +413,11 @@ dialog::backdrop { background: rgba(20, 22, 18, 0.5); }
   .pr-clues li { display: grid; grid-template-columns: 2em 1fr; break-inside: avoid; margin-bottom: 2pt; }
   .pr-clues .ans { font-weight: 700; letter-spacing: 0.04em; }
   .pr-foot { margin-top: 8pt; font-size: 8pt; color: #555; }
+  .pr-words { column-gap: 14pt; font-size: 10.5pt; line-height: 1.4; }
+  .pr-words h2 { column-span: all; font-size: 11pt; text-transform: uppercase; letter-spacing: 0.06em; margin: 0 0 3pt; }
+  .pr-words ul { list-style: none; margin: 0; padding: 0; }
+  .pr-words li { break-inside: avoid; margin-bottom: 2pt; }
+  .pr-words .ans { font-weight: 700; letter-spacing: 0.04em; }
 }
 </style>
 </head>
@@ -401,6 +443,7 @@ dialog::backdrop { background: rgba(20, 22, 18, 0.5); }
     <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.6-4.5L4 8M4 4v4h4M4 13a8 8 0 0 0 14.6 4.5L20 16M20 20v-4h-4"/></symbol>
     <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></symbol>
     <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></symbol>
   </defs>
 </svg>
 
@@ -413,8 +456,12 @@ dialog::backdrop { background: rgba(20, 22, 18, 0.5); }
       <span class="brand-name">Korsordsgeneratorn</span>
     </a>
     <div class="title-wrap">
-      <label class="sr-only" for="titleInput">Korsordets titel</label>
+      <label class="sr-only" for="titleInput" id="titleLabel">Korsordets titel</label>
       <input id="titleInput" class="title-input" type="text" maxlength="90" placeholder="Namnlös aktivitet" autocomplete="off">
+    </div>
+    <div class="type-tabs" role="tablist" aria-label="Typ av aktivitet">
+      <button class="type-tab" type="button" role="tab" data-typ="korsord" aria-selected="true"><svg class="ic"><use href="#i-grid"/></svg>Korsord</button>
+      <button class="type-tab" type="button" role="tab" data-typ="ordgomma" aria-selected="false" tabindex="-1"><svg class="ic"><use href="#i-search"/></svg>Ordgömma</button>
     </div>
     <div class="top-actions">
       <button class="btn ghost" id="saveBtn" type="button"><svg class="ic"><use href="#i-save"/></svg>Spara</button>
@@ -447,7 +494,7 @@ dialog::backdrop { background: rgba(20, 22, 18, 0.5); }
         <div class="card-head">
           <div>
             <h2 id="h-ord">Ord &amp; ledtrådar</h2>
-            <p class="sub">Skriv ett ord och en ledtråd per rad. Förhandsvisningen uppdateras medan du skriver.</p>
+            <p class="sub" id="ordSub">Skriv ett ord och en ledtråd per rad. Förhandsvisningen uppdateras medan du skriver.</p>
           </div>
         </div>
         <div class="meta-grid">
@@ -639,6 +686,38 @@ dialog::backdrop { background: rgba(20, 22, 18, 0.5); }
   </div>
 </div>
 
+<!-- Spelläge för ordgömma -->
+<div class="play" id="wsPlay" hidden role="region" aria-label="Spelläge ordgömma">
+  <div class="play-top">
+    <div class="play-title"><h1 id="wTitle"></h1><span class="badge" id="wLevel"></span></div>
+    <div class="play-stats">
+      <span class="stat" id="wTimerWrap"><svg class="ic"><use href="#i-clock"/></svg><span id="wTimer" aria-label="Tid">00:00</span></span>
+      <span class="stat"><span class="prog" aria-hidden="true"><i id="wProg"></i></span><span id="wPct">0 %</span></span>
+    </div>
+    <div class="play-actions">
+      <button class="btn soft sm" id="wTips" type="button">Tips</button>
+      <button class="btn ghost sm" id="wAll" type="button">Visa allt</button>
+      <button class="btn ghost sm" id="wReset" type="button">Börja om</button>
+      <button class="btn ghost sm" id="wBig" type="button" aria-pressed="false">Stor text</button>
+      <button class="btn ghost sm" id="wFont" type="button" aria-pressed="false">Dyslexivänligt</button>
+      <button class="btn ghost sm" id="wFull" type="button">Helskärm</button>
+      <button class="btn pill sm" id="wClose" type="button">Stäng</button>
+      <a class="own-link" id="wOwn" href="korsord-generator.html?typ=ordgomma" hidden>Skapa en egen ordgömma</a>
+    </div>
+  </div>
+  <div class="play-body">
+    <div class="play-main ws-main" id="wsMain">
+      <div class="ws-wrap" id="wsWrap">
+        <div class="ws-grid" id="wsGrid" tabindex="0" role="application" aria-label="Ordgömma" aria-describedby="wHelp"></div>
+        <svg class="ws-svg" id="wsSvg" viewBox="0 0 10 10" aria-hidden="true"></svg>
+      </div>
+      <p class="play-help ws-help" id="wHelp"></p>
+      <div class="sr-only" id="wsLive" aria-live="polite"></div>
+    </div>
+    <div class="ws-list" id="wsList"></div>
+  </div>
+</div>
+
 <!-- Dialoger -->
 <dialog id="dlgConfirm" aria-labelledby="cfTitle">
   <form method="dialog" class="dlg">
@@ -666,7 +745,7 @@ dialog::backdrop { background: rgba(20, 22, 18, 0.5); }
 <dialog id="dlgShare" aria-labelledby="shTitle">
   <div class="dlg">
     <h2 id="shTitle">Dela korsordet</h2>
-    <p class="muted">Eleverna får bara spelvyn. Svaren syns inte, och de kan inte ändra korsordet.</p>
+    <p class="muted" id="shText">Eleverna får bara spelvyn. Svaren syns inte, och de kan inte ändra korsordet.</p>
     <div class="copy-line">
       <label class="sr-only" for="shareUrl">Länk till korsordet</label>
       <input class="input" id="shareUrl" type="text" readonly>
@@ -685,14 +764,15 @@ dialog::backdrop { background: rgba(20, 22, 18, 0.5); }
     <fieldset style="border:0;display:grid;gap:8px">
       <legend class="field-label">Vad vill du skriva ut?</legend>
       <div class="radio-cards">
-        <label class="radio-card"><input type="radio" name="prWhat" value="elev" checked><span class="t">Elevblad</span><span class="d">Tomt rutnät, ledtrådar och rad för namn</span></label>
-        <label class="radio-card"><input type="radio" name="prWhat" value="facit"><span class="t">Facit</span><span class="d">Ifyllt rutnät med svar</span></label>
+        <label class="radio-card"><input type="radio" name="prWhat" value="elev" checked><span class="t">Elevblad</span><span class="d" id="prDElev">Tomt rutnät, ledtrådar och rad för namn</span></label>
+        <label class="radio-card"><input type="radio" name="prWhat" value="facit"><span class="t">Facit</span><span class="d" id="prDFacit">Ifyllt rutnät med svar</span></label>
         <label class="radio-card"><input type="radio" name="prWhat" value="both"><span class="t">Båda</span><span class="d">Elevblad, sedan facit på ny sida</span></label>
       </div>
     </fieldset>
-    <label class="check-line"><input type="checkbox" id="prBank">Ta med ordbank på elevbladet</label>
-    <label class="check-line"><input type="checkbox" id="prFirst">Visa första bokstaven i varje ord</label>
-    <label class="check-line"><input type="checkbox" id="prLen" checked>Visa antal bokstäver efter ledtråden</label>
+    <label class="check-line" id="prBankLine"><input type="checkbox" id="prBank">Ta med ordbank på elevbladet</label>
+    <label class="check-line" id="prFirstLine"><input type="checkbox" id="prFirst">Visa första bokstaven i varje ord</label>
+    <label class="check-line" id="prLenLine"><input type="checkbox" id="prLen" checked>Visa antal bokstäver efter ledtråden</label>
+    <p class="note" id="prWsNote" hidden>Ordlistan på elevbladet följer det du har valt under Elevhjälp.</p>
     <div class="dlg-actions"><button class="btn ghost" value="cancel">Avbryt</button><button class="btn primary" value="print" id="prGo"><svg class="ic"><use href="#i-print"/></svg>Skriv ut</button></div>
   </form>
 </dialog>
@@ -702,7 +782,7 @@ dialog::backdrop { background: rgba(20, 22, 18, 0.5); }
     <h2 id="rsTitle">Bra jobbat!</h2>
     <p id="rsText" class="muted"></p>
     <div class="result-stats" id="rsStats"></div>
-    <div class="dlg-actions"><button class="btn ghost" type="button" id="rsAgain">Spela igen</button><button class="btn primary" type="button" data-close>Visa korsordet</button></div>
+    <div class="dlg-actions"><button class="btn ghost" type="button" id="rsAgain">Spela igen</button><button class="btn primary" type="button" data-close id="rsShow">Visa korsordet</button></div>
   </div>
 </dialog>
 
@@ -785,7 +865,7 @@ dialog::backdrop { background: rgba(20, 22, 18, 0.5); }
   function applySize(n) { n = Math.max(1, Math.min(4, n | 0 || 2)); root.setAttribute('data-size', String(n)); store.set('size', n); }
   function applyFont(f) {
     root.setAttribute('data-font', f);
-    ['#fontToggle', '#pFont'].forEach(s => { const b = $(s); if (b) b.setAttribute('aria-pressed', String(f === 'dyslexi')); });
+    ['#fontToggle', '#pFont', '#wFont'].forEach(s => { const b = $(s); if (b) b.setAttribute('aria-pressed', String(f === 'dyslexi')); });
     store.set('font', f);
   }
   function applyTheme(t) {
@@ -1115,6 +1195,7 @@ dialog::backdrop { background: rgba(20, 22, 18, 0.5); }
   function finish(revealedAll) {
     S.done = true; stopTimer(); saveProgress(); refresh();
     const st = stats();
+    $('#rsShow').textContent = 'Visa korsordet';
     $('#rsTitle').textContent = revealedAll ? 'Här är lösningen' : (st.pct === 100 ? 'Snyggt, allt rätt!' : 'Korsordet är klart!');
     $('#rsText').textContent = revealedAll ? 'Hela korsordet visas nu. Jämför med det du hade skrivit.' : (st.pct === 100 ? 'Du löste hela korsordet på egen hand.' : 'Alla ord är på plats. Några bokstäver fick du hjälp med.');
     const hints = S.hints.check + S.hints.word + (S.hints.all ? 1 : 0);
@@ -1236,7 +1317,11 @@ dialog::backdrop { background: rgba(20, 22, 18, 0.5); }
     store.del('prog:' + G.id);
     openPlay(G, { student: G.student });
   });
-  $('#rsAgain').addEventListener('click', () => { $('#dlgResult').close(); store.del('prog:' + G.id); openPlay(G, { student: G.student }); });
+  $('#rsAgain').addEventListener('click', () => {
+    $('#dlgResult').close();
+    if (W) { store.del('wsprog:' + W.id); openWs(W, { student: W.student }); return; }
+    store.del('prog:' + G.id); openPlay(G, { student: G.student });
+  });
   $('#pBig').addEventListener('click', () => {
     const on = !$('#play').classList.contains('big');
     $('#play').classList.toggle('big', on); $('#pBig').setAttribute('aria-pressed', String(on)); store.set('big', on); fitBoard();
@@ -1245,9 +1330,359 @@ dialog::backdrop { background: rgba(20, 22, 18, 0.5); }
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
     else $('#play').requestFullscreen().catch(() => toast('Helskärm fungerar inte här.'));
   });
-  document.addEventListener('fullscreenchange', () => { $('#pFull').textContent = document.fullscreenElement ? 'Lämna helskärm' : 'Helskärm'; setTimeout(fitBoard, 100); });
+  document.addEventListener('fullscreenchange', () => {
+    const t = document.fullscreenElement ? 'Lämna helskärm' : 'Helskärm';
+    $('#pFull').textContent = t; $('#wFull').textContent = t;
+    setTimeout(() => { fitBoard(); fitWs(); }, 100);
+  });
   $('#pClose').addEventListener('click', closePlay);
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') saveProgress(); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { saveProgress(); saveWs(); } });
+
+  /* =====================================================================
+     ORDGÖMMA: motor, rutnät och spelläge
+     ===================================================================== */
+  const WS_DIRS = {
+    grund: [[0, 1], [1, 0]],
+    medel: [[0, 1], [1, 0], [1, 1], [-1, 1]],
+    avancerad: [[0, 1], [1, 0], [1, 1], [-1, 1], [0, -1], [-1, 0], [-1, -1], [1, -1]]
+  };
+  const WS_DIR_TEXT = { grund: 'vågrätt och lodrätt', medel: 'vågrätt, lodrätt och diagonalt', avancerad: 'åt alla håll, även baklänges' };
+  // Fyllnadsbokstäver ungefär efter hur vanliga de är i svenska.
+  const WS_FILL = 'AAAAAAAAEEEEEEEENNNNNNNRRRRRRRTTTTTTTSSSSSSLLLLLIIIIIDDDDDOOOOOKKKKMMMMGGGUUUVVVFFPPHHBBJY';
+  const WS_COLORS = ['#f6c343', '#5cc8a8', '#7fb3f0', '#f28b82', '#c39bf0', '#f6a35c', '#8fd16a', '#f58fc5', '#64c7d8', '#d9b38c'];
+  const WS_MAX = 20;
+  const WS_PRESETS = {
+    grund: { lista: 'ord', tips: true, visa: false, timer: false },
+    medel: { lista: 'ord', tips: true, visa: false, timer: false },
+    avancerad: { lista: 'ledtrad', tips: false, visa: false, timer: true }
+  };
+  const WS_HELP_KEYS = ['tips', 'visa', 'timer'];
+  const WS_HELP_TEXT = {
+    tips: ['Tillåt Tips', 'Eleven kan få se var ett ord börjar.'],
+    visa: ['Tillåt Visa allt', 'Eleven kan visa alla ord och avsluta.'],
+    timer: ['Visa tidtagning', 'En klocka visar hur lång tid det har tagit.']
+  };
+  const WS_LISTA = { ord: 'Orden', ledtrad: 'Ledtrådarna', antal: 'Antal bokstäver' };
+  function wsHelpClean(h, niva) {
+    const out = Object.assign({}, WS_PRESETS[niva] || WS_PRESETS.medel);
+    if (h && typeof h === 'object') { if (WS_LISTA[h.lista]) out.lista = h.lista; WS_HELP_KEYS.forEach(k => { if (k in h) out[k] = !!h[k]; }); }
+    return out;
+  }
+  function wsTry(list, n, dirs, rnd, allowSkip) {
+    const grid = [];
+    for (let r = 0; r < n; r++) grid.push(new Array(n).fill(''));
+    const placed = [], unplaced = [];
+    for (const it of list) {
+      const L = it.ch.length, fits = [];
+      if (L <= n) for (const [dr, dc] of dirs) for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
+        const r1 = r + dr * (L - 1), c1 = c + dc * (L - 1);
+        if (r1 < 0 || r1 >= n || c1 < 0 || c1 >= n) continue;
+        let ok = true, ov = 0;
+        for (let i = 0; i < L; i++) { const g = grid[r + dr * i][c + dc * i]; if (g) { if (g !== it.ch[i]) { ok = false; break; } ov++; } }
+        if (ok && ov < L) fits.push([r, c, dr, dc, ov]);
+      }
+      if (!fits.length) { if (allowSkip) { unplaced.push(it); continue; } return null; }
+      const maxO = fits.reduce((m, f) => Math.max(m, f[4]), 0);
+      let pick;
+      if (maxO > 0 && rnd() < 0.4) { const best = fits.filter(f => f[4] === maxO); pick = best[Math.floor(rnd() * best.length)]; }
+      else pick = fits[Math.floor(rnd() * fits.length)];
+      const [r, c, dr, dc] = pick;
+      for (let i = 0; i < L; i++) grid[r + dr * i][c + dc * i] = it.ch[i];
+      placed.push({ answer: it.answer, clue: it.clue, idx: it.idx, r0: r, c0: c, r1: r + dr * (L - 1), c1: c + dc * (L - 1) });
+    }
+    return { grid, placed, unplaced };
+  }
+  // items: [{answer (normaliserat), clue, idx}] -> {n, grid, placed, unplaced}
+  function wsGenerate(items, niva, seed) {
+    const rnd = seeded(seed), dirs = WS_DIRS[niva] || WS_DIRS.medel;
+    const list = items.map(it => Object.assign({}, it, { ch: Array.from(it.answer) })).sort((a, b) => b.ch.length - a.ch.length);
+    if (!list.length) return { n: 0, grid: [], placed: [], unplaced: [] };
+    const longest = list[0].ch.length, total = list.reduce((s, x) => s + x.ch.length, 0);
+    const maxN = Math.max(WS_MAX, longest);
+    let n = Math.min(maxN, Math.max(longest, Math.ceil(Math.sqrt(total * 2.1)), 8));
+    let res = null;
+    while (!res && n <= maxN) {
+      if (total <= n * n * 0.85) for (let t = 0; t < 12 && !res; t++) res = wsTry(list, n, dirs, rnd, false);
+      if (!res) n++;
+    }
+    if (!res) { n = maxN; res = wsTry(list, n, dirs, rnd, true); }
+    const pool = list.some(it => /[ÅÄÖ]/.test(it.answer)) ? WS_FILL + 'ÅÅÄÄÖÖ' : WS_FILL;
+    res.grid.forEach(row => { for (let c = 0; c < n; c++) if (!row[c]) row[c] = pool.charAt(Math.floor(rnd() * pool.length)); });
+    res.placed.sort((a, b) => a.idx - b.idx).forEach((p, i) => { p.color = WS_COLORS[i % WS_COLORS.length]; });
+    return { n, grid: res.grid, placed: res.placed, unplaced: res.unplaced };
+  }
+  // mode: 'screen' eller 'print'. answers: markera orden.
+  function wsSvg(g, opts) {
+    const S = 10, n = g.n, pad = opts.mode === 'screen' ? 3 : 0.5, W2 = n * S + pad * 2;
+    let s = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="' + (-pad) + ' ' + (-pad) + ' ' + W2 + ' ' + W2 + '" role="img" aria-label="' + esc(opts.label || 'Ordgömma') + '" preserveAspectRatio="xMidYMin meet">';
+    if (opts.mode === 'screen') s += '<rect x="' + (-pad) + '" y="' + (-pad) + '" width="' + W2 + '" height="' + W2 + '" rx="3" fill="#1c211d" style="fill:var(--grid-back)"/><rect x="0" y="0" width="' + n * S + '" height="' + n * S + '" rx="1.5" fill="#fffef9"/>';
+    else s += '<rect x="0" y="0" width="' + n * S + '" height="' + n * S + '" fill="#fff" stroke="#000" stroke-width="0.6"/>';
+    if (opts.answers) g.placed.forEach(p => {
+      s += '<line x1="' + (p.c0 + 0.5) * S + '" y1="' + (p.r0 + 0.5) * S + '" x2="' + (p.c1 + 0.5) * S + '" y2="' + (p.r1 + 0.5) * S + '" stroke="' + (opts.mode === 'print' ? '#8c8c8c' : p.color) + '" stroke-opacity="' + (opts.mode === 'print' ? 0.4 : 0.55) + '" stroke-width="7.4" stroke-linecap="round" fill="none"/>';
+    });
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
+      s += '<text x="' + (c * S + S / 2) + '" y="' + (r * S + 7.1) + '" font-size="5.4" font-weight="700" text-anchor="middle" fill="#151a16" font-family="Arial, sans-serif">' + esc(g.grid[r][c]) + '</text>';
+    }
+    return s + '</svg>';
+  }
+  function wsFromShare(o) {
+    if (!o || o.v !== 1 || o.y !== 'o' || !Array.isArray(o.g) || !Array.isArray(o.w)) throw new Error('bad');
+    const n = o.g.length;
+    if (n < 2 || n > 40) throw new Error('bad');
+    const grid = o.g.map(row => Array.from(String(row || '')));
+    if (grid.some(r => r.length !== n)) throw new Error('bad');
+    const placed = o.w.slice(0, 80).map(w => ({ answer: String(w[0] || '').slice(0, 40), clue: String(w[1] || '').slice(0, 300), r0: w[2] | 0, c0: w[3] | 0, r1: w[4] | 0, c1: w[5] | 0 })).filter(p => {
+      const dR = p.r1 - p.r0, dC = p.c1 - p.c0, dr = Math.sign(dR), dc = Math.sign(dC);
+      const L = Math.max(Math.abs(dR), Math.abs(dC)) + 1, ch = Array.from(p.answer);
+      if (ch.length < 2 || ch.length !== L || (dR && dC && Math.abs(dR) !== Math.abs(dC))) return false;
+      for (let i = 0; i < L; i++) { const r = p.r0 + dr * i, c = p.c0 + dc * i; if (r < 0 || r >= n || c < 0 || c >= n || grid[r][c] !== ch[i]) return false; }
+      return true;
+    });
+    if (!placed.length) throw new Error('bad');
+    placed.forEach((p, i) => { p.color = WS_COLORS[i % WS_COLORS.length]; });
+    const niva = LEVELS[o.n] ? o.n : 'medel', hs = String(o.h || '');
+    const help = wsHelpClean({ lista: { o: 'ord', l: 'ledtrad', a: 'antal' }[hs.charAt(0)], tips: hs.charAt(1) === '1', visa: hs.charAt(2) === '1', timer: hs.charAt(3) === '1' }, niva);
+    return { id: 's' + hashStr(JSON.stringify(o)), title: String(o.t || '').slice(0, 90), amne: String(o.a || '').slice(0, 40), niva, n, grid, placed, help };
+  }
+
+  let W = null;   // aktuell ordgömma {id, title, niva, n, grid, placed, help, student}
+  let WS = null;  // spelstatus för ordgömman
+  let wsTimerId = 0;
+  const wsPlay = $('#wsPlay'), wsGridEl = $('#wsGrid');
+  function wsLive(msg) { $('#wsLive').textContent = msg; }
+  function openWs(game, opts) {
+    W = Object.assign({}, game, { student: !!(opts && opts.student) });
+    WS = { found: new Set(), elapsed: 0, tips: 0, all: false, done: false, anchor: null, drag: null, cur: { r: 0, c: 0 }, tip: null };
+    const saved = store.get('wsprog:' + W.id, null);
+    if (saved && Array.isArray(saved.f)) {
+      saved.f.forEach(i => { if (Number.isInteger(i) && i >= 0 && i < W.placed.length) WS.found.add(i); });
+      WS.elapsed = +saved.t || 0; WS.tips = +saved.tips || 0; WS.all = !!saved.all; WS.done = !!saved.done;
+    }
+    $('#wTitle').textContent = W.title || 'Ordgömma';
+    const lv = $('#wLevel'); lv.textContent = LEVELS[W.niva].label; lv.className = 'badge ' + W.niva;
+    $('#wTips').hidden = !W.help.tips;
+    $('#wAll').hidden = !W.help.visa;
+    $('#wTimerWrap').hidden = !W.help.timer;
+    $('#wClose').hidden = W.student;
+    $('#wOwn').hidden = !W.student;
+    $('#wFull').hidden = !document.fullscreenEnabled;
+    const big = !!store.get('big', false);
+    wsPlay.classList.toggle('big', big); $('#wBig').setAttribute('aria-pressed', String(big));
+    $('#wHelp').textContent = 'Orden går ' + WS_DIR_TEXT[W.niva] + '. Dra över ett ord, eller klicka på första och sista bokstaven. Med tangentbordet flyttar du med piltangenterna och markerar början och slut med Enter.';
+    wsGridEl.style.gridTemplateColumns = wsGridEl.style.gridTemplateRows = 'repeat(' + W.n + ', 1fr)';
+    wsGridEl.innerHTML = W.grid.map((row, r) => row.map((ch, c) => '<div class="ws-cell" aria-hidden="true" data-r="' + r + '" data-c="' + c + '">' + esc(ch) + '</div>').join('')).join('');
+    wsGridEl.classList.remove('kb');
+    $('#wsSvg').setAttribute('viewBox', '0 0 ' + W.n + ' ' + W.n);
+    wsPlay.hidden = false;
+    document.body.style.overflow = 'hidden';
+    wsPlay.scrollTop = 0;
+    renderWsList(); fitWs(); wsDraw(); wsStats(); startWsTimer();
+    if (WS.found.size && !WS.done) toast('Du fortsätter där du slutade.');
+    if (!W.student) setTimeout(() => wsGridEl.focus({ preventScroll: true }), 50);
+  }
+  function closeWs() {
+    if (!W || W.student) return;
+    saveWs(); stopWsTimer();
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    wsPlay.hidden = true; document.body.style.overflow = '';
+    W = null; WS = null;
+    $('#playBtn').focus();
+  }
+  function saveWs() {
+    if (!W || !WS) return;
+    store.set('wsprog:' + W.id, { f: Array.from(WS.found), t: Math.round(WS.elapsed), tips: WS.tips, all: WS.all, done: WS.done, at: Date.now() });
+  }
+  function startWsTimer() {
+    stopWsTimer();
+    let last = Date.now();
+    $('#wTimer').textContent = fmtTime(WS.elapsed);
+    wsTimerId = setInterval(() => {
+      const now = Date.now();
+      if (WS && !WS.done && document.visibilityState === 'visible') { WS.elapsed += (now - last) / 1000; $('#wTimer').textContent = fmtTime(WS.elapsed); if (Math.floor(WS.elapsed) % 10 === 0) saveWs(); }
+      last = now;
+    }, 1000);
+  }
+  function stopWsTimer() { clearInterval(wsTimerId); wsTimerId = 0; }
+  function wsStats() {
+    const tot = W.placed.length, pct = tot ? Math.round(WS.found.size / tot * 100) : 0;
+    $('#wPct').textContent = WS.found.size + ' av ' + tot + ' · ' + pct + ' %';
+    $('#wProg').style.width = pct + '%';
+  }
+  function wsSnap(a, b) {
+    const dr = b.r - a.r, dc = b.c - a.c;
+    if (!dr && !dc) return { r: a.r, c: a.c };
+    const k = Math.round(Math.atan2(dr, dc) / (Math.PI / 4));
+    const sr = Math.round(Math.sin(k * Math.PI / 4)), sc = Math.round(Math.cos(k * Math.PI / 4));
+    for (let len = Math.max(Math.abs(dr), Math.abs(dc)); len > 0; len--) {
+      const r = a.r + sr * len, c = a.c + sc * len;
+      if (r >= 0 && r < W.n && c >= 0 && c < W.n) return { r, c };
+    }
+    return { r: a.r, c: a.c };
+  }
+  function wsDraw() {
+    if (!W || !WS) return;
+    const line = (r0, c0, r1, c1, color, op) => '<line x1="' + (c0 + 0.5) + '" y1="' + (r0 + 0.5) + '" x2="' + (c1 + 0.5) + '" y2="' + (r1 + 0.5) + '" stroke="' + color + '" stroke-opacity="' + op + '"/>';
+    const dot = (p, extra) => '<circle cx="' + (p.c + 0.5) + '" cy="' + (p.r + 0.5) + '" ' + extra + '/>';
+    let h = '';
+    W.placed.forEach((p, i) => {
+      if (WS.found.has(i)) h += line(p.r0, p.c0, p.r1, p.c1, p.color, 0.55);
+      else if (WS.all) h += line(p.r0, p.c0, p.r1, p.c1, '#8a948b', 0.4);
+    });
+    if (WS.drag) h += line(WS.drag.a.r, WS.drag.a.c, WS.drag.b.r, WS.drag.b.c, '#2c7a4b', 0.32);
+    if (WS.anchor) {
+      if (wsGridEl.classList.contains('kb')) { const b = wsSnap(WS.anchor, WS.cur); h += line(WS.anchor.r, WS.anchor.c, b.r, b.c, '#2c7a4b', 0.32); }
+      h += dot(WS.anchor, 'r="0.4" fill="#2c7a4b" fill-opacity="0.32"');
+    }
+    if (WS.tip) h += dot(WS.tip, 'r="0.44" fill="none" stroke="#b42318" stroke-width="0.09" class="ws-tip"');
+    $('#wsSvg').innerHTML = h;
+    const old = $('#wsGrid .ws-cell.cur'); if (old) old.classList.remove('cur');
+    const cur = $('#wsGrid .ws-cell[data-r="' + WS.cur.r + '"][data-c="' + WS.cur.c + '"]'); if (cur) cur.classList.add('cur');
+  }
+  function renderWsList() {
+    const mode = W.help.lista, tot = W.placed.length;
+    const items = W.placed.map((p, i) => {
+      const f = WS.found.has(i) || WS.all, len = Array.from(p.answer).length;
+      const blanks = '<span class="len">' + '_'.repeat(len) + '</span> (' + len + ')';
+      let txt;
+      if (mode === 'ledtrad') txt = '<span class="w">' + (p.clue ? esc(p.clue) + ' <span class="muted">(' + len + ')</span>' : blanks) + '</span>' + (f ? ' <span class="ans">' + esc(p.answer) + '</span>' : '');
+      else if (mode === 'antal') txt = f ? '<span class="ans">' + esc(p.answer) + '</span>' : '<span>' + blanks + '</span>';
+      else txt = '<span class="w ans">' + esc(p.answer) + '</span>';
+      return '<li class="' + (f ? 'found' : '') + '"><span class="dot" aria-hidden="true"' + (f ? ' style="background:' + p.color + ';border-color:' + p.color + '"' : '') + '></span><span>' + txt + (f ? '<span class="sr-only">, hittat</span>' : '') + '</span></li>';
+    }).join('');
+    $('#wsList').innerHTML = '<h2>' + (mode === 'ledtrad' ? 'Ledtrådar' : 'Ord att hitta') + ' · ' + WS.found.size + ' av ' + tot + '</h2><ol>' + items + '</ol>';
+  }
+  function wsEvaluate(a, b) {
+    const L = Math.max(Math.abs(b.r - a.r), Math.abs(b.c - a.c)) + 1, dr = Math.sign(b.r - a.r), dc = Math.sign(b.c - a.c);
+    let s = '';
+    for (let i = 0; i < L; i++) s += W.grid[a.r + dr * i][a.c + dc * i];
+    const rev = Array.from(s).reverse().join('');
+    let idx = W.placed.findIndex((p, i) => !WS.found.has(i) && ((p.r0 === a.r && p.c0 === a.c && p.r1 === b.r && p.c1 === b.c) || (p.r1 === a.r && p.c1 === a.c && p.r0 === b.r && p.c0 === b.c)));
+    if (idx < 0) {
+      // Ordet kan råka finnas på ett annat ställe också. Det räknas som rätt.
+      idx = W.placed.findIndex((p, i) => !WS.found.has(i) && (p.answer === s || p.answer === rev));
+      if (idx >= 0) Object.assign(W.placed[idx], W.placed[idx].answer === s ? { r0: a.r, c0: a.c, r1: b.r, c1: b.c } : { r0: b.r, c0: b.c, r1: a.r, c1: a.c });
+    }
+    if (idx >= 0) {
+      WS.found.add(idx); WS.tip = null;
+      saveWs(); wsDraw(); renderWsList(); wsStats();
+      wsLive('Rätt! Du hittade ' + W.placed[idx].answer + '. ' + WS.found.size + ' av ' + W.placed.length + ' ord.');
+      if (WS.found.size === W.placed.length) finishWs(false);
+    } else {
+      wsDraw();
+      const w = $('#wsWrap'); w.classList.remove('shake'); void w.offsetWidth; w.classList.add('shake');
+      wsLive('Inget ord där. Försök igen.');
+    }
+  }
+  function finishWs(revealed) {
+    WS.done = true; WS.anchor = null; stopWsTimer(); saveWs(); wsDraw(); renderWsList(); wsStats();
+    const tot = W.placed.length;
+    $('#rsShow').textContent = 'Visa ordgömman';
+    $('#rsTitle').textContent = revealed ? 'Här är alla ord' : 'Snyggt, alla ord hittade!';
+    $('#rsText').textContent = revealed ? 'Alla ord är markerade i rutnätet.' : (WS.tips ? 'Du hittade alla ord. Några tips fick du på vägen.' : 'Du hittade alla ord på egen hand.');
+    $('#rsStats').innerHTML =
+      '<div><b>' + fmtTime(WS.elapsed) + '</b><span>Tid</span></div>' +
+      '<div><b>' + WS.found.size + ' av ' + tot + '</b><span>Hittade ord</span></div>' +
+      '<div><b>' + WS.tips + '</b><span>' + (WS.tips === 1 ? 'Tips använt' : 'Tips använda') + '</span></div>';
+    if (!revealed) confetti();
+    setTimeout(() => $('#dlgResult').showModal(), revealed ? 0 : 500);
+  }
+  function fitWs() {
+    if (!W || wsPlay.hidden) return;
+    const host = $('#wsMain'), wrap = $('#wsWrap'), big = wsPlay.classList.contains('big');
+    const w = host.clientWidth - 6, narrow = window.innerWidth < 900;
+    const top = wrap.getBoundingClientRect().top + wsPlay.scrollTop;
+    const h = narrow ? Infinity : Math.max(280, window.innerHeight - top - 70);
+    let size = Math.floor(Math.min(w, h, W.n * (big ? 84 : 58)));
+    size = Math.max(Math.min(w, W.n * 18), size);
+    wrap.style.width = wrap.style.height = size + 'px';
+    wsGridEl.style.fontSize = Math.max(10, (size - 6) / W.n * (big ? 0.6 : 0.54)) + 'px';
+  }
+  window.addEventListener('resize', () => { clearTimeout(fitWs.t); fitWs.t = setTimeout(fitWs, 120); });
+
+  function wsCellAt(x, y) {
+    const el = document.elementFromPoint(x, y), c = el && el.closest ? el.closest('.ws-cell') : null;
+    if (!c || !wsGridEl.contains(c)) return null;
+    return { r: +c.dataset.r, c: +c.dataset.c };
+  }
+  wsGridEl.addEventListener('pointerdown', e => {
+    if (!WS || WS.done) return;
+    const cell = wsCellAt(e.clientX, e.clientY); if (!cell) return;
+    e.preventDefault();
+    wsGridEl.classList.remove('kb'); WS.cur = cell;
+    if (WS.anchor) {
+      const a = WS.anchor; WS.anchor = null;
+      if (a.r !== cell.r || a.c !== cell.c) wsEvaluate(a, wsSnap(a, cell)); else wsDraw();
+      return;
+    }
+    WS.drag = { a: cell, b: cell };
+    try { wsGridEl.setPointerCapture(e.pointerId); } catch (err) { /* äldre webbläsare */ }
+    wsDraw();
+  });
+  wsGridEl.addEventListener('pointermove', e => {
+    if (!WS || !WS.drag) return;
+    const cell = wsCellAt(e.clientX, e.clientY); if (!cell) return;
+    const b = wsSnap(WS.drag.a, cell);
+    if (b.r !== WS.drag.b.r || b.c !== WS.drag.b.c) { WS.drag.b = b; wsDraw(); }
+  });
+  wsGridEl.addEventListener('pointerup', () => {
+    if (!WS || !WS.drag) return;
+    const { a, b } = WS.drag; WS.drag = null;
+    if (a.r === b.r && a.c === b.c) { WS.anchor = a; wsDraw(); wsLive('Första bokstaven är markerad. Klicka på den sista.'); }
+    else wsEvaluate(a, b);
+  });
+  wsGridEl.addEventListener('pointercancel', () => { if (WS) { WS.drag = null; wsDraw(); } });
+  wsGridEl.addEventListener('keydown', e => {
+    if (!WS || e.ctrlKey || e.metaKey || e.altKey) return;
+    const mv = { ArrowLeft: [0, -1], ArrowRight: [0, 1], ArrowUp: [-1, 0], ArrowDown: [1, 0] }[e.key];
+    if (mv) {
+      e.preventDefault(); wsGridEl.classList.add('kb');
+      WS.cur = { r: Math.max(0, Math.min(W.n - 1, WS.cur.r + mv[0])), c: Math.max(0, Math.min(W.n - 1, WS.cur.c + mv[1])) };
+      wsDraw(); wsLive('Rad ' + (WS.cur.r + 1) + ', kolumn ' + (WS.cur.c + 1) + ': ' + W.grid[WS.cur.r][WS.cur.c]);
+    } else if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      if (WS.done) return;
+      if (!wsGridEl.classList.contains('kb')) { wsGridEl.classList.add('kb'); wsDraw(); return; }
+      if (!WS.anchor) { WS.anchor = { r: WS.cur.r, c: WS.cur.c }; wsDraw(); wsLive('Början är markerad. Flytta till sista bokstaven och tryck Enter.'); }
+      else { const a = WS.anchor; WS.anchor = null; if (a.r === WS.cur.r && a.c === WS.cur.c) wsDraw(); else wsEvaluate(a, wsSnap(a, WS.cur)); }
+    } else if (e.key === 'Escape' && WS.anchor) {
+      e.preventDefault(); e.stopPropagation(); WS.anchor = null; wsDraw(); wsLive('Markeringen är borttagen.');
+    }
+  });
+  $('#wTips').addEventListener('click', () => {
+    if (!WS || WS.done) return;
+    const left = W.placed.map((p, i) => i).filter(i => !WS.found.has(i));
+    if (!left.length) return;
+    const p = W.placed[left[Math.floor(Math.random() * left.length)]];
+    WS.tips++; WS.tip = { r: p.r0, c: p.c0 };
+    saveWs(); wsDraw();
+    wsLive('Ett ord börjar på den markerade bokstaven, rad ' + (p.r0 + 1) + ', kolumn ' + (p.c0 + 1) + '.');
+    clearTimeout(WS.tipT);
+    WS.tipT = setTimeout(() => { if (WS) { WS.tip = null; wsDraw(); } }, 3500);
+  });
+  $('#wAll').addEventListener('click', async () => {
+    if (!WS || WS.done) return;
+    if (!(await confirmDlg('Visa alla ord?', 'Alla ord markeras och ordgömman avslutas.', 'Visa allt'))) return;
+    WS.all = true; finishWs(true);
+  });
+  $('#wReset').addEventListener('click', async () => {
+    if (!WS) return;
+    if (!(await confirmDlg('Börja om?', 'Alla ord du har hittat tas bort.', 'Börja om'))) return;
+    store.del('wsprog:' + W.id);
+    openWs(W, { student: W.student });
+  });
+  $('#wBig').addEventListener('click', () => {
+    const on = !wsPlay.classList.contains('big');
+    wsPlay.classList.toggle('big', on); $('#wBig').setAttribute('aria-pressed', String(on)); store.set('big', on); fitWs();
+  });
+  $('#wFont').addEventListener('click', () => { applyFont(root.dataset.font === 'dyslexi' ? 'system' : 'dyslexi'); fitWs(); });
+  $('#wFull').addEventListener('click', () => {
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    else wsPlay.requestFullscreen().catch(() => toast('Helskärm fungerar inte här.'));
+  });
+  $('#wClose').addEventListener('click', closeWs);
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && W && !W.student && !wsPlay.hidden && !(WS && WS.anchor) && !document.querySelector('dialog[open]')) closeWs();
+  });
 
   /* =====================================================================
      ELEVLÄGE: sidan öppnades med #k= i adressen
@@ -1258,12 +1693,18 @@ dialog::backdrop { background: rgba(20, 22, 18, 0.5); }
     $('#app').remove();
     document.title = 'Korsord';
     decodeShare(hashCode).then(o => {
+      if (o && o.y === 'o') {
+        const ws = wsFromShare(o);
+        document.title = (ws.title || 'Ordgömma') + ' – ordgömma';
+        openWs(ws, { student: true });
+        return;
+      }
       const game = gameFromShare(o);
       document.title = (game.title || 'Korsord') + ' – korsord';
       openPlay(game, { student: true });
     }).catch(err => {
       const p = $('#play'); p.hidden = false;
-      p.innerHTML = '<div class="play-msg card"><h1>Korsordet gick inte att öppna</h1><p class="muted">' +
+      p.innerHTML = '<div class="play-msg card"><h1>Aktiviteten gick inte att öppna</h1><p class="muted">' +
         (err && err.message === 'old-browser' ? 'Din webbläsare är för gammal för den här länken. Prova att öppna den i en uppdaterad webbläsare.' : 'Länken verkar vara ofullständig. Be läraren om en ny länk, och kontrollera att hela länken kom med.') +
         '</p><p style="margin-top:14px"><a class="btn primary" href="korsord-generator.html">Skapa ett eget korsord</a></p></div>';
     });
@@ -1279,8 +1720,8 @@ dialog::backdrop { background: rgba(20, 22, 18, 0.5); }
   function cleanWords(list) {
     return (Array.isArray(list) ? list : []).slice(0, 80).map(w => ({ answer: String((w && w.answer) || '').slice(0, 40), clue: String((w && w.clue) || '').slice(0, 300) }));
   }
-  function newPuzzle() {
-    return { id: uid(), title: '', amne: '', niva: 'medel', words: Array.from({ length: 5 }, () => ({ answer: '', clue: '' })), seed: 1 + Math.floor(Math.random() * 1e9), help: Object.assign({}, PRESETS.medel), updated: Date.now() };
+  function newPuzzle(typ) {
+    return { id: uid(), title: '', amne: '', niva: 'medel', words: Array.from({ length: 5 }, () => ({ answer: '', clue: '' })), seed: 1 + Math.floor(Math.random() * 1e9), help: Object.assign({}, PRESETS.medel), updated: Date.now(), typ: typ === 'ordgomma' ? 'ordgomma' : 'korsord', wsHelp: wsHelpClean(null, 'medel') };
   }
   function sanitizePuzzle(p) {
     if (!p || typeof p !== 'object' || !Array.isArray(p.words)) return null;
@@ -1290,17 +1731,32 @@ dialog::backdrop { background: rgba(20, 22, 18, 0.5); }
     return {
       id: typeof p.id === 'string' && /^[\w-]{1,40}$/.test(p.id) ? p.id : uid(),
       title: String(p.title || '').slice(0, 90), amne: String(p.amne || '').slice(0, 40), niva,
-      words: cleanWords(p.words), seed: Math.abs(parseInt(p.seed, 10)) || 1 + Math.floor(Math.random() * 1e9), help, updated: +p.updated || Date.now()
+      words: cleanWords(p.words), seed: Math.abs(parseInt(p.seed, 10)) || 1 + Math.floor(Math.random() * 1e9), help, updated: +p.updated || Date.now(),
+      typ: p.typ === 'ordgomma' ? 'ordgomma' : 'korsord', wsHelp: wsHelpClean(p.wsHelp, niva)
     };
   }
   let P = sanitizePuzzle(store.get('utkast', null)) || newPuzzle();
   if (!P.words.length) P.words.push({ answer: '', clue: '' });
   let layout = null;        // senaste resultatet från KorsordLayout.generate
+  let ws = null;            // senaste ordgömman från wsGenerate
   let unplacedRows = new Set(), dupRows = new Set();
   let layoutTimer = 0;
 
   function hasWords() { return P.words.some(w => norm(w.answer) || w.clue.trim()); }
+  function computeWs() {
+    unplacedRows = new Set(); dupRows = new Set();
+    const items = [], seen = new Set();
+    P.words.forEach((w, i) => {
+      const a = norm(w.answer);
+      if (a.length < 2) return;
+      if (seen.has(a)) { dupRows.add(i); return; }
+      seen.add(a); items.push({ answer: a, clue: w.clue.trim(), idx: i });
+    });
+    try { ws = wsGenerate(items, P.niva, P.seed); } catch (e) { console.error(e); ws = null; return; }
+    ws.unplaced.forEach(u => unplacedRows.add(u.idx));
+  }
   function computeLayout() {
+    if (P.typ === 'ordgomma') { computeWs(); return; }
     unplacedRows = new Set();
     if (!Layout) { layout = null; return; }
     const items = [], map = [], seen = new Set();
@@ -1365,8 +1821,9 @@ dialog::backdrop { background: rgba(20, 22, 18, 0.5); }
   }
   function setLevel(lv, announce) {
     if (!LEVELS[lv]) return;
-    P.niva = lv; P.help = Object.assign({}, PRESETS[lv]);
+    P.niva = lv; P.help = Object.assign({}, PRESETS[lv]); P.wsHelp = wsHelpClean(null, lv);
     renderLevel(); renderHelp(); saveDraft();
+    if (P.typ === 'ordgomma') updateNow(); // nivån styr riktningarna i ordgömman
     $('#aiLevel').value = lv; renderAiLevelInfo();
     if (announce) toast('Elevhjälpen är anpassad till nivå ' + LEVELS[lv].label + '. Du kan ändra under Elevhjälp.');
   }
@@ -1402,7 +1859,7 @@ dialog::backdrop { background: rgba(20, 22, 18, 0.5); }
       li.classList.toggle('unplaced', bad);
       const f = li.querySelector('.wflag');
       f.hidden = !bad;
-      f.textContent = dup ? 'Ordet finns redan i listan och används bara en gång.' : 'Får inte plats i rutnätet. Prova en ny layout eller ändra ordet.';
+      f.textContent = dup ? 'Ordet finns redan i listan och används bara en gång.' : (P.typ === 'ordgomma' ? 'Får inte plats i ordgömman. Prova en ny slumpning eller ta bort några ord.' : 'Får inte plats i rutnätet. Prova en ny layout eller ändra ordet.');
     });
     updateCount();
   }
@@ -1493,6 +1950,7 @@ dialog::backdrop { background: rgba(20, 22, 18, 0.5); }
   $('#hideAns').addEventListener('change', e => { hideAnswers = e.target.checked; store.set('hideAns', hideAnswers); renderPreview(); });
   function renderPreview() {
     const stage = $('#pvStage'), status = $('#pvStatus'), warn = $('#pvWarn'), clues = $('#pvClues');
+    if (P.typ === 'ordgomma') { renderWsPreview(stage, status, warn, clues); return; }
     if (!Layout) {
       stage.innerHTML = '<div class="pv-empty">Layoutmotorn kunde inte laddas. Ladda om sidan och försök igen.</div>';
       status.innerHTML = warn.innerHTML = clues.innerHTML = ''; return;
@@ -1514,8 +1972,35 @@ dialog::backdrop { background: rgba(20, 22, 18, 0.5); }
     clues.innerHTML = '<section><h3>Vågrätt</h3><ol>' + sortedClues(layout.placed, 'across').map(li).join('') + '</ol></section>' +
       '<section><h3>Lodrätt</h3><ol>' + sortedClues(layout.placed, 'down').map(li).join('') + '</ol></section>';
   }
+  function renderWsPreview(stage, status, warn, clues) {
+    if (!ws || !ws.placed.length) {
+      stage.innerHTML = '<div class="pv-empty"><svg class="ic big-ic" aria-hidden="true"><use href="#i-search"/></svg><p><b>Här visas ordgömman.</b></p><p>Skriv några ord, skapa ord med AI eller välj ett exempel. Ledtrådar är valfria.</p>' +
+        '<div class="row" style="justify-content:center;margin-top:12px"><button type="button" class="btn soft sm" data-goto="ai">Skapa med AI</button><button type="button" class="btn ghost sm" data-goto="exempel">Exempel</button></div></div>';
+      status.innerHTML = clues.innerHTML = warn.innerHTML = '';
+      return;
+    }
+    stage.innerHTML = wsSvg(ws, { mode: 'screen', answers: !hideAnswers, label: 'Förhandsvisning av ordgömman med ' + ws.placed.length + ' ord' });
+    status.innerHTML = '<span>' + ws.placed.length + ' ord · ' + WS_DIR_TEXT[P.niva] + '</span><span>' + ws.n + ' × ' + ws.n + ' rutor</span>';
+    const btn = '<button type="button" class="btn ghost sm" id="newLayout"><svg class="ic"><use href="#i-refresh"/></svg>Ny slumpning</button>';
+    warn.innerHTML = ws.unplaced.length ?
+      '<div class="warnbox" role="status"><b>' + (ws.unplaced.length === 1 ? '1 ord fick inte plats: ' : ws.unplaced.length + ' ord fick inte plats: ') + '</b>' + ws.unplaced.map(u => esc(u.answer)).join(', ') +
+      '. Ta bort några ord, korta ner långa ord eller välj en lägre nivå.<div class="row">' + btn + '</div></div>' :
+      '<div class="row" style="margin-top:10px">' + btn + '</div>';
+    clues.innerHTML = '<section style="grid-column:1/-1"><h3>Ord att hitta</h3><ol class="pv-ws">' +
+      ws.placed.map(p => '<li><b>' + esc(p.answer) + '</b>' + (p.clue ? ' <span class="muted">– ' + esc(p.clue) + '</span>' : '') + '</li>').join('') + '</ol></section>';
+  }
   $('.preview').addEventListener('click', e => {
-    if (e.target.closest('#newLayout')) {
+    if (e.target.closest('#newLayout') && P.typ === 'ordgomma') {
+      let best = null;
+      for (let t = 0; t < 4; t++) {
+        P.seed = 1 + Math.floor(Math.random() * 1e9); computeWs();
+        if (ws && (!best || ws.placed.length > best.n)) best = { n: ws.placed.length, seed: P.seed };
+        if (ws && !ws.unplaced.length) break;
+      }
+      if (best) P.seed = best.seed;
+      updateNow();
+      toast('Ny ordgömma klar.');
+    } else if (e.target.closest('#newLayout')) {
       const before = layout ? layout.placed.length : 0;
       let best = null;
       // prova några frön och behåll det som får in flest ord
@@ -1532,11 +2017,27 @@ dialog::backdrop { background: rgba(20, 22, 18, 0.5); }
 
   /* ---------- Elevhjälp ---------- */
   function renderHelp() {
+    if (P.typ === 'ordgomma') {
+      const h = P.wsHelp;
+      $('#helpList').innerHTML = '<div class="help-item" style="cursor:default;flex-wrap:wrap"><span><span class="t">Ordlistan visar</span><br><span class="d">Det eleven ser bredvid rutnätet. Med ledtrådar blir ordgömman också en övning i ordförståelse.</span></span>' +
+        '<span class="chips" role="radiogroup" aria-label="Ordlistan visar">' + Object.keys(WS_LISTA).map(k => '<button type="button" class="chip" role="radio" data-lista="' + k + '" aria-checked="' + (h.lista === k) + '">' + WS_LISTA[k] + '</button>').join('') + '</span></div>' +
+        WS_HELP_KEYS.map(k => '<label class="help-item"><span><span class="t">' + WS_HELP_TEXT[k][0] + '</span><br><span class="d">' + WS_HELP_TEXT[k][1] + '</span></span>' +
+          '<span class="toggle"><input type="checkbox" data-wshelp="' + k + '"' + (h[k] ? ' checked' : '') + '><span></span></span></label>').join('');
+      return;
+    }
     $('#helpList').innerHTML = HELP_KEYS.map(k => '<label class="help-item"><span><span class="t">' + HELP_TEXT[k][0] + '</span><br><span class="d">' + HELP_TEXT[k][1] + '</span></span>' +
       '<span class="toggle"><input type="checkbox" data-help="' + k + '"' + (P.help[k] ? ' checked' : '') + '><span></span></span></label>').join('');
   }
-  $('#helpList').addEventListener('change', e => { const k = e.target.dataset.help; if (k) { P.help[k] = e.target.checked; saveDraft(); } });
-  $('#helpReset').addEventListener('click', () => { P.help = Object.assign({}, PRESETS[P.niva]); renderHelp(); saveDraft(); toast('Elevhjälpen följer nu nivå ' + LEVELS[P.niva].label + '.'); });
+  $('#helpList').addEventListener('change', e => {
+    const k = e.target.dataset.help; if (k) { P.help[k] = e.target.checked; saveDraft(); }
+    const w = e.target.dataset.wshelp; if (w) { P.wsHelp[w] = e.target.checked; saveDraft(); }
+  });
+  $('#helpList').addEventListener('click', e => {
+    const b = e.target.closest('[data-lista]'); if (!b) return;
+    P.wsHelp.lista = b.dataset.lista; renderHelp(); saveDraft();
+    const nb = $('#helpList [data-lista="' + b.dataset.lista + '"]'); if (nb) nb.focus();
+  });
+  $('#helpReset').addEventListener('click', () => { P.help = Object.assign({}, PRESETS[P.niva]); P.wsHelp = wsHelpClean(null, P.niva); renderHelp(); saveDraft(); toast('Elevhjälpen följer nu nivå ' + LEVELS[P.niva].label + '.'); });
 
   /* ---------- Exempel ---------- */
   function renderExamples() {
@@ -1556,7 +2057,7 @@ dialog::backdrop { background: rgba(20, 22, 18, 0.5); }
     const ex = EXAMPLES[+b.dataset.ex];
     if (hasWords() && !(await confirmDlg('Använda exemplet?', 'Exemplet ”' + ex.titel + '” ersätter orden i redigeraren. Spara först om du vill behålla det du har.', 'Använd exemplet'))) return;
     const lv = LEVELS[ex.niva] ? ex.niva : 'medel';
-    P = Object.assign(newPuzzle(), { title: String(ex.titel || ''), amne: String(ex.amne || ''), niva: lv, help: Object.assign({}, PRESETS[lv]), words: cleanWords(ex.ord).map(w => ({ answer: norm(w.answer), clue: w.clue })) });
+    P = Object.assign(newPuzzle(P.typ), { wsHelp: wsHelpClean(null, lv) }, { title: String(ex.titel || ''), amne: String(ex.amne || ''), niva: lv, help: Object.assign({}, PRESETS[lv]), words: cleanWords(ex.ord).map(w => ({ answer: norm(w.answer), clue: w.clue })) });
     renderAll(); showPanel('ord');
     toast('Exemplet ”' + ex.titel + '” är inläst.');
   });
@@ -1693,13 +2194,28 @@ dialog::backdrop { background: rgba(20, 22, 18, 0.5); }
     const sig = placed.map(p => p.answer + p.row + ',' + p.col + p.dir).join('|');
     return { id: 'e' + hashStr(P.id + '|' + sig), title: P.title.trim() || 'Namnlös aktivitet', amne: P.amne, niva: P.niva, rows: layout.rows, cols: layout.cols, placed, help: Object.assign({}, P.help) };
   }
-  $('#playBtn').addEventListener('click', () => { const g = currentGame(); if (g) openPlay(g, { student: false }); });
+  function currentWs() {
+    updateNow();
+    if (!ws || !ws.placed.length) { toast('Skriv minst ett ord först.'); return null; }
+    const placed = ws.placed.map(p => ({ answer: p.answer, clue: p.clue, r0: p.r0, c0: p.c0, r1: p.r1, c1: p.c1, color: p.color }));
+    const sig = ws.grid.map(r => r.join('')).join('');
+    return { id: 'o' + hashStr(P.id + '|' + sig), title: P.title.trim() || 'Namnlös aktivitet', amne: P.amne, niva: P.niva, n: ws.n, grid: ws.grid.map(r => r.slice()), placed, help: Object.assign({}, P.wsHelp) };
+  }
+  $('#playBtn').addEventListener('click', () => {
+    if (P.typ === 'ordgomma') { const w = currentWs(); if (w) openWs(w, { student: false }); return; }
+    const g = currentGame(); if (g) openPlay(g, { student: false });
+  });
 
   /* ---------- Dela ---------- */
   let qrFailed = false;
   $('#shareBtn').addEventListener('click', async () => {
-    const g = currentGame(); if (!g) return;
-    const payload = { v: 1, t: g.title, a: g.amne, n: g.niva, h: helpToBits(g.help), r: g.rows, c: g.cols, w: g.placed.map(p => [p.answer, p.clue, p.row, p.col, p.dir === 'down' ? 1 : 0, p.number]) };
+    const ow = P.typ === 'ordgomma';
+    const g = ow ? currentWs() : currentGame(); if (!g) return;
+    const payload = ow ?
+      { v: 1, y: 'o', t: g.title, a: g.amne, n: g.niva, h: { ord: 'o', ledtrad: 'l', antal: 'a' }[g.help.lista] + WS_HELP_KEYS.map(k => (g.help[k] ? 1 : 0)).join(''), g: g.grid.map(r => r.join('')), w: g.placed.map(p => [p.answer, p.clue, p.r0, p.c0, p.r1, p.c1]) } :
+      { v: 1, t: g.title, a: g.amne, n: g.niva, h: helpToBits(g.help), r: g.rows, c: g.cols, w: g.placed.map(p => [p.answer, p.clue, p.row, p.col, p.dir === 'down' ? 1 : 0, p.number]) };
+    $('#shTitle').textContent = ow ? 'Dela ordgömman' : 'Dela korsordet';
+    $('#shText').textContent = 'Eleverna får bara spelvyn. Svaren syns inte, och de kan inte ändra ' + (ow ? 'ordgömman.' : 'korsordet.');
     let url;
     try { url = location.href.split('#')[0].split('?')[0] + '#k=' + await encodeShare(payload); }
     catch (e) { console.error(e); toast('Länken kunde inte skapas.'); return; }
@@ -1729,10 +2245,45 @@ dialog::backdrop { background: rgba(20, 22, 18, 0.5); }
 
   /* ---------- Skriv ut ---------- */
   $('#printBtn').addEventListener('click', () => {
-    if (!currentGame()) return;
+    const ow = P.typ === 'ordgomma';
+    if (!(ow ? currentWs() : currentGame())) return;
+    $('#prDElev').textContent = ow ? 'Rutnät, ordlista och rad för namn' : 'Tomt rutnät, ledtrådar och rad för namn';
+    $('#prDFacit').textContent = ow ? 'Rutnät där orden är markerade' : 'Ifyllt rutnät med svar';
+    ['#prBankLine', '#prFirstLine', '#prLenLine'].forEach(s => { $(s).hidden = ow; });
+    $('#prWsNote').hidden = !ow;
     $('#prBank').checked = !!P.help.ordbank; $('#prFirst').checked = !!P.help.forsta;
     $('#dlgPrint').showModal();
   });
+  function buildWsPrint(what) {
+    const g = currentWs(); if (!g) return false;
+    const meta = [g.amne, 'Nivå: ' + LEVELS[g.niva].label].filter(Boolean).map(esc).join(' · ');
+    const lista = g.help.lista, k = g.placed.length;
+    const items = withAns => g.placed.map(p => {
+      const len = Array.from(p.answer).length, blanks = '_ '.repeat(len).trim() + ' (' + len + ')';
+      if (withAns) return '<li><span class="ans">' + esc(p.answer) + '</span>' + (lista === 'ledtrad' && p.clue ? ' – ' + esc(p.clue) : '') + '</li>';
+      if (lista === 'ledtrad') return '<li>☐ ' + (p.clue ? esc(p.clue) + ' (' + len + ')' : blanks) + '</li>';
+      if (lista === 'antal') return '<li>☐ ' + blanks + '</li>';
+      return '<li>☐ ' + esc(p.answer) + '</li>';
+    }).join('');
+    const cols = withAns => (lista === 'ledtrad' ? 2 : 3);
+    const list = withAns => '<div class="pr-words" style="columns:' + cols(withAns) + '"><h2>' + (withAns ? 'Orden' : (lista === 'ledtrad' ? 'Ledtrådar' : 'Ord att hitta')) + '</h2><ul>' + items(withAns) + '</ul></div>';
+    // Rutnätet krymper när ordlistan är lång, så att bladet ryms på en A4.
+    const listMm = Math.ceil(k / (lista === 'ledtrad' ? 2 : 3)) * (lista === 'ledtrad' ? 7 : 5.5);
+    const gm = 'style="--gmax:' + Math.round(Math.max(100, Math.min(178, 215 - listMm))) + 'mm"';
+    const foot = '<p class="pr-foot">Orden går ' + WS_DIR_TEXT[g.niva] + '.</p>';
+    let h = '';
+    if (what === 'elev' || what === 'both') {
+      h += '<section class="pr-page"><header class="pr-head"><h1>' + esc(g.title) + '</h1><span class="pr-meta">' + meta + '</span></header>' +
+        '<div class="pr-name"><span>Namn:</span><span>Klass:</span></div>' +
+        '<div class="pr-grid" ' + gm + '>' + wsSvg(g, { mode: 'print', answers: false, label: 'Ordgömma' }) + '</div>' + list(false) + foot + '</section>';
+    }
+    if (what === 'facit' || what === 'both') {
+      h += '<section class="pr-page"><header class="pr-head"><h1>Facit: ' + esc(g.title) + '</h1><span class="pr-meta">' + meta + '</span></header>' +
+        '<div class="pr-grid" ' + gm + '>' + wsSvg(g, { mode: 'print', answers: true, label: 'Facit' }) + '</div>' + list(true) + '</section>';
+    }
+    $('#printArea').innerHTML = h;
+    return true;
+  }
   function buildPrint(what, opt) {
     const g = currentGame(); if (!g) return false;
     const meta = [g.amne, 'Nivå: ' + LEVELS[g.niva].label].filter(Boolean).map(esc).join(' · ');
@@ -1759,6 +2310,7 @@ dialog::backdrop { background: rgba(20, 22, 18, 0.5); }
   $('#dlgPrint').addEventListener('close', () => {
     if ($('#dlgPrint').returnValue !== 'print') return;
     const what = ($('input[name="prWhat"]:checked') || {}).value || 'elev';
+    if (P.typ === 'ordgomma') { if (buildWsPrint(what)) setTimeout(() => window.print(), 60); return; }
     if (buildPrint(what, { bank: $('#prBank').checked, first: $('#prFirst').checked, len: $('#prLen').checked })) setTimeout(() => window.print(), 60);
   });
   window.__korsordBuildPrint = buildPrint; // används vid test
@@ -1783,7 +2335,7 @@ dialog::backdrop { background: rgba(20, 22, 18, 0.5); }
       const n = p.words.filter(w => norm(w.answer).length >= 2).length;
       const d = new Date(p.updated).toLocaleDateString('sv-SE', { day: 'numeric', month: 'short', year: 'numeric' });
       return '<li class="saved-item' + (p.id === P.id ? ' current' : '') + '"><div><div class="t">' + esc(p.title || 'Namnlös aktivitet') + '</div><div class="m">' +
-        [p.amne, LEVELS[p.niva].label, n + ' ord', 'ändrad ' + d].filter(Boolean).map(esc).join(' · ') + (p.id === P.id ? ' · öppen nu' : '') + '</div></div>' +
+        [p.typ === 'ordgomma' ? 'Ordgömma' : 'Korsord', p.amne, LEVELS[p.niva].label, n + ' ord', 'ändrad ' + d].filter(Boolean).map(esc).join(' · ') + (p.id === P.id ? ' · öppen nu' : '') + '</div></div>' +
         '<div class="row"><button type="button" class="btn soft sm" data-open="' + esc(p.id) + '">Öppna</button><button type="button" class="btn ghost sm" data-dup="' + esc(p.id) + '">Duplicera</button>' +
         '<button type="button" class="btn danger sm" data-delsaved="' + esc(p.id) + '" aria-label="Ta bort ' + esc(p.title || 'Namnlös aktivitet') + '">Ta bort</button></div></li>';
     }).join('') : '<li class="empty-msg">Du har inga sparade korsord ännu. Tryck på Spara uppe till höger.</li>';
@@ -1812,7 +2364,7 @@ dialog::backdrop { background: rgba(20, 22, 18, 0.5); }
   });
   $('#newBtn').addEventListener('click', async () => {
     if (isDirty() && !(await confirmDlg('Börja på ett nytt korsord?', 'Det du har i redigeraren är inte sparat och försvinner.', 'Nytt korsord'))) return;
-    P = newPuzzle(); renderAll(); showPanel('ord'); focusRow(0, 'ans');
+    P = newPuzzle(P.typ); renderAll(); showPanel('ord'); focusRow(0, 'ans');
   });
   $('#exportBtn').addEventListener('click', () => {
     download(fileSafe(P.title) + '.korsord.json', JSON.stringify({ format: 'korsordsgeneratorn', version: 1, puzzle: P }, null, 2));
@@ -1831,13 +2383,39 @@ dialog::backdrop { background: rgba(20, 22, 18, 0.5); }
     } catch (err) { toast('Filen kunde inte läsas. Välj en fil som har exporterats från Korsordsgeneratorn.'); }
   });
 
+  /* ---------- Flikar: korsord eller ordgömma ---------- */
+  function renderTypeUI() {
+    const ow = P.typ === 'ordgomma';
+    $$('.type-tab').forEach(t => { const on = t.dataset.typ === P.typ; t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1; });
+    $('#ordSub').textContent = ow ? 'Skriv ett ord per rad. Ledtråden är valfri, och eleverna kan få se den i stället för ordet.' : 'Skriv ett ord och en ledtråd per rad. Förhandsvisningen uppdateras medan du skriver.';
+    $('#titleLabel').textContent = ow ? 'Ordgömmans titel' : 'Korsordets titel';
+    document.title = ow ? 'Ordgömma – Korsordsgeneratorn' : 'Korsordsgeneratorn';
+  }
+  function setTyp(t) {
+    if (t === P.typ || (t !== 'korsord' && t !== 'ordgomma')) return;
+    P.typ = t; renderTypeUI(); renderHelp(); updateNow();
+    try { history.replaceState(null, '', location.pathname + (t === 'ordgomma' ? '?typ=ordgomma' : '')); } catch (e) {}
+  }
+  $('.type-tabs').addEventListener('click', e => { const t = e.target.closest('[data-typ]'); if (t) setTyp(t.dataset.typ); });
+  $('.type-tabs').addEventListener('keydown', e => {
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
+    e.preventDefault();
+    const t = P.typ === 'korsord' ? 'ordgomma' : 'korsord';
+    setTyp(e.key === 'Home' ? 'korsord' : e.key === 'End' ? 'ordgomma' : t);
+    $('.type-tab[data-typ="' + P.typ + '"]').focus();
+  });
+
   /* ---------- Start ---------- */
   function renderAll() {
     $('#titleInput').value = P.title;
-    renderSubjects(); renderLevel(); renderRows(); renderHelp();
+    renderTypeUI(); renderSubjects(); renderLevel(); renderRows(); renderHelp();
     $('#aiLevel').value = P.niva; renderAiLevelInfo();
     updateNow();
   }
+  // ?typ=ordgomma i adressen öppnar fliken Ordgömma direkt (t.ex. från startsidan).
+  const qTyp = new URLSearchParams(location.search).get('typ');
+  if (qTyp === 'ordgomma' || qTyp === 'korsord') P.typ = qTyp;
+  window.__ordgommaBuildPrint = buildWsPrint; // används vid test
   renderExamples();
   renderAll();
   showPanel(['ord', 'ai', 'exempel', 'hjalp', 'mina', 'visning'].includes(store.get('panel', 'ord')) ? store.get('panel', 'ord') : 'ord');
