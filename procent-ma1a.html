@@ -151,10 +151,6 @@ details summary{cursor:pointer;font-weight:700;min-height:32px}
 .dots i.r{background:var(--green);border-color:var(--green)}
 .dots i.w{background:var(--red);border-color:var(--red)}
 .tip{font-size:16px;color:var(--mute)}
-/* calculator */
-.calcbox{margin-top:14px;border-top:1px dashed var(--line);padding-top:12px}
-.calcbox input{font-size:18px;padding:8px 12px;border:2px solid var(--line);border-radius:10px;width:100%;background:var(--bg);font-variant-numeric:tabular-nums}
-.calcres{font-weight:700;font-size:20px;min-height:30px;margin-top:6px}
 /* test */
 .progressline{height:8px;background:var(--soft);border-radius:999px;overflow:hidden;margin-bottom:14px}
 .progressline i{display:block;height:100%;background:var(--red);transition:width .3s}
@@ -180,6 +176,7 @@ footer{color:var(--mute);font-size:15px}
 
 <script src="js/procent-ma1a-uppgifter.js"></script>
 <script src="js/procent-ma1a-teori.js"></script>
+<script src="js/miniraknare.js"></script>
 <script>
 {
 const MOMENT = (window.PROCENT_UPPGIFTER && window.PROCENT_UPPGIFTER.moment) || [];
@@ -518,7 +515,7 @@ const paneTrana = (pane,id,lvl) => {
       <div class="fb" id="fb"></div>
       <div class="sol" id="sol" hidden></div>
     </div>
-    ${q.raknare?`<details class="calcbox"><summary>Miniräknare</summary><label class="sr" for="calcin">Räkna</label><input id="calcin" placeholder="t.ex. 1,25 * 480" inputmode="decimal"><div class="calcres" id="calcres" aria-live="polite"></div><p class="tip" style="margin:0">Använd * för gånger, / för delat och ^ för upphöjt.</p></details>`:''}
+    ${q.raknare?`<p class="tip" style="margin-top:14px">Här får du använda räknare. <button class="chip" type="button" data-act="calc">Öppna miniräknaren</button></p>`:''}
   </div><aside class="side">
     <div class="box"><h3>${NIVA[n]}-nivå: ${Math.min(st.r,MAST)} av ${MAST} rätt</h3><div class="meter"><i style="width:${pct}%"></i></div>
     <div class="dots" aria-label="Dina senaste svar">${(st.h||[]).slice(-12).map(x=>`<i class="${x?'r':'w'}"></i>`).join('')}</div>
@@ -588,13 +585,6 @@ const hint = () => {
   box.className='fb hint show';
   box.innerHTML = L.slice(0,current.usedHelp).map((h,i)=>`<p style="margin:${i?'8px':'0'} 0 0"><b>Ledtråd ${i+1}:</b> ${h}</p>`).join('');
 };
-const calcEval = s => {
-  let e = s.replace(/,/g,'.').replace(/[·×x]/g,'*').replace(/÷/g,'/').replace(/−/g,'-').replace(/\s/g,'').replace(/(\d)%/g,'($1/100)');
-  if(!e) return '';
-  if(!/^[0-9+\-*/().^]*$/.test(e)) return 'Bara siffror och + − * / ^ ( )';
-  e = e.replace(/\^/g,'**');
-  try{ const v = Function('"use strict";return ('+e+')')(); return isFinite(v)?'= '+fmt(v,6):'Går inte att räkna'; }catch(err){ return '…'; }
-};
 
 /* ---------- test mode ---------- */
 let P = null, timerId = null;
@@ -645,6 +635,7 @@ const drawProvQ = () => {
     <p class="tip" style="margin-top:14px">Du kan hoppa över en uppgift och gå tillbaka senare. <button class="chip" data-act="pquit" style="min-height:36px">Avbryt provet</button></p>
   </div></main>`;
   current.q = q;
+  if(window.Miniraknare) Miniraknare.allow(!!q.raknare);
   if(P.tid) tick();
   const pin = document.getElementById('pin'); if(pin && matchMedia('(min-width:700px)').matches) pin.focus();
 };
@@ -714,6 +705,7 @@ document.addEventListener('click', e => {
   const a = el.dataset.act;
   if(a==='fs+'||a==='fs-'){ S.pref.fs = Math.max(15,Math.min(24,(S.pref.fs||17)+(a==='fs+'?1:-1))); save(); applyPref(); }
   else if(a==='dys'){ S.pref.dys=!S.pref.dys; save(); applyPref(); el.setAttribute('aria-pressed',S.pref.dys); }
+  else if(a==='calc'){ if(window.Miniraknare) Miniraknare.open(); }
   else if(a==='hint') hint();
   else if(a==='sol'){ current.showedSol=true; showSol(); }
   else if(a==='next') paneTrana(document.getElementById('pane'),current.id,current.n);
@@ -753,14 +745,14 @@ document.addEventListener('keydown', e => {
   n.focus(); n.click();
 });
 document.addEventListener('input', e => {
-  if(e.target.id==='calcin') document.getElementById('calcres').textContent = calcEval(e.target.value);
-  else if(e.target.id==='pin' && P && P.active) P.qs[P.i].svar = e.target.value.trim()||null;
+  if(e.target.id==='pin' && P && P.active) P.qs[P.i].svar = e.target.value.trim()||null;
 });
 
 /* ---------- router ---------- */
 const route = () => {
   const h = location.hash.slice(1) || 'start';
   clearInterval(timerId);
+  if(window.Miniraknare) Miniraknare.allow(true);
   if(h.startsWith('m-')){ const [id,tab,lvl] = h.slice(2).split('/'); viewMoment(id,tab||'forsta',lvl); }
   else if(h==='prov'){ viewProv(); }
   else if(h==='formler'){ viewFormler(); }
