@@ -1,0 +1,794 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Placeringskarta – Lärarverktyg</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #f0f4f8; --card: #ffffff; --text: #1a2a3a; --dim: #4a5568;
+  --accent: #2563eb; --accent-soft: #dbeafe; --border: #cbd5e1;
+  --green: #15803d; --green-soft: #dcfce7; --red: #b91c1c; --red-soft: #fee2e2;
+  --orange: #c2410c; --orange-soft: #ffedd5; --yellow: #facc15;
+  --radius: 14px; --font: 'Segoe UI', system-ui, -apple-system, sans-serif;
+}
+body { font-family: var(--font); background: var(--bg); color: var(--text); line-height: 1.5; min-height: 100vh; }
+a { color: var(--accent); }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+header.top { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding: 14px 24px; background: var(--card); border-bottom: 1px solid var(--border); }
+header.top h1 { font-size: 1.35rem; }
+header.top p { color: var(--dim); font-size: .92rem; }
+header.top .back { margin-left: auto; font-size: .92rem; }
+
+.layout { display: grid; grid-template-columns: 340px 1fr; gap: 20px; padding: 20px 24px; align-items: start; }
+@media (max-width: 960px) { .layout { grid-template-columns: 1fr; } }
+
+.panel { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin-bottom: 16px; }
+.panel h2 { font-size: 1rem; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+.panel h2 .num { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--accent); color: #fff; font-size: .8rem; }
+.hint { font-size: .84rem; color: var(--dim); margin-top: 6px; }
+label.lbl { display: block; font-size: .86rem; font-weight: 600; margin: 10px 0 4px; }
+
+.row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.row > select, .row > input[type=text] { flex: 1; min-width: 0; }
+select, input[type=text], input[type=number], textarea { border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px; background: #fff; }
+input[type=number] { width: 70px; }
+textarea { width: 100%; min-height: 150px; resize: vertical; }
+
+.btn { border: 1px solid var(--border); background: #fff; border-radius: 8px; padding: 7px 12px; font-weight: 600; font-size: .9rem; }
+.btn:hover { background: #f1f5f9; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn.primary:hover { background: #1d4ed8; }
+.btn.big { padding: 10px 18px; font-size: 1rem; }
+.btn.danger { color: var(--red); }
+.btn.small { padding: 3px 8px; font-size: .8rem; }
+.btn[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: #1e3a8a; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.pref-chip { border: 1px solid var(--border); background: #fff; border-radius: 999px; padding: 3px 10px; font-size: .84rem; }
+.pref-chip[aria-pressed="true"] { background: #fef9c3; border-color: #ca8a04; font-weight: 600; }
+.pairs { list-style: none; margin-top: 8px; }
+.pairs li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 4px 0; border-bottom: 1px dashed var(--border); font-size: .9rem; }
+
+/* Toolbar */
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+.toolbar .sep { width: 1px; align-self: stretch; background: var(--border); margin: 0 4px; }
+.stats { font-size: .88rem; color: var(--dim); margin-left: auto; }
+.status { min-height: 1.5em; margin-bottom: 10px; font-size: .92rem; padding: 0; border-radius: 8px; }
+.status.show { padding: 8px 12px; }
+.status.ok { background: var(--green-soft); color: var(--green); }
+.status.bad { background: var(--red-soft); color: var(--red); }
+.status.info { background: var(--accent-soft); color: #1e3a8a; }
+
+/* Classroom */
+.classroom { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; }
+.board { text-align: center; background: #1f3b2d; color: #e2f5e9; border-radius: 8px; padding: 8px; font-weight: 600; letter-spacing: .05em; margin: 0 auto 16px; width: 60%; }
+.board.bottom { margin: 16px auto 0; }
+.room { display: grid; gap: 8px; }
+.cell { position: relative; min-height: 64px; border-radius: 10px; }
+.cell.desk { background: #f8fafc; border: 2px solid var(--border); }
+.cell.desk.filled { background: #eff6ff; border-color: #93c5fd; }
+.cell.desk.front::after { content: ""; position: absolute; left: 8px; right: 8px; bottom: 3px; height: 3px; border-radius: 2px; background: var(--yellow); }
+.cell.desk.selected { outline: 3px solid var(--accent); outline-offset: 2px; }
+.cell.desk.warn { border-color: var(--red); background: var(--red-soft); }
+.cell.desk.soft { border-color: #fb923c; background: var(--orange-soft); }
+.cell.desk.drop-hover { border-color: var(--accent); border-style: dashed; background: var(--accent-soft); }
+.seat-main { width: 100%; height: 100%; min-height: 60px; border: none; background: none; border-radius: 8px; padding: 6px 22px 8px 6px; font-weight: 600; font-size: clamp(.72rem, 1.05vw, 1rem); line-height: 1.2; overflow-wrap: anywhere; hyphens: auto; }
+.seat-main.empty { color: #94a3b8; font-weight: 400; font-style: italic; }
+[data-drag] { touch-action: none; user-select: none; -webkit-user-select: none; }
+.dragging { opacity: .35; }
+.lock { position: absolute; top: 3px; right: 3px; width: 22px; height: 22px; border: none; background: none; font-size: .78rem; opacity: .35; border-radius: 6px; }
+.lock:hover, .lock[aria-pressed="true"] { opacity: 1; }
+.lock[aria-pressed="true"] { background: #fef3c7; }
+.star { color: #ca8a04; }
+
+.edit-cell { width: 100%; height: 100%; min-height: 64px; border-radius: 10px; border: 2px dashed #cbd5e1; background: transparent; color: #94a3b8; font-size: 1.2rem; }
+.edit-cell:hover { border-color: var(--accent); color: var(--accent); }
+.edit-cell.on { border: 2px solid #64748b; background: #e2e8f0; color: #334155; }
+.editing .classroom { box-shadow: 0 0 0 3px #fde68a; }
+
+.tray { margin-top: 16px; border: 2px dashed var(--border); border-radius: var(--radius); padding: 10px 12px; min-height: 56px; background: #fff; }
+.tray h3 { font-size: .9rem; color: var(--dim); margin-bottom: 6px; }
+.tray.drop-hover { border-color: var(--accent); background: var(--accent-soft); }
+.chip { border: 1px solid #93c5fd; background: #eff6ff; border-radius: 999px; padding: 5px 12px; font-weight: 600; font-size: .88rem; margin: 3px; }
+.chip.selected { outline: 3px solid var(--accent); }
+
+.ghost { position: fixed; left: 0; top: 0; pointer-events: none; z-index: 1000; background: var(--accent); color: #fff; padding: 6px 12px; border-radius: 999px; font-weight: 600; box-shadow: 0 8px 24px rgba(0,0,0,.25); }
+
+.issues { margin-top: 12px; font-size: .88rem; }
+.issues li { margin-left: 18px; }
+.issues .hard { color: var(--red); }
+.issues .softi { color: var(--orange); }
+
+.history { list-style: none; }
+.history li { display: flex; align-items: center; gap: 6px; padding: 5px 0; border-bottom: 1px dashed var(--border); font-size: .88rem; }
+.history li span { flex: 1; }
+
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.print-head { display: none; }
+
+/* Presentation mode */
+body.present header.top, body.present .sidebar, body.present .toolbar .hide-present, body.present .tray, body.present .issues, body.present .status { display: none !important; }
+body.present .layout { grid-template-columns: 1fr; padding: 16px; }
+body.present .cell, body.present .seat-main { min-height: 90px; }
+body.present .seat-main { font-size: clamp(1rem, 2vw, 1.8rem); }
+body.present .lock { display: none; }
+
+@media print {
+  @page { size: landscape; margin: 12mm; }
+  body { background: #fff; }
+  header.top, .sidebar, .toolbar, .tray, .status, .issues, .lock { display: none !important; }
+  .layout { display: block; padding: 0; }
+  .classroom { border: none; padding: 0; }
+  .print-head { display: block; margin-bottom: 10px; }
+  .print-head h2 { font-size: 1.3rem; }
+  .cell.desk { background: #fff !important; border: 1.5px solid #333 !important; break-inside: avoid; }
+  .cell.desk.front::after { display: none; }
+  .seat-main { font-size: 11pt; color: #000; padding-right: 6px; }
+  .board { background: #fff; color: #000; border: 1.5px solid #000; }
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div>
+    <h1>🪑 Placeringskarta</h1>
+    <p>Rita klassrummet, slumpa placering med hänsyn till önskemål, flytta elever och skriv ut.</p>
+  </div>
+  <a class="back" href="start.html">← Alla verktyg</a>
+</header>
+
+<div class="layout">
+  <aside class="sidebar">
+    <section class="panel">
+      <h2><span class="num">1</span> Klass</h2>
+      <div class="row">
+        <label class="sr-only" for="classSelect">Välj klass</label>
+        <select id="classSelect"></select>
+        <button class="btn" id="newClass">+ Ny</button>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <button class="btn small" id="renameClass">Byt namn</button>
+        <button class="btn small danger" id="deleteClass">Ta bort klass</button>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2><span class="num">2</span> Elever</h2>
+      <label class="lbl" for="students">En elev per rad</label>
+      <textarea id="students" spellcheck="false" placeholder="Anna&#10;Bilal&#10;Clara&#10;…"></textarea>
+      <div class="row" style="margin-top:6px">
+        <button class="btn small" id="importGroup">Hämta från Gruppgeneratorn</button>
+        <button class="btn small" id="exampleNames">Testa med exempelnamn</button>
+      </div>
+      <p class="hint">Använd gärna bara förnamn. Allt sparas enbart i din webbläsare – inget skickas någonstans.</p>
+    </section>
+
+    <section class="panel">
+      <h2><span class="num">3</span> Önskemål</h2>
+      <label class="lbl">Ska sitta långt fram ⭐</label>
+      <div class="chips" id="frontChips"></div>
+      <p class="hint" id="frontHint">Klicka på ett namn för att markera det.</p>
+
+      <label class="lbl" for="apartA">Ska inte sitta nära varandra</label>
+      <div class="row">
+        <select id="apartA" aria-label="Första eleven"></select>
+        <select id="apartB" aria-label="Andra eleven"></select>
+      </div>
+      <button class="btn small" id="addApart" style="margin-top:6px">+ Lägg till par</button>
+      <ul class="pairs" id="apartList"></ul>
+
+      <label class="lbl" style="display:flex;gap:8px;align-items:center;font-weight:400">
+        <input type="checkbox" id="avoidPrev"> Undvik samma bänkgrannar som i senast sparade placering
+      </label>
+    </section>
+
+    <section class="panel">
+      <h2><span class="num">4</span> Sparade placeringar</h2>
+      <ul class="history" id="history"></ul>
+      <p class="hint">Spara en placering när ni börjar använda den. Då kan nästa slumpning undvika samma bänkgrannar.</p>
+    </section>
+
+    <section class="panel">
+      <h2>Säkerhetskopia</h2>
+      <div class="row">
+        <button class="btn small" id="exportBtn">Exportera alla klasser</button>
+        <button class="btn small" id="importBtn">Importera</button>
+        <input type="file" id="importFile" accept="application/json,.json" hidden>
+      </div>
+      <p class="hint">Flytta dina klasser till en annan dator eller webbläsare.</p>
+    </section>
+  </aside>
+
+  <main>
+    <div class="toolbar">
+      <button class="btn primary big hide-present" id="shuffleBtn">🎲 Slumpa placering</button>
+      <button class="btn hide-present" id="saveBtn">💾 Spara placering</button>
+      <button class="btn hide-present" id="clearBtn">Töm platser</button>
+      <span class="sep hide-present"></span>
+      <button class="btn hide-present" id="editBtn" aria-pressed="false">✏️ Ändra rummet</button>
+      <button class="btn" id="flipBtn" aria-pressed="false">🔄 Lärarvy</button>
+      <button class="btn hide-present" id="printBtn">🖨️ Skriv ut</button>
+      <button class="btn" id="presentBtn">📺 Visa på tavlan</button>
+      <span class="stats hide-present" id="stats"></span>
+    </div>
+
+    <div class="panel hide-present" id="roomPanel" hidden>
+      <div class="row">
+        <label for="rows">Rader</label><input type="number" id="rows" min="1" max="12">
+        <label for="cols">Kolumner</label><input type="number" id="cols" min="1" max="14">
+        <label for="preset" class="sr-only">Möblering</label>
+        <select id="preset">
+          <option value="par">Parbänkar med gångar</option>
+          <option value="rader">Hela rader</option>
+          <option value="grupper">Grupper om fyra</option>
+          <option value="u">U-form</option>
+          <option value="tom">Tomt rum</option>
+        </select>
+        <button class="btn" id="applyPreset">Använd möblering</button>
+        <button class="btn primary" id="doneEdit">Klar</button>
+      </div>
+      <p class="hint">Klicka på rutorna för att lägga till eller ta bort bänkar. Elever på borttagna bänkar hamnar bland ”Ej placerade”.</p>
+    </div>
+
+    <div class="status" id="status" role="status" aria-live="polite"></div>
+
+    <div class="classroom">
+      <div class="print-head"><h2 id="printTitle"></h2></div>
+      <div class="board" id="boardTop">TAVLAN</div>
+      <div class="room" id="room" aria-label="Klassrummet"></div>
+      <div class="board bottom" id="boardBottom" hidden>TAVLAN – du står här</div>
+    </div>
+
+    <div class="tray" id="tray" data-drop="tray">
+      <h3>Ej placerade elever</h3>
+      <div id="trayList"></div>
+    </div>
+
+    <div class="issues" id="issues"></div>
+
+    <p class="hint" style="margin-top:14px">Flytta elever genom att dra dem, eller klicka på en elev och sedan på en annan plats. Två elever byter plats om platsen är upptagen. 🔒 låser en elev på sin plats vid nästa slumpning.</p>
+  </main>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  const LS_KEY = 'placeringskarta-v1';
+  const $ = (s) => document.querySelector(s);
+  const EXAMPLE = ['Alva','Bilal','Clara','David','Ebba','Elias','Filippa','Gustav','Hanna','Isak','Jasmin','Kevin','Leah','Liam','Maja','Noah','Nora','Omar','Saga','Sixten','Tilda','Vincent','Wilma','Yusuf','Zara','Melvin'];
+
+  let mode = 'place';
+  let flipped = false;
+  let selected = null; // {kind:'seat',key} | {kind:'tray',id}
+
+  const uid = () => Math.random().toString(36).slice(2, 10);
+  const key = (r, c) => r + ',' + c;
+  const parseKey = (k) => k.split(',').map(Number);
+  const rand = (n) => Math.floor(Math.random() * n);
+  function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = rand(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+  const esc = (s) => String(s).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+
+  function presetDesks(type, rows, cols) {
+    const out = [];
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+      let on = false;
+      if (type === 'rader') on = true;
+      else if (type === 'par') on = c % 3 !== 2;
+      else if (type === 'grupper') on = r % 3 !== 2 && c % 3 !== 2;
+      else if (type === 'u') on = c === 0 || c === cols - 1 || r === rows - 1;
+      if (on) out.push(key(r, c));
+    }
+    return out;
+  }
+  function newClass(name) {
+    return { id: uid(), name, students: [], apart: [], locked: [], room: { rows: 5, cols: 8, desks: presetDesks('par', 5, 8) }, seating: {}, history: [] };
+  }
+  function load() {
+    try {
+      const s = JSON.parse(localStorage.getItem(LS_KEY));
+      if (s && s.classes && Object.keys(s.classes).length) {
+        if (!s.classes[s.current]) s.current = Object.keys(s.classes)[0];
+        return s;
+      }
+    } catch (e) { /* ignore */ }
+    const c = newClass('Min klass');
+    return { classes: { [c.id]: c }, current: c.id, avoidPrev: true };
+  }
+  let state = load();
+  const cur = () => state.classes[state.current];
+  function save() {
+    try { localStorage.setItem(LS_KEY, JSON.stringify(state)); }
+    catch (e) { status('Kunde inte spara i webbläsaren (lagringen kan vara full eller avstängd).', 'bad'); }
+  }
+  const byId = (id) => cur().students.find((s) => s.id === id);
+  const nameOf = (id) => (byId(id) || { name: '?' }).name;
+
+  function normalize(c) {
+    const ids = new Set(c.students.map((s) => s.id));
+    const desks = new Set(c.room.desks);
+    const seen = new Set();
+    for (const k of Object.keys(c.seating)) {
+      const id = c.seating[k];
+      if (!desks.has(k) || !ids.has(id) || seen.has(id)) delete c.seating[k];
+      else seen.add(id);
+    }
+    c.locked = c.locked.filter((id) => ids.has(id));
+    c.apart = c.apart.filter(([a, b]) => ids.has(a) && ids.has(b));
+  }
+
+  function frontRows(c) {
+    const rows = [...new Set(c.room.desks.map((k) => parseKey(k)[0]))].sort((a, b) => a - b);
+    return new Set(rows.slice(0, Math.max(1, Math.ceil(rows.length / 3))));
+  }
+  function neighborPairs(seating) {
+    const pairs = [];
+    for (const k of Object.keys(seating)) {
+      const [r, c] = parseKey(k);
+      const right = seating[key(r, c + 1)];
+      if (right) pairs.push([seating[k], right]);
+    }
+    return pairs;
+  }
+  function context(c) {
+    return { front: frontRows(c), prev: state.avoidPrev && c.history.length ? c.history[0].pairs : null };
+  }
+  // Lower score is better. Hard rules weigh far more than the soft "new neighbours" wish.
+  function evaluate(c, seating, ctx, collect) {
+    const pos = {};
+    for (const k in seating) pos[seating[k]] = parseKey(k);
+    let p = 0; const issues = [];
+    for (const [a, b] of c.apart) {
+      const A = pos[a], B = pos[b];
+      if (A && B && Math.abs(A[0] - B[0]) <= 1 && Math.abs(A[1] - B[1]) <= 1) {
+        p += 100; if (collect) issues.push({ ids: [a, b], text: nameOf(a) + ' och ' + nameOf(b) + ' sitter nära varandra' });
+      }
+    }
+    for (const s of c.students) {
+      if (!s.front) continue;
+      const P = pos[s.id];
+      if (!P || !ctx.front.has(P[0])) {
+        p += 20; if (collect) issues.push({ ids: [s.id], text: s.name + (P ? ' sitter inte långt fram' : ' har ingen plats') });
+      }
+    }
+    if (ctx.prev) for (const [a, b] of ctx.prev) {
+      const A = pos[a], B = pos[b];
+      if (A && B && A[0] === B[0] && Math.abs(A[1] - B[1]) === 1) {
+        p += 3; if (collect) issues.push({ ids: [a, b], soft: true, text: nameOf(a) + ' och ' + nameOf(b) + ' var bänkgrannar förra gången' });
+      }
+    }
+    return { p, issues };
+  }
+
+  function randomize() {
+    const c = cur(); normalize(c);
+    if (!c.students.length) return status('Skriv in elever först (steg 2).', 'bad');
+    if (!c.room.desks.length) return status('Rummet har inga bänkar. Klicka på ”Ändra rummet”.', 'bad');
+    const locked = new Set(c.locked);
+    const fixed = {};
+    for (const k in c.seating) if (locked.has(c.seating[k])) fixed[k] = c.seating[k];
+    const fixedIds = new Set(Object.values(fixed));
+    const free = c.room.desks.filter((k) => !(k in fixed));
+    const pool = c.students.filter((s) => !fixedIds.has(s.id)).map((s) => s.id);
+    const n = Math.max(free.length, pool.length);
+    const ctx = context(c);
+    let best = null, bestP = Infinity;
+    for (let restart = 0; restart < 8 && bestP > 0; restart++) {
+      const arr = shuffle(pool.concat(Array(n - pool.length).fill(null)));
+      const build = () => { const s = Object.assign({}, fixed); for (let i = 0; i < free.length; i++) if (arr[i]) s[free[i]] = arr[i]; return s; };
+      let curP = evaluate(c, build(), ctx).p;
+      for (let it = 0; it < 4000 && curP > 0; it++) {
+        const i = rand(n), j = rand(n);
+        if (i === j || arr[i] === arr[j]) continue;
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+        const np = evaluate(c, build(), ctx).p;
+        if (np <= curP) curP = np; else [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      if (curP < bestP) { bestP = curP; best = build(); }
+    }
+    c.seating = best; selected = null;
+    save(); render();
+    const res = evaluate(c, c.seating, ctx, true);
+    const hard = res.issues.filter((i) => !i.soft).length;
+    const unplaced = c.students.length - Object.keys(c.seating).length;
+    let msg = hard ? 'Placeringen är klar, men ' + hard + ' önskemål gick inte att uppfylla – se listan under rummet.' : 'Klart! Alla önskemål är uppfyllda.';
+    if (unplaced > 0) msg += ' ' + unplaced + ' elev' + (unplaced > 1 ? 'er' : '') + ' fick ingen plats – lägg till fler bänkar.';
+    status(msg, hard || unplaced > 0 ? 'bad' : 'ok');
+  }
+
+  let statusTimer;
+  function status(msg, kind) {
+    const el = $('#status');
+    el.textContent = msg; el.className = 'status show ' + (kind || 'info');
+    clearTimeout(statusTimer);
+    statusTimer = setTimeout(() => { el.textContent = ''; el.className = 'status'; }, 7000);
+  }
+
+  // ---------- Rendering ----------
+  function render() {
+    const c = cur(); normalize(c);
+    renderClassSelect(); renderPrefs(); renderRoom(); renderTray(); renderHistory();
+    $('#avoidPrev').checked = !!state.avoidPrev;
+    $('#rows').value = c.room.rows; $('#cols').value = c.room.cols;
+    const placed = Object.keys(c.seating).length;
+    $('#stats').textContent = c.students.length + ' elever · ' + c.room.desks.length + ' platser · ' + (c.students.length - placed) + ' ej placerade';
+    $('#printTitle').textContent = c.name + ' – placering ' + new Date().toLocaleDateString('sv-SE');
+    document.title = c.name + ' – Placeringskarta';
+  }
+  function renderClassSelect() {
+    $('#classSelect').innerHTML = Object.values(state.classes)
+      .sort((a, b) => a.name.localeCompare(b.name, 'sv'))
+      .map((c) => '<option value="' + c.id + '"' + (c.id === state.current ? ' selected' : '') + '>' + esc(c.name) + '</option>').join('');
+  }
+  function renderStudentsText() { $('#students').value = cur().students.map((s) => s.name).join('\n'); }
+  function renderPrefs() {
+    const c = cur();
+    $('#frontChips').innerHTML = c.students.map((s) =>
+      '<button class="pref-chip" data-front="' + s.id + '" aria-pressed="' + !!s.front + '">' + (s.front ? '⭐ ' : '') + esc(s.name) + '</button>').join('');
+    $('#frontHint').hidden = c.students.length > 0 && c.students.some((s) => s.front);
+    if (!c.students.length) $('#frontHint').textContent = 'Skriv in elever först.';
+    else $('#frontHint').textContent = 'Klicka på ett namn för att markera det.';
+    const opts = c.students.map((s) => '<option value="' + s.id + '">' + esc(s.name) + '</option>').join('');
+    const a = $('#apartA').value, b = $('#apartB').value;
+    $('#apartA').innerHTML = opts; $('#apartB').innerHTML = opts;
+    if (byId(a)) $('#apartA').value = a;
+    if (byId(b)) $('#apartB').value = b; else if (c.students[1]) $('#apartB').value = c.students[1].id;
+    $('#apartList').innerHTML = c.apart.map(([x, y], i) =>
+      '<li><span>' + esc(nameOf(x)) + ' ↔ ' + esc(nameOf(y)) + '</span><button class="btn small danger" data-del-apart="' + i + '" aria-label="Ta bort paret ' + esc(nameOf(x)) + ' och ' + esc(nameOf(y)) + '">✕</button></li>').join('');
+  }
+  function renderRoom() {
+    const c = cur();
+    const { rows, cols } = c.room;
+    const desks = new Set(c.room.desks);
+    const room = $('#room');
+    room.style.gridTemplateColumns = 'repeat(' + cols + ', minmax(0, 1fr))';
+    const warn = new Map();
+    for (const is of evaluate(c, c.seating, context(c), true).issues) {
+      for (const id of is.ids) {
+        const w = warn.get(id) || { hard: false, text: [] };
+        if (!is.soft) w.hard = true;
+        w.text.push(is.text); warn.set(id, w);
+      }
+    }
+    const front = c.students.some((s) => s.front) ? frontRows(c) : new Set();
+    let html = '';
+    for (let dr = 0; dr < rows; dr++) for (let dc = 0; dc < cols; dc++) {
+      const r = flipped ? rows - 1 - dr : dr;
+      const col = flipped ? cols - 1 - dc : dc;
+      const k = key(r, col);
+      const isDesk = desks.has(k);
+      if (mode === 'edit') {
+        html += '<div class="cell"><button class="edit-cell' + (isDesk ? ' on' : '') + '" data-toggle-desk="' + k + '" aria-pressed="' + isDesk + '" aria-label="Rad ' + (r + 1) + ', kolumn ' + (col + 1) + ': ' + (isDesk ? 'bänk' : 'tom') + '">' + (isDesk ? '▭' : '+') + '</button></div>';
+        continue;
+      }
+      if (!isDesk) { html += '<div class="cell" aria-hidden="true"></div>'; continue; }
+      const id = c.seating[k];
+      const s = id && byId(id);
+      const cls = ['cell', 'desk'];
+      if (s) cls.push('filled');
+      if (front.has(r)) cls.push('front');
+      if (selected && selected.kind === 'seat' && selected.key === k) cls.push('selected');
+      const w = s && warn.get(s.id);
+      if (w) cls.push(w.hard ? 'warn' : 'soft');
+      const title = w ? ' title="' + esc(w.text.join('\n')) + '"' : '';
+      if (s) {
+        const lockedOn = c.locked.includes(s.id);
+        html += '<div class="' + cls.join(' ') + '" data-drop="seat" data-key="' + k + '"' + title + '>' +
+          '<button class="seat-main" data-drag="seat" data-key="' + k + '" aria-label="' + esc(s.name) + ', rad ' + (r + 1) + ' plats ' + (col + 1) + (w ? '. ' + esc(w.text.join('. ')) : '') + '">' +
+          (s.front ? '<span class="star" aria-hidden="true">⭐</span> ' : '') + esc(s.name) + '</button>' +
+          '<button class="lock" data-lock="' + s.id + '" aria-pressed="' + lockedOn + '" aria-label="' + (lockedOn ? 'Lås upp ' : 'Lås ') + esc(s.name) + ' på platsen" title="' + (lockedOn ? 'Låst – stannar vid slumpning' : 'Lås platsen') + '">' + (lockedOn ? '🔒' : '🔓') + '</button></div>';
+      } else {
+        html += '<div class="' + cls.join(' ') + '" data-drop="seat" data-key="' + k + '"><button class="seat-main empty" data-key="' + k + '" aria-label="Ledig plats, rad ' + (r + 1) + ' plats ' + (col + 1) + '">ledig</button></div>';
+      }
+    }
+    room.innerHTML = html;
+    $('#boardTop').hidden = flipped;
+    $('#boardBottom').hidden = !flipped;
+    document.body.classList.toggle('editing', mode === 'edit');
+
+    const issues = evaluate(c, c.seating, context(c), true).issues;
+    $('#issues').innerHTML = issues.length && mode === 'place'
+      ? '<strong>Att se över:</strong><ul>' + issues.map((i) => '<li class="' + (i.soft ? 'softi' : 'hard') + '">' + esc(i.text) + '</li>').join('') + '</ul>'
+      : '';
+  }
+  function renderTray() {
+    const c = cur();
+    const seated = new Set(Object.values(c.seating));
+    const un = c.students.filter((s) => !seated.has(s.id));
+    $('#trayList').innerHTML = un.length
+      ? un.map((s) => '<button class="chip' + (selected && selected.kind === 'tray' && selected.id === s.id ? ' selected' : '') + '" data-drag="tray" data-id="' + s.id + '">' + (s.front ? '⭐ ' : '') + esc(s.name) + '</button>').join('')
+      : '<span class="hint">Alla elever har en plats.</span>';
+    $('#tray').hidden = mode === 'edit';
+  }
+  function renderHistory() {
+    const c = cur();
+    $('#history').innerHTML = c.history.length
+      ? c.history.map((h, i) => '<li><span>' + (i === 0 ? '<strong>Senaste:</strong> ' : '') + new Date(h.date).toLocaleString('sv-SE', { dateStyle: 'short', timeStyle: 'short' }) + '</span>' +
+        '<button class="btn small" data-restore="' + i + '">Visa</button><button class="btn small danger" data-del-hist="' + i + '" aria-label="Ta bort sparad placering">✕</button></li>').join('')
+      : '<li><span class="hint">Inga sparade placeringar ännu.</span></li>';
+  }
+
+  // ---------- Moving students ----------
+  function studentAt(slot) {
+    if (!slot) return null;
+    return slot.kind === 'seat' ? cur().seating[slot.key] || null : slot.id || null;
+  }
+  function sameSlot(a, b) { return a && b && a.kind === b.kind && a.key === b.key && a.id === b.id; }
+  function moveTo(src, dst) {
+    const c = cur();
+    const srcId = studentAt(src);
+    if (!srcId || sameSlot(src, dst)) { selected = null; return render(); }
+    if (dst.kind === 'seat') {
+      const dstId = c.seating[dst.key];
+      c.seating[dst.key] = srcId;
+      if (src.kind === 'seat') { if (dstId) c.seating[src.key] = dstId; else delete c.seating[src.key]; }
+    } else if (src.kind === 'seat') {
+      if (dst.id) c.seating[src.key] = dst.id; else delete c.seating[src.key];
+    }
+    selected = null; save(); render();
+  }
+  function onSlotClick(slot) {
+    if (!selected) {
+      if (studentAt(slot)) { selected = slot; render(); }
+      return;
+    }
+    if (sameSlot(selected, slot)) { selected = null; return render(); }
+    moveTo(selected, slot);
+  }
+
+  // Click handling (mouse, touch tap and keyboard)
+  let suppressClick = false;
+  document.addEventListener('click', (e) => {
+    if (suppressClick) { suppressClick = false; return; }
+    const t = e.target;
+    const lock = t.closest('[data-lock]');
+    if (lock) { const c = cur(); const id = lock.dataset.lock; c.locked = c.locked.includes(id) ? c.locked.filter((x) => x !== id) : c.locked.concat(id); save(); return render(); }
+    const td = t.closest('[data-toggle-desk]');
+    if (td) { toggleDesk(td.dataset.toggleDesk); return; }
+    const seat = t.closest('.seat-main');
+    if (seat) return onSlotClick({ kind: 'seat', key: seat.dataset.key });
+    const chip = t.closest('.chip[data-id]');
+    if (chip) return onSlotClick({ kind: 'tray', id: chip.dataset.id });
+    if (t.closest('#tray') && selected) return moveTo(selected, { kind: 'tray' });
+    const fr = t.closest('[data-front]');
+    if (fr) { const s = byId(fr.dataset.front); s.front = !s.front; save(); return render(); }
+    const da = t.closest('[data-del-apart]');
+    if (da) { cur().apart.splice(+da.dataset.delApart, 1); save(); return render(); }
+    const rs = t.closest('[data-restore]');
+    if (rs) {
+      const c = cur(); c.seating = Object.assign({}, c.history[+rs.dataset.restore].seating); selected = null; normalize(c); save(); render();
+      return status('Sparad placering återställd.', 'ok');
+    }
+    const dh = t.closest('[data-del-hist]');
+    if (dh) { cur().history.splice(+dh.dataset.delHist, 1); save(); return render(); }
+  });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && selected) { selected = null; render(); } });
+
+  // Drag and drop with pointer events (works for mouse, pen and touch)
+  let drag = null;
+  function slotFromPoint(x, y) {
+    const el = document.elementFromPoint(x, y);
+    if (!el) return { slot: null, el: null };
+    const chip = el.closest('.chip[data-id]');
+    if (chip) return { slot: { kind: 'tray', id: chip.dataset.id }, el: $('#tray') };
+    const cell = el.closest('[data-drop="seat"]');
+    if (cell) return { slot: { kind: 'seat', key: cell.dataset.key }, el: cell };
+    const tray = el.closest('#tray');
+    if (tray) return { slot: { kind: 'tray' }, el: tray };
+    return { slot: null, el: null };
+  }
+  function clearHover() { document.querySelectorAll('.drop-hover').forEach((n) => n.classList.remove('drop-hover')); }
+  document.addEventListener('pointerdown', (e) => {
+    if (mode !== 'place' || e.button !== 0) return;
+    const el = e.target.closest('[data-drag]');
+    if (!el) return;
+    const src = el.dataset.drag === 'seat' ? { kind: 'seat', key: el.dataset.key } : { kind: 'tray', id: el.dataset.id };
+    drag = { el, src, x: e.clientX, y: e.clientY, ghost: null };
+  });
+  document.addEventListener('pointermove', (e) => {
+    if (!drag) return;
+    if (!drag.ghost) {
+      if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 6) return;
+      drag.ghost = document.createElement('div');
+      drag.ghost.className = 'ghost';
+      drag.ghost.textContent = nameOf(studentAt(drag.src));
+      document.body.appendChild(drag.ghost);
+      drag.el.classList.add('dragging');
+    }
+    drag.ghost.style.transform = 'translate(' + (e.clientX + 10) + 'px,' + (e.clientY + 10) + 'px)';
+    clearHover();
+    const { el } = slotFromPoint(e.clientX, e.clientY);
+    if (el) el.classList.add('drop-hover');
+  });
+  function endDrag(e, cancel) {
+    if (!drag) return;
+    const d = drag; drag = null;
+    if (!d.ghost) return;
+    d.ghost.remove(); d.el.classList.remove('dragging'); clearHover();
+    suppressClick = true; setTimeout(() => { suppressClick = false; }, 60);
+    if (cancel) return;
+    const { slot } = slotFromPoint(e.clientX, e.clientY);
+    if (slot) moveTo(d.src, slot);
+  }
+  document.addEventListener('pointerup', (e) => endDrag(e, false));
+  document.addEventListener('pointercancel', (e) => endDrag(e, true));
+
+  // ---------- Room editing ----------
+  function toggleDesk(k) {
+    const c = cur();
+    const i = c.room.desks.indexOf(k);
+    if (i >= 0) { c.room.desks.splice(i, 1); delete c.seating[k]; } else c.room.desks.push(k);
+    save(); render();
+  }
+  function resize() {
+    const c = cur();
+    const rows = Math.min(12, Math.max(1, parseInt($('#rows').value, 10) || c.room.rows));
+    const cols = Math.min(14, Math.max(1, parseInt($('#cols').value, 10) || c.room.cols));
+    c.room.rows = rows; c.room.cols = cols;
+    c.room.desks = c.room.desks.filter((k) => { const [r, cc] = parseKey(k); return r < rows && cc < cols; });
+    save(); render();
+  }
+  function setMode(m) {
+    mode = m; selected = null;
+    $('#editBtn').setAttribute('aria-pressed', m === 'edit');
+    $('#roomPanel').hidden = m !== 'edit';
+    render();
+  }
+
+  // ---------- Students ----------
+  let syncTimer;
+  function syncStudents() {
+    const c = cur();
+    const names = $('#students').value.split('\n').map((s) => s.trim()).filter(Boolean).slice(0, 80);
+    const used = new Set();
+    c.students = names.map((n) => {
+      const ex = c.students.find((s) => s.name === n && !used.has(s.id));
+      if (ex) { used.add(ex.id); return ex; }
+      return { id: uid(), name: n, front: false };
+    });
+    save(); render();
+  }
+  $('#students').addEventListener('input', () => { clearTimeout(syncTimer); syncTimer = setTimeout(syncStudents, 350); });
+  $('#students').addEventListener('blur', () => { clearTimeout(syncTimer); syncStudents(); });
+  $('#exampleNames').addEventListener('click', () => {
+    if ($('#students').value.trim() && !confirm('Ersätta nuvarande elevlista med exempelnamn?')) return;
+    $('#students').value = EXAMPLE.join('\n'); syncStudents();
+    status('Exempelnamn inlagda. Tryck på ”Slumpa placering”.', 'info');
+  });
+  $('#importGroup').addEventListener('click', () => {
+    const txt = localStorage.getItem('gruppgen-classlist');
+    if (!txt || !txt.trim()) return status('Hittade ingen sparad klasslista i Gruppgeneratorn i den här webbläsaren.', 'bad');
+    const names = txt.split(/[\n,;]+/).map((s) => s.trim()).filter(Boolean);
+    if ($('#students').value.trim() && !confirm('Ersätta nuvarande elevlista med ' + names.length + ' namn från Gruppgeneratorn?')) return;
+    $('#students').value = names.join('\n'); syncStudents();
+    status(names.length + ' elever hämtade från Gruppgeneratorn.', 'ok');
+  });
+
+  // ---------- Toolbar & panels ----------
+  $('#shuffleBtn').addEventListener('click', () => { if (mode === 'edit') setMode('place'); randomize(); });
+  $('#saveBtn').addEventListener('click', () => {
+    const c = cur();
+    if (!Object.keys(c.seating).length) return status('Det finns ingen placering att spara.', 'bad');
+    c.history.unshift({ date: new Date().toISOString(), seating: Object.assign({}, c.seating), pairs: neighborPairs(c.seating) });
+    c.history = c.history.slice(0, 10);
+    save(); render(); status('Placeringen är sparad.', 'ok');
+  });
+  $('#clearBtn').addEventListener('click', () => {
+    if (!Object.keys(cur().seating).length) return;
+    if (!confirm('Ta bort alla elever från sina platser?')) return;
+    cur().seating = {}; selected = null; save(); render();
+  });
+  $('#editBtn').addEventListener('click', () => setMode(mode === 'edit' ? 'place' : 'edit'));
+  $('#doneEdit').addEventListener('click', () => setMode('place'));
+  $('#rows').addEventListener('change', resize);
+  $('#cols').addEventListener('change', resize);
+  $('#applyPreset').addEventListener('click', () => {
+    const c = cur();
+    c.room.desks = presetDesks($('#preset').value, c.room.rows, c.room.cols);
+    save(); render();
+  });
+  $('#flipBtn').addEventListener('click', () => {
+    flipped = !flipped;
+    $('#flipBtn').setAttribute('aria-pressed', flipped);
+    render();
+    status(flipped ? 'Lärarvy: rummet visas som du ser det från tavlan.' : 'Elevvy: tavlan är längst upp.', 'info');
+  });
+  $('#printBtn').addEventListener('click', () => { if (mode === 'edit') setMode('place'); window.print(); });
+  $('#presentBtn').addEventListener('click', () => {
+    const on = !document.body.classList.contains('present');
+    if (on && mode === 'edit') setMode('place');
+    document.body.classList.toggle('present', on);
+    $('#presentBtn').textContent = on ? '✕ Avsluta visning' : '📺 Visa på tavlan';
+    if (on && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {});
+    if (!on && document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  });
+  document.addEventListener('fullscreenchange', () => {
+    if (!document.fullscreenElement && document.body.classList.contains('present')) {
+      document.body.classList.remove('present');
+      $('#presentBtn').textContent = '📺 Visa på tavlan';
+    }
+  });
+  $('#avoidPrev').addEventListener('change', (e) => { state.avoidPrev = e.target.checked; save(); render(); });
+  $('#addApart').addEventListener('click', () => {
+    const a = $('#apartA').value, b = $('#apartB').value, c = cur();
+    if (!a || !b) return status('Skriv in elever först.', 'bad');
+    if (a === b) return status('Välj två olika elever.', 'bad');
+    if (c.apart.some(([x, y]) => (x === a && y === b) || (x === b && y === a))) return status('Det paret finns redan.', 'info');
+    c.apart.push([a, b]); save(); render();
+  });
+
+  // Classes
+  $('#classSelect').addEventListener('change', (e) => {
+    state.current = e.target.value; selected = null; save(); renderStudentsText(); render();
+  });
+  $('#newClass').addEventListener('click', () => {
+    const name = (prompt('Namn på den nya klassen (t.ex. 8B eller Sv1 grupp 2):') || '').trim();
+    if (!name) return;
+    const c = newClass(name.slice(0, 40));
+    state.classes[c.id] = c; state.current = c.id; selected = null;
+    save(); renderStudentsText(); render();
+    $('#students').focus();
+  });
+  $('#renameClass').addEventListener('click', () => {
+    const name = (prompt('Nytt namn:', cur().name) || '').trim();
+    if (!name) return;
+    cur().name = name.slice(0, 40); save(); render();
+  });
+  $('#deleteClass').addEventListener('click', () => {
+    if (!confirm('Ta bort klassen ”' + cur().name + '” med elevlista, rum och sparade placeringar?')) return;
+    delete state.classes[state.current];
+    if (!Object.keys(state.classes).length) { const c = newClass('Min klass'); state.classes[c.id] = c; }
+    state.current = Object.keys(state.classes)[0]; selected = null;
+    save(); renderStudentsText(); render();
+  });
+
+  // Backup
+  $('#exportBtn').addEventListener('click', () => {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'placeringskartor-' + new Date().toISOString().slice(0, 10) + '.json';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
+  $('#importBtn').addEventListener('click', () => $('#importFile').click());
+  $('#importFile').addEventListener('change', (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    const r = new FileReader();
+    r.onload = () => {
+      try {
+        const data = JSON.parse(r.result);
+        if (!data || !data.classes || typeof data.classes !== 'object') throw new Error('format');
+        let added = 0;
+        for (const c of Object.values(data.classes)) {
+          if (!c || !Array.isArray(c.students) || !c.room || !Array.isArray(c.room.desks)) continue;
+          const copy = Object.assign(newClass(String(c.name || 'Importerad').slice(0, 40)), {
+            students: c.students.filter((s) => s && s.id && s.name).map((s) => ({ id: String(s.id), name: String(s.name).slice(0, 60), front: !!s.front })),
+            apart: Array.isArray(c.apart) ? c.apart.filter((p) => Array.isArray(p) && p.length === 2).map((p) => p.map(String)) : [],
+            locked: Array.isArray(c.locked) ? c.locked.map(String) : [],
+            room: { rows: Math.min(12, Math.max(1, +c.room.rows || 5)), cols: Math.min(14, Math.max(1, +c.room.cols || 8)), desks: c.room.desks.map(String) },
+            seating: c.seating && typeof c.seating === 'object' ? Object.fromEntries(Object.entries(c.seating).map(([k, v]) => [String(k), String(v)])) : {},
+            history: Array.isArray(c.history) ? c.history.slice(0, 10) : []
+          });
+          normalize(copy);
+          state.classes[copy.id] = copy; state.current = copy.id; added++;
+        }
+        if (!added) throw new Error('empty');
+        save(); renderStudentsText(); render();
+        status(added + ' klass' + (added > 1 ? 'er' : '') + ' importerade.', 'ok');
+      } catch (err) { status('Filen kunde inte läsas. Välj en fil som exporterats från Placeringskartan.', 'bad'); }
+      e.target.value = '';
+    };
+    r.readAsText(f);
+  });
+
+  renderStudentsText();
+  render();
+})();
+</script>
+</body>
+</html>
