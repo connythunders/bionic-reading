@@ -1,4 +1,4 @@
-// Mord på Stiernhöök – fall 3: Nattjouren (ladugården, östra området)
+// Mysteriet på Stiernhöök – fall 3: Nattjouren (ladugården, östra området)
 //
 // TIDSLINJE (facit för författaren, natten 8–9 december 2026)
 // 16:10  Jonas kastar ut Wallgren ur djurhuset efter incidenten med skäggagaman Bertil.

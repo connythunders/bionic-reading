@@ -1,4 +1,4 @@
-# Skapa ett fall – Mord på Stiernhöök
+# Skapa ett fall – Mysteriet på Stiernhöök
 
 Varje fall är en JS-fil i den här mappen (`fall-<namn>.js`) som sätter `window.MM_CASE`.
 Motorn (`motor.js`) ritar campuskartan, tidslinjen, anteckningsblocket, förhören och anklagelsen.

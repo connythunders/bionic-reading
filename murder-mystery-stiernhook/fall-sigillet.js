@@ -1,4 +1,4 @@
-// Mord på Stiernhöök – fall 3: Stiernhööks sigill (Svår)
+// Mysteriet på Stiernhöök – fall 3: Stiernhööks sigill (Svår)
 // OBS: Fyndet (lådan, skissen, sigillet och brevet från 1955) är helt påhittat för spelet.
 // Alla personer är påhittade. Platser och skolhistoria är riktiga.
 window.MM_CASE = {

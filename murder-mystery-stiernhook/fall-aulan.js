@@ -1,4 +1,4 @@
-// Mord på Stiernhöök – Fall 1: Sista ridån i aulan (Lätt)
+// Mysteriet på Stiernhöök – Fall 1: Sista ridån i aulan (Lätt)
 //
 // TIDSLINJE (för författaren – allt i fallet stämmer mot denna)
 // 16:10  Annika besöker arkivet i Kullan och frågar vad Harald lånat (röd pärm "Namnbytet 2007").

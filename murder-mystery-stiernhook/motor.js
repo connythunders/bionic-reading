@@ -1,4 +1,4 @@
-/* Mord på Stiernhöök – spelmotor.
+/* Mysteriet på Stiernhöök – spelmotor.
    Helt statisk: inga nätverksanrop, inga namn. Framsteg sparas bara i elevens egen webbläsare (localStorage). */
 (function () {
   'use strict';
@@ -48,7 +48,7 @@
   document.head.appendChild(sc);
 
   function init() {
-    document.title = `${C.title} – Mord på Stiernhöök`;
+    document.title = `${C.title} – Mysteriet på Stiernhöök`;
     document.documentElement.style.setProperty('--accent', C.accent || '#e2b714');
     document.documentElement.style.setProperty('--accent-soft', hexA(C.accent || '#e2b714', 0.16));
     const fs = localStorage.getItem('mm-fs'); if (fs) document.documentElement.style.setProperty('--fs', fs + 'px');
@@ -77,7 +77,7 @@
     $('#app').innerHTML = `
     <div class="start">
       <a href="index.html" class="btn ghost small">← Alla fall</a>
-      <p class="series" style="margin-top:1.4rem">Mord på Stiernhöök · ${esc(C.difficulty)}</p>
+      <p class="series" style="margin-top:1.4rem">Mysteriet på Stiernhöök · ${esc(C.difficulty)}</p>
       <h1>${esc(C.icon)} ${esc(C.title)}</h1>
       <p class="tagline">${esc(C.tagline)}</p>
       <div class="dossier">
@@ -124,7 +124,7 @@
   function renderGame(showResult) {
     $('#app').innerHTML = `
     <header class="topbar">
-      <div class="title"><span>${esc(C.icon)}</span>${esc(C.title)} <small>Mord på Stiernhöök</small></div>
+      <div class="title"><span>${esc(C.icon)}</span>${esc(C.title)} <small>Mysteriet på Stiernhöök</small></div>
       <div class="progress" title="Hittade ledtrådar"><span id="pc"></span><div class="bar"><i id="pb"></i></div></div>
       <div class="timer" id="timer" aria-label="Tid"></div>
       <button class="btn small ghost" id="fsminus" aria-label="Mindre text">A−</button>
