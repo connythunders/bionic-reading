@@ -255,16 +255,16 @@
   M.grund = (function () {
     var NB = F1.NB, tre = H.tre, brf = H.brf, br = H.br;
     var KORT = [
-      ['ett hjärter', 'hjärter', 13, 'Varje färg har 13 kort, så det finns 13 hjärter.'],
-      ['en spader', 'spader', 13, 'Varje färg har 13 kort, så det finns 13 spader.'],
-      ['ett ess', 'ess', 4, 'Det finns ett ess i varje färg, alltså 4 ess.'],
-      ['en kung', 'kung', 4, 'Det finns en kung i varje färg, alltså 4 kungar.'],
-      ['en dam', 'dam', 4, 'Det finns en dam i varje färg, alltså 4 damer.'],
-      ['ett rött kort', 'rött kort', 26, 'Hjärter och ruter är röda: 13 + 13 = 26 kort.'],
-      ['ett svart kort', 'svart kort', 26, 'Spader och klöver är svarta: 13 + 13 = 26 kort.'],
-      ['ett klätt kort (knekt, dam eller kung)', 'klätt kort', 12, 'Knekt, dam och kung finns i fyra färger: 3 · 4 = 12 kort.'],
-      ['hjärter kung', 'hjärter kung', 1, 'Det finns bara en hjärter kung.'],
-      ['spader ess', 'spader ess', 1, 'Det finns bara ett spader ess.']
+      ['ett hjärterkort', 'hjärter', 13, 'Varje färg har 13 kort, så det finns 13 hjärterkort.', 'hjärterkort'],
+      ['ett spaderkort', 'spader', 13, 'Varje färg har 13 kort, så det finns 13 spaderkort.', 'spaderkort'],
+      ['ett ess', 'ess', 4, 'Det finns ett ess i varje färg, alltså 4 ess.', 'ess'],
+      ['en kung', 'kung', 4, 'Det finns en kung i varje färg, alltså 4 kungar.', 'kungar'],
+      ['en dam', 'dam', 4, 'Det finns en dam i varje färg, alltså 4 damer.', 'damer'],
+      ['ett rött kort', 'rött kort', 26, 'Hjärter och ruter är röda: 13 + 13 = 26 kort.', 'röda kort'],
+      ['ett svart kort', 'svart kort', 26, 'Spader och klöver är svarta: 13 + 13 = 26 kort.', 'svarta kort'],
+      ['ett klätt kort (knekt, dam eller kung)', 'klätt kort', 12, 'Knekt, dam och kung finns i fyra färger: 3 · 4 = 12 kort.', 'klädda kort'],
+      ['hjärter kung', 'hjärter kung', 1, 'Det finns bara en hjärter kung.', 'hjärter kung'],
+      ['spader ess', 'spader ess', 1, 'Det finns bara ett spader ess.', 'spader ess']
     ];
     return [
       // E1 tärning
@@ -286,7 +286,7 @@
         return H.sann({
           f: o.text + ' Hur stor är sannolikheten att det blir <b>' + so[1] + '</b>?',
           a: ci, b: n,
-          l: ['Sannolikhet = antal gynnsamma utfall / antal möjliga utfall. Alla saker har samma chans att bli valda.', 'Räkna först hur många det finns totalt: ' + o.c[0] + ' + ' + o.c[1] + ' + ' + o.c[2] + '. Hur många av dem är ' + so[2] + '?'],
+          l: ['Sannolikhet = antal gynnsamma utfall / antal möjliga utfall. Alla saker har samma chans att bli valda.', 'Räkna först hur många det finns totalt: ' + o.c[0] + ' + ' + o.c[1] + ' + ' + o.c[2] + '. Hur många ' + so[0] + ' finns det?'],
           s: ['Möjliga utfall: ' + o.c[0] + ' + ' + o.c[1] + ' + ' + o.c[2] + ' = ' + n + ' st.', 'Gynnsamma utfall (' + so[2] + '): ' + ci + ' st.',
             'P(' + so[2] + ') = ' + brf(ci, n), 'Svar: ' + tre(ci, n)],
           fel: [{ a: ci, b: n - ci, text: 'Nämnaren ska vara alla möjliga utfall, alltså ' + n + '. Du har delat med de andra sorterna.' },
@@ -301,7 +301,7 @@
         return H.sann({
           f: F1.KORTINTRO + ' ' + r.namn() + ' blandar leken och drar ett kort. Hur stor är sannolikheten att det blir <b>' + h[0] + '</b>?',
           a: k, b: 52,
-          l: ['Sannolikhet = antal gynnsamma utfall / antal möjliga utfall. Det finns 52 möjliga kort.', 'Hur många av de 52 korten är ' + h[0].replace(/^(ett|en) /, '') + '?'],
+          l: ['Sannolikhet = antal gynnsamma utfall / antal möjliga utfall. Det finns 52 möjliga kort.', 'Hur många ' + h[4] + ' finns det i leken?'],
           s: ['Möjliga utfall: 52 kort.', h[3], 'P(' + h[1] + ') = ' + brf(k, 52), 'Svar: ' + tre(k, 52)],
           fel: fel
         });
@@ -324,7 +324,7 @@
             s: ['Sannolikheten 1 (= 100 %) betyder att händelsen alltid inträffar.', 'Exempel: att få ett tal från 1 till 6 med en vanlig tärning.'] },
           { f: 'Vilken händelse har sannolikheten <b>1/2</b>?',
             ratt: 'Att få krona när du singlar ett mynt.',
-            fel: ['Att få en sexa med en vanlig tärning.', 'Att dra ett hjärter ur en vanlig kortlek.', 'Att få ett tal större än 6 med en vanlig tärning.'],
+            fel: ['Att få en sexa med en vanlig tärning.', 'Att dra ett hjärterkort ur en vanlig kortlek.', 'Att få ett tal större än 6 med en vanlig tärning.'],
             s: ['Ett mynt har två lika troliga sidor: krona och klave.', 'P(krona) = 1/2. (P(sexa) = 1/6, P(hjärter) = 13/52 = 1/4, P(större än 6) = 0.)'] },
           { f: 'Vilken händelse är <b>omöjlig</b>?',
             ratt: 'Att få en sjua med en vanlig sexsidig tärning.',
@@ -353,7 +353,7 @@
         } else if (typ === 2) {
           f = 'I en klass på barn- och fritidsprogrammet går ' + n + ' elever. ' + k + ' av dem har körkort. Läraren lottar fram en elev. Hur stor är sannolikheten att eleven <b>har körkort</b>?'; kort = 'körkort';
         } else {
-          f = 'På en bilverkstad står ' + n + ' bilar. ' + k + ' av dem är elbilar. En mekaniker väljer en bil på måfå (slumpmässigt, utan att välja). Hur stor är sannolikheten att det blir <b>en elbil</b>?'; kort = 'elbil';
+          f = 'På en bilverkstad står ' + n + ' bilar. ' + k + (k === 1 ? ' av dem är en elbil.' : ' av dem är elbilar.') + ' En mekaniker väljer en bil på måfå (slumpmässigt). Hur stor är sannolikheten att det blir <b>en elbil</b>?'; kort = 'elbil';
         }
         return H.sann({
           f: f, a: k, b: n,
@@ -385,12 +385,12 @@
         return H.sann({
           f: o.text + ' Hur stor är sannolikheten att det blir <b>' + si[1] + ' eller ' + sj[1] + '</b>?',
           a: g, b: n,
-          l: ['Både ' + si[2] + ' och ' + sj[2] + ' är gynnsamma utfall. Lägg ihop dem.', 'Gynnsamma: ' + o.c[i] + ' + ' + o.c[j] + '. Möjliga: ' + o.c[0] + ' + ' + o.c[1] + ' + ' + o.c[2] + '.'],
+          l: ['Både ' + si[0] + ' och ' + sj[0] + ' är gynnsamma utfall. Lägg ihop dem.', 'Gynnsamma: ' + o.c[i] + ' + ' + o.c[j] + '. Möjliga: ' + o.c[0] + ' + ' + o.c[1] + ' + ' + o.c[2] + '.'],
           s: ['Möjliga utfall: ' + o.c[0] + ' + ' + o.c[1] + ' + ' + o.c[2] + ' = ' + n + '.', 'Gynnsamma utfall: ' + o.c[i] + ' (' + si[2] + ') + ' + o.c[j] + ' (' + sj[2] + ') = ' + g + '.',
             'P(' + si[2] + ' eller ' + sj[2] + ') = ' + brf(g, n), 'Svar: ' + tre(g, n)],
-          fel: [{ a: o.c[i], b: n, text: 'Du har bara räknat med ' + si[2] + '. Även ' + sj[2] + ' är gynnsamt.' },
-            { a: o.c[j], b: n, text: 'Du har bara räknat med ' + sj[2] + '. Även ' + si[2] + ' är gynnsamt.' },
-            { a: o.c[k], b: n, text: 'Du har räknat med ' + sk[2] + ', men det är den sorten som <i>inte</i> ska vara med.' },
+          fel: [{ a: o.c[i], b: n, text: 'Du har bara räknat med ' + si[0] + '. Även ' + sj[0] + ' är gynnsamma.' },
+            { a: o.c[j], b: n, text: 'Du har bara räknat med ' + sj[0] + '. Även ' + si[0] + ' är gynnsamma.' },
+            { a: o.c[k], b: n, text: 'Du har räknat med ' + sk[0] + ', men det är den sorten som <i>inte</i> ska vara med.' },
             { a: 2, b: 3, text: 'Två av tre sorter – men sorterna är olika många. Räkna med antalet.' }]
         });
       } },
@@ -418,16 +418,16 @@
         }
         var N = b * m, cnt = a * m;
         var d = r.pick([
-          ['I en kartong finns ' + N + ' ägg, bruna och vita.', 'att ett slumpvis valt ägg är brunt', 'Hur många bruna ägg finns det?', 'ägg', 'bruna'],
-          ['I en hink i en blomsterbutik står ' + N + ' tulpaner, gula och röda.', 'att en slumpvis vald tulpan är gul', 'Hur många gula tulpaner finns det?', 'tulpaner', 'gula'],
-          ['På en avdelning finns ' + N + ' patienter. Några av dem har rullstol.', 'att en slumpvis vald patient har rullstol', 'Hur många patienter har rullstol?', 'patienter', 'med rullstol']
+          ['I en kartong finns ' + N + ' ägg, bruna och vita.', 'att ett slumpvis valt ägg är brunt', 'Hur många bruna ägg finns det?', 'ägg', 'bruna', 'Det är antalet vita ägg.'],
+          ['I en hink i en blomsterbutik står ' + N + ' tulpaner, gula och röda.', 'att en slumpvis vald tulpan är gul', 'Hur många gula tulpaner finns det?', 'tulpaner', 'gula', 'Det är antalet röda tulpaner.'],
+          ['På en avdelning finns ' + N + ' patienter. Några av dem använder rullstol.', 'att en slumpvis vald patient använder rullstol', 'Hur många patienter använder rullstol?', 'patienter', 'med rullstol', 'Det är antalet patienter utan rullstol.']
         ]);
         return H.tal({
           f: d[0] + ' Sannolikheten ' + d[1] + ' är <b>' + a + '/' + b + '</b>. ' + d[2],
           svar: cnt, tol: H.EXAKT, enhet: d[3],
           l: ['P = antal gynnsamma / antal totalt. Antal gynnsamma = P · totalt.', 'Räkna ' + a + '/' + b + ' av ' + N + ': dela ' + N + ' med ' + b + ' och multiplicera med ' + a + '.'],
           s: ['Antal ' + d[4] + ' = ' + a + '/' + b + ' · ' + N, N + ' / ' + b + ' = ' + m, m + ' · ' + a + ' = ' + cnt, 'Svar: ' + cnt + ' ' + d[3]],
-          fel: [{ varde: N - cnt, text: 'Det är antalet som inte är ' + d[4] + '.' },
+          fel: [{ varde: N - cnt, text: d[5] },
             { varde: a, text: 'Täljaren ' + a + ' är inte antalet. Räkna ' + a + '/' + b + ' av ' + N + '.' }]
         });
       } },
@@ -437,7 +437,7 @@
           ['ett ess eller en kung', 'ess eller kung', 8, '4 ess + 4 kungar = 8 kort.', 4, 'Du har bara räknat en av valörerna. Både ess och kungar är gynnsamma.'],
           ['ett rött ess', 'rött ess', 2, 'Hjärter ess och ruter ess = 2 kort.', 4, 'Alla ess är inte röda. Bara hjärter ess och ruter ess.'],
           ['ett svart klätt kort', 'svart klätt kort', 6, 'Knekt, dam och kung i spader och klöver: 3 · 2 = 6 kort.', 12, 'Bara hälften av de klädda korten är svarta.'],
-          ['en klädd spader (knekt, dam eller kung i spader)', 'klädd spader', 3, 'Spader knekt, spader dam och spader kung = 3 kort.', 13, 'Alla spader är inte klädda. Bara knekt, dam och kung.'],
+          ['ett klätt spaderkort (knekt, dam eller kung i spader)', 'klätt spaderkort', 3, 'Spader knekt, spader dam och spader kung = 3 kort.', 13, 'Alla spader är inte klädda. Bara knekt, dam och kung.'],
           ['ett kort med valören 2, 3, 4 eller 5', '2, 3, 4 eller 5', 16, '4 valörer i 4 färger: 4 · 4 = 16 kort.', 4, 'Varje valör finns i fyra färger.'],
           ['ett rött kort som inte är klätt', 'rött, inte klätt', 20, '26 röda kort − 6 röda klädda kort = 20 kort.', 26, 'Du har inte tagit bort de röda klädda korten (knekt, dam och kung i hjärter och ruter).'],
           ['en tia eller ett ess', 'tia eller ess', 8, '4 tior + 4 ess = 8 kort.', 4, 'Du har bara räknat en av valörerna. Både tior och ess är gynnsamma.']
@@ -504,7 +504,7 @@
           'I en burk ligger ' + N + ' lappar med talen 1 till ' + N + '. Du drar en lapp utan att titta.',
           'I ett lopp har löparna nummerlappar från 1 till ' + N + '. En löpare lottas fram och får ett pris.',
           'En idrottsförening har ' + N + ' medlemmar med medlemsnummer 1 till ' + N + '. En medlem lottas fram.',
-          'På en vårdcentral finns ' + N + ' köplatser med nummer 1 till ' + N + '. Ett nummer lottas fram till en enkät.'
+          'På en vårdcentral får ' + N + ' patienter var sin kölapp med nummer 1 till ' + N + '. Ett nummer lottas fram. Den patienten får svara på en enkät.'
         ]);
         var fel = [{ a: k, b: N - k, text: 'Nämnaren ska vara alla möjliga utfall, alltså ' + N + '.' }];
         if (k > 1) fel.push({ a: 1, b: N, text: 'Det finns fler än ett tal som passar. Räkna alla.' });
@@ -519,13 +519,13 @@
       // A1 hur många ska läggas till
       { niva: 3, gen: function (r) {
         var k = r.int(3, 5), x = r.int(2, 6), y = r.int(1, (k - 1) * x - 1), t = (k - 1) * x - y;
-        var c = r.pick([['röda kulor', 'blå kulor', 'en påse', 'röd kula', 'röd', 'blå'],
-          ['lakritsbitar', 'jordgubbsbitar', 'en godisskål', 'lakritsbit', 'lakrits', 'jordgubb'],
-          ['mässingsskruvar', 'stålskruvar', 'en låda', 'mässingsskruv', 'mässing', 'stål'],
-          ['ekologiska äpplen', 'vanliga äpplen', 'en fruktkorg', 'ekologiskt äpple', 'ekologiskt', 'vanligt']]);
+        var c = r.pick([['röda kulor', 'blå kulor', 'en påse', 'röd kula', 'röd', 'blå', 'blå kula'],
+          ['lakritsbitar', 'jordgubbsbitar', 'en godisskål', 'lakritsbit', 'lakrits', 'jordgubb', 'jordgubbsbit'],
+          ['mässingsskruvar', 'stålskruvar', 'en låda', 'mässingsskruv', 'mässing', 'stål', 'stålskruv'],
+          ['ekologiska äpplen', 'vanliga äpplen', 'en fruktkorg', 'ekologiskt äpple', 'ekologiskt', 'vanligt', 'vanligt äpple']]);
         var tot = k * x;
         return H.tal({
-          f: 'I ' + c[2] + ' finns ' + x + ' ' + c[0] + ' och ' + y + ' ' + c[1] + '. Man vill att sannolikheten att ta ' + (c[3].indexOf('äpple') >= 0 ? 'ett ' : 'en ') + c[3] + ' utan att titta ska bli <b>1/' + k + '</b>. Hur många ' + c[1] + ' måste man lägga till?',
+          f: 'I ' + c[2] + ' finns ' + x + ' ' + c[0] + ' och ' + y + ' ' + (y === 1 ? c[6] : c[1]) + '. Man vill att sannolikheten att ta ' + (c[3].indexOf('äpple') >= 0 ? 'ett ' : 'en ') + c[3] + ' utan att titta ska bli <b>1/' + k + '</b>. Hur många ' + c[1] + ' måste man lägga till?',
           svar: t, tol: H.EXAKT, enhet: 'st',
           l: ['Antalet ' + c[0] + ' ändras inte. P = 1/' + k + ' betyder att totalen ska vara ' + k + ' gånger så stor som antalet ' + c[0] + '.', 'Totalt behövs ' + k + ' · ' + x + ' saker. Hur många finns det nu? Skillnaden ska läggas till.'],
           s: ['P(' + c[4] + ') = ' + x + '/totalt = 1/' + k + ' ger totalt = ' + k + ' · ' + x + ' = ' + tot + '.', 'Nu finns ' + x + ' + ' + y + ' = ' + (x + y) + ' st.',
@@ -555,7 +555,7 @@
             ['en burk', 'gula och gröna bollar', 'gula bollar', 'en gul boll', 'bollar'],
             ['en back', 'röda och gröna äpplen', 'röda äpplen', 'ett rött äpple', 'äpplen']]);
           return H.tal({
-            f: 'I ' + o[0] + ' finns bara ' + o[1] + '. Sannolikheten att ta ' + o[3] + ' utan att titta är <b>' + p[0] + '/' + p[1] + '</b>. Man lägger i ' + m + ' ' + o[2] + ' till. Nu är sannolikheten att ta ' + o[3] + ' <b>' + q[0] + '/' + q[1] + '</b>. Hur många ' + o[4] + ' fanns det från början?',
+            f: 'I ' + o[0] + ' finns bara ' + o[1] + '. Sannolikheten att ta ' + o[3] + ' utan att titta är <b>' + p[0] + '/' + p[1] + '</b>. Man lägger till ' + m + ' ' + o[2] + '. Nu är sannolikheten att ta ' + o[3] + ' <b>' + q[0] + '/' + q[1] + '</b>. Hur många ' + o[4] + ' fanns det från början?',
             svar: n, tol: H.EXAKT, enhet: o[4], calc: true,
             l: ['Kalla antalet från början för n. Då är ' + p[0] + '/' + p[1] + ' av n ' + o[2] + '. Efteråt finns det n + ' + m + ' totalt.', 'Pröva tal för n som går att dela med ' + p[1] + '. Räkna (antal ' + o[2] + ' + ' + m + ') / (n + ' + m + ') och se när det blir ' + q[0] + '/' + q[1] + '.'],
             s: ['Från början: n ' + o[4] + ', varav ' + p[0] + '/' + p[1] + ' · n är ' + o[2] + '.', 'Efter: (antal ' + o[2] + ' + ' + m + ') / (n + ' + m + ') ska vara ' + q[0] + '/' + q[1] + '.',
@@ -599,8 +599,8 @@
           s: v.s.concat(['Svar: ' + v.ratt])
         });
       } },
-      // A4 lyckohjul med grader
-      { niva: 3, gen: function (r) {
+      // C6 lyckohjul med grader (flyttad från A)
+      { niva: 2, gen: function (r) {
         if (r.chance(0.5)) {
           var a, b;
           for (var t = 0; t < 50; t++) { a = r.pick([30, 45, 60, 90, 120, 135, 150, 180]); b = r.pick([30, 45, 60, 72, 90, 120]); if (a + b <= 315 && a !== b) break; }
@@ -633,13 +633,13 @@
       // A5 kortlek med borttagna kort eller "eller" med överlapp
       { niva: 3, gen: function (r) {
         var V = [
-          ['Alla klädda kort (knekt, dam och kung) har tagits bort ur leken.', 'ett hjärter', 'hjärter', 10, 40, 'Kvar: 52 − 12 = 40 kort. Hjärter kvar: 13 − 3 = 10.', 13, 52, 'Du har räknat med hela leken. 12 klädda kort är borttagna, och 3 av dem var hjärter.'],
+          ['Alla klädda kort (knekt, dam och kung) har tagits bort ur leken.', 'ett hjärterkort', 'hjärter', 10, 40, 'Kvar: 52 − 12 = 40 kort. Hjärter kvar: 13 − 3 = 10.', 13, 52, 'Du har räknat med hela leken. 12 klädda kort är borttagna, och 3 av dem var hjärter.'],
           ['Alla ess har tagits bort ur leken.', 'en kung', 'kung', 4, 48, 'Kvar: 52 − 4 = 48 kort. Alla 4 kungar finns kvar.', 4, 52, 'Du har räknat med 52 kort. 4 ess är borttagna, så det finns 48 kvar.'],
           ['Alla spader har tagits bort ur leken.', 'ett rött kort', 'rött', 26, 39, 'Kvar: 52 − 13 = 39 kort. Alla 26 röda kort finns kvar.', 26, 52, 'Du har räknat med 52 kort. 13 spader är borttagna.'],
           ['Alla hjärter har tagits bort ur leken.', 'ett ess', 'ess', 3, 39, 'Kvar: 52 − 13 = 39 kort. Ess kvar: 4 − 1 = 3 (hjärter ess är borta).', 4, 39, 'Hjärter ess är borttaget. Det finns bara 3 ess kvar.'],
-          ['Leken är hel.', 'ett hjärter eller ett klätt kort', 'hjärter eller klätt', 22, 52, '13 hjärter + 12 klädda − 3 klädda hjärter (räknade två gånger) = 22 kort.', 25, 52, 'Du har räknat hjärter knekt, dam och kung två gånger. Dra bort dem en gång.'],
+          ['Leken är hel.', 'ett hjärterkort eller ett klätt kort', 'hjärter eller klätt', 22, 52, '13 hjärter + 12 klädda − 3 klädda hjärter (räknade två gånger) = 22 kort.', 25, 52, 'Du har räknat hjärter knekt, dam och kung två gånger. Dra bort dem en gång.'],
           ['Leken är hel.', 'ett rött kort eller ett ess', 'rött eller ess', 28, 52, '26 röda + 4 ess − 2 röda ess (räknade två gånger) = 28 kort.', 30, 52, 'Du har räknat de röda essen två gånger. Dra bort dem en gång.'],
-          ['Leken är hel.', 'en spader eller en kung', 'spader eller kung', 16, 52, '13 spader + 4 kungar − 1 spader kung (räknad två gånger) = 16 kort.', 17, 52, 'Du har räknat spader kung två gånger. Dra bort den en gång.']
+          ['Leken är hel.', 'ett spaderkort eller en kung', 'spader eller kung', 16, 52, '13 spader + 4 kungar − 1 spader kung (räknad två gånger) = 16 kort.', 17, 52, 'Du har räknat spader kung två gånger. Dra bort den en gång.']
         ];
         var v = r.pick(V);
         return H.sann({
@@ -700,7 +700,7 @@
           f: r.namn() + ' kastar en vanlig sexsidig tärning en gång. Hur stor är sannolikheten att det <b>inte</b> blir ' + h[0] + '?',
           a: 6 - k, b: 6,
           l: ['Räkna först P(' + h[1] + '). Använd sedan P(inte A) = 1 − P(A).', 'Utfall som ger ' + h[1] + ': ' + h[3] + '. Hur många utfall blir kvar av 6?'],
-          s: ['P(' + h[1] + ') = ' + k + '/6, eftersom ' + h[3] + ' ger ' + h[1] + '.', 'P(inte ' + h[1] + ') = 1 − ' + k + '/6 = ' + H.brf(6 - k, 6), 'Svar: ' + tre(6 - k, 6)],
+          s: ['Utfall som ger ' + h[0] + ': ' + h[3] + '. P(' + h[1] + ') = ' + k + '/6.', 'P(inte ' + h[1] + ') = 1 − ' + k + '/6 = ' + H.brf(6 - k, 6), 'Svar: ' + tre(6 - k, 6)],
           fel: [{ a: k, b: 6, text: 'Det är sannolikheten att det blir ' + h[0] + '. Frågan gäller att det <i>inte</i> blir det.' }]
         });
       } },
@@ -743,7 +743,7 @@
       } },
       // E6 kortlek "inte"
       { niva: 1, gen: function (r) {
-        var h = r.pick([['ett hjärter', 'hjärter', 13], ['ett ess', 'ess', 4], ['ett klätt kort (knekt, dam eller kung)', 'klätt', 12], ['en kung', 'kung', 4], ['hjärter ess', 'hjärter ess', 1], ['en klöver', 'klöver', 13]]);
+        var h = r.pick([['ett hjärterkort', 'hjärter', 13], ['ett ess', 'ess', 4], ['ett klätt kort (knekt, dam eller kung)', 'klätt', 12], ['en kung', 'kung', 4], ['hjärter ess', 'hjärter ess', 1], ['ett klöverkort', 'klöver', 13]]);
         var k = h[2];
         return H.sann({
           f: F1.KORTINTRO + ' Du drar ett kort ur en blandad lek. Hur stor är sannolikheten att det <b>inte</b> blir ' + h[0] + '?',
@@ -757,7 +757,7 @@
       { niva: 2, gen: function (r) {
         var c = r.pick([['En fotbollsmatch kan sluta med vinst, oavgjort eller förlust för hemmalaget.', 'vinst', 'oavgjort', 'förlust'],
           ['Ett paket kommer i tid, en dag sent eller mer än en dag sent.', 'i tid', 'en dag sent', 'mer än en dag sent'],
-          ['En kund i en butik betalar med kort, med mobilen eller med kontanter. Ingen betalar på något annat sätt.', 'kort', 'mobilen', 'kontanter'],
+          ['En kund i en butik betalar med kort, med mobilen eller med kontanter. Ingen betalar på något annat sätt.', 'kort', 'mobil', 'kontanter'],
           ['När du kommer fram till ett trafikljus är det grönt, gult eller rött.', 'grönt', 'gult', 'rött'],
           ['En patient på en vårdcentral blir klar på mindre än 20 minuter, på 20–40 minuter eller på mer än 40 minuter.', 'mindre än 20 min', '20–40 min', 'mer än 40 min']]);
         var p1 = r.int(15, 60), p2 = r.int(5, 85 - p1), p3 = 100 - p1 - p2;
@@ -777,20 +777,20 @@
       } },
       // C2 komplement + antal
       { niva: 2, gen: function (r) {
-        var c = r.pick([['En elfirma testar jordfelsbrytare. Sannolikheten att en jordfelsbrytare klarar testet är', 'jordfelsbrytare', 'klarar inte testet'],
-          ['På en däckverkstad kontrolleras däck. Sannolikheten att ett däck är godkänt är', 'däck', 'blir inte godkända'],
-          ['På en vårdcentral är sannolikheten att en patient kommer i tid till sin bokade tid', 'bokade patienter', 'kommer inte i tid'],
-          ['I ett bageri är sannolikheten att ett bröd blir godkänt i kvalitetskontrollen', 'bröd', 'blir inte godkända'],
-          ['På ett lager är sannolikheten att en beställning packas rätt', 'beställningar', 'packas inte rätt']]);
+        var c = r.pick([['En elfirma testar jordfelsbrytare. Sannolikheten att en jordfelsbrytare klarar testet är', 'Firman testar', 'jordfelsbrytare', 'inte klarar testet'],
+          ['På en däckverkstad kontrolleras däck. Sannolikheten att ett däck blir godkänt är', 'En vecka kontrolleras', 'däck', 'inte blir godkända'],
+          ['På en vårdcentral är sannolikheten att en patient kommer i tid till sin bokade tid', 'En månad har vårdcentralen', 'bokade patienter', 'inte kommer i tid'],
+          ['I ett bageri är sannolikheten att ett bröd blir godkänt i kvalitetskontrollen', 'En dag bakas', 'bröd', 'inte blir godkända'],
+          ['På ett lager är sannolikheten att en beställning packas rätt', 'En vecka packas', 'beställningar', 'inte packas rätt']]);
         var q = r.pick([2, 4, 5, 8, 10, 12, 15, 20]), pr = 100 - q;
         var step = 100 / H.sgd(q, 100), N = step * r.int(Math.ceil(100 / step), Math.floor(800 / step));
         var ant = N * q / 100;
         return H.tal({
-          f: c[0] + ' <b>' + pr + NB + '%</b>. Det finns ' + N + ' ' + c[1] + '. Hur många kan man förvänta sig ' + c[2] + '?',
+          f: c[0] + ' <b>' + pr + NB + '%</b>. ' + c[1] + ' ' + N + ' ' + c[2] + '. Hur många av dem kan man förvänta sig ' + c[3] + '?',
           svar: ant, tol: H.EXAKT, enhet: 'st',
           l: ['Räkna först sannolikheten för motsatsen: 100 % − ' + pr + ' %.', (100 - pr) + ' % av ' + N + ' = ' + H.fmt(q / 100, 2) + ' · ' + N + '.'],
-          s: ['P(' + c[2] + ') = 100 % − ' + pr + ' % = ' + q + ' %', 'Förväntat antal = sannolikheten · antalet', H.fmt(q / 100, 2) + ' · ' + N + ' = ' + ant, 'Svar: ' + ant + ' st'],
-          fel: [{ varde: N * pr / 100, text: 'Det är antalet som klarar sig. Frågan gäller de andra: använd ' + q + ' %.' },
+          s: ['P(' + c[3] + ') = 100 % − ' + pr + ' % = ' + q + ' %', 'Förväntat antal = sannolikheten · antalet', H.fmt(q / 100, 2) + ' · ' + N + ' = ' + ant, 'Svar: ' + ant + ' st'],
+          fel: [{ varde: N * pr / 100, text: 'Det är antalet för ' + pr + ' %. Frågan gäller de andra: använd ' + q + ' %.' },
             { varde: q, text: 'Det är procenttalet. Räkna ' + q + ' % av ' + N + '.' }]
         });
       } },
@@ -821,7 +821,7 @@
         var L = b1 * b2 / H.sgd(b1, b2), x1 = a1 * L / b1, x2 = a2 * L / b2, rest = L - x1 - x2;
         var c = r.pick([['I en påse finns röda, blå och gröna kulor.', 'röd', 'blå', 'grön', 'Du tar en kula utan att titta.'],
           ['Ett lyckohjul ger vinst, ny snurr eller nitlott.', 'vinst', 'ny snurr', 'nitlott', 'Du snurrar en gång.'],
-          ['I en godisskål finns lakrits, jordgubb och citron.', 'lakrits', 'jordgubb', 'citron', 'Du tar en bit utan att titta.'],
+          ['I en godisskål finns godisbitar med smak av lakrits, jordgubb och citron.', 'lakrits', 'jordgubb', 'citron', 'Du tar en bit utan att titta.'],
           ['Kunderna på en restaurang beställer kött, fisk eller vegetariskt.', 'kött', 'fisk', 'vegetariskt', 'Nästa kund beställer en rätt.']]);
         return H.sann({
           f: c[0] + ' ' + c[4] + ' P(' + c[1] + ') = ' + a1 + '/' + b1 + ' och P(' + c[2] + ') = ' + a2 + '/' + b2 + '. Hur stor är <b>P(' + c[3] + ')</b>?',
@@ -848,12 +848,12 @@
           svar: tr, tol: H.EXAKT, enhet: c[3],
           l: ['Räkna först sannolikheten för motsatsen: 1 − ' + a + '/' + b + '.', '1 − ' + a + '/' + b + ' = ' + (b - a) + '/' + b + '. Räkna ' + (b - a) + '/' + b + ' av ' + N + '.'],
           s: ['P(motsatsen) = 1 − ' + a + '/' + b + ' = ' + (b - a) + '/' + b, N + ' / ' + b + ' = ' + m, m + ' · ' + (b - a) + ' = ' + tr, 'Svar: ' + tr + ' ' + c[3]],
-          fel: [{ varde: a * m, text: 'Det är antalet ' + c[4] + '. Frågan gäller de andra.' },
+          fel: [{ varde: a * m, text: 'Det är antalet som är ' + c[4] + '. Frågan gäller de andra.' },
             { varde: b - a, text: 'Det är täljaren i bråket. Räkna ' + (b - a) + '/' + b + ' av ' + N + '.' }]
         });
       } },
-      // A1 minst en (bråk)
-      { niva: 3, gen: function (r) {
+      // C6 minst en (bråk) – standarduppgift, därför C
+      { niva: 2, gen: function (r) {
         var typ = r.int(0, 2), f, a, b, ing, ingT, fel = [];
         var nm = r.namn();
         if (typ === 0) {
@@ -871,10 +871,10 @@
           fel.push({ a: f5, b: d6, text: 'Det är P(ingen ' + sida[0] + '). Dra bort det från 1.' });
           fel.push({ a: 1, b: d6, text: 'Det är sannolikheten att alla kast blir ' + sida[1] + '. Frågan gäller minst en.' });
         } else {
-          f = F1.KORTINTRO + ' ' + nm + ' drar ett kort, tittar på det och lägger tillbaka det. Sedan blandar ' + nm + ' och drar ett kort till. Hur stor är sannolikheten att <b>minst ett</b> av korten är hjärter?';
-          a = 7; b = 16; ing = 'inget hjärter på något av dragen'; ingT = '3/4 · 3/4 = 9/16';
-          fel.push({ a: 1, b: 2, text: 'Du har lagt ihop 1/4 + 1/4. Det blir fel, eftersom båda korten kan vara hjärter. Räkna 1 − P(inget hjärter).' });
-          fel.push({ a: 9, b: 16, text: 'Det är P(inget hjärter). Dra bort det från 1.' });
+          f = F1.KORTINTRO + ' ' + nm + ' drar ett kort, tittar på det och lägger tillbaka det. Sedan blandar ' + nm + ' och drar ett kort till. Hur stor är sannolikheten att <b>minst ett</b> av korten är ett hjärterkort?';
+          a = 7; b = 16; ing = 'inget hjärterkort på något av dragen'; ingT = '3/4 · 3/4 = 9/16';
+          fel.push({ a: 1, b: 2, text: 'Du har lagt ihop 1/4 + 1/4. Det blir fel, eftersom båda korten kan vara hjärter. Räkna 1 − P(inget hjärterkort).' });
+          fel.push({ a: 9, b: 16, text: 'Det är P(inget hjärterkort). Dra bort det från 1.' });
           fel.push({ a: 1, b: 16, text: 'Det är sannolikheten att båda är hjärter. Frågan gäller minst ett.' });
         }
         return H.sann({
@@ -963,6 +963,43 @@
           fel: [{ varde: n - 1, text: 'Med ' + (n - 1) + ' blir sannolikheten bara ≈ ' + H.fmt(pPrev, 3) + '. Det räcker inte.' },
             { varde: Math.ceil(L / (1 - q)), text: 'Du har lagt ihop sannolikheterna. Räkna i stället 1 − P(ingen) för olika antal.' }]
         });
+      } },
+      // A5 generellt samband: P(minst en) = 1 − (1 − p)^n
+      { niva: 3, gen: function (r) {
+        var nm = r.namn();
+        if (r.chance(0.4)) {
+          var V = [
+            ['en vanlig sexsidig tärning kastas n gånger', 'minst en sexa', '1/6', '5/6', '(5/6)'],
+            ['ett mynt singlas n gånger', 'minst en krona', '1/2', '1/2', '(1/2)'],
+            ['en maskin tillverkar n detaljer och varje detalj blir felaktig med sannolikheten 0,03', 'minst en felaktig detalj', '0,03', '0,97', '0,97'],
+            ['en brandvarnare ger falsklarm en viss dag med sannolikheten 0,01, och man följer den i n dagar', 'falsklarm minst en av dagarna', '0,01', '0,99', '0,99']
+          ];
+          var v = r.pick(V), pp = v[2].indexOf('/') >= 0 ? '(' + v[2] + ')' : v[2];
+          return H.val(r, {
+            f: 'Anta att ' + v[0] + '. Allt är oberoende. Vilken formel ger sannolikheten för <b>' + v[1] + '</b>?',
+            ratt: '1 − ' + v[4] + '<sup>n</sup>',
+            fel: ['n · ' + v[2], pp + '<sup>n</sup>', v[4] + '<sup>n</sup>', '1 − ' + pp + '<sup>n</sup>'],
+            l: ['Räkna motsatsen först. Vad är motsatsen till ”' + v[1] + '”?', 'P(inte) = ' + v[3] + ' varje gång. P(inte någon gång på n försök) = ' + v[4] + '<sup>n</sup>.'],
+            s: ['Motsatsen till ”minst en” är ”ingen”.', 'Varje gång är P(inte) = 1 − ' + v[2] + ' = ' + v[3] + '. För n oberoende försök multiplicerar man: P(ingen) = ' + v[4] + '<sup>n</sup>.',
+              'P(minst en) = 1 − P(ingen) = 1 − ' + v[4] + '<sup>n</sup>.', 'n · ' + v[2] + ' är fel: den kan bli större än 1 när n är stort.', 'Svar: 1 − ' + v[4] + '<sup>n</sup>']
+          });
+        }
+        var W = [
+          [3, 'Varje detalj som en maskin gör blir felaktig med sannolikheten', 'Maskinen gör', 'detaljer', 'minst en detalj är felaktig', [20, 30, 40, 50]],
+          [2, 'En dator i en kassa hänger sig en viss dag med sannolikheten', 'Butiken har öppet', 'dagar', 'datorn hänger sig minst en av dagarna', [30, 50, 60]],
+          [5, 'Ett frö gror inte med sannolikheten', nm + ' sår', 'frön', 'minst ett av fröna inte gror', [10, 15, 20]],
+          [10, 'En buss är sen med sannolikheten', nm + ' åker bussen', 'gånger', 'bussen är sen minst en av gångerna', [10, 15, 20]]
+        ];
+        var w = r.pick(W), p = w[0], n = r.pick(w[5]), q = H.rd(1 - p / 100), qn = Math.pow(q, n), svar = 1 - qn;
+        return H.sann({
+          f: w[1] + ' <b>' + p + NB + '%</b>. ' + w[2] + ' ' + n + ' ' + w[3] + '. Allt är oberoende. Använd formeln P(minst en) = 1 − (1 − p)<sup>n</sup> och räkna ut sannolikheten att <b>' + w[4] + '</b>.',
+          p: svar, calc: true,
+          l: ['Här är p = ' + H.fmt(p / 100, 2) + ' och n = ' + n + '. 1 − p är sannolikheten för ”inte” varje gång.', 'Räkna 1 − ' + H.fmt(q, 2) + '<sup>' + n + '</sup> på räknaren (använd knappen för upphöjt till, ofta ^ eller x<sup>y</sup>).'],
+          s: ['1 − p = 1 − ' + H.fmt(p / 100, 2) + ' = ' + H.fmt(q, 2), 'P(ingen) = ' + H.fmt(q, 2) + '<sup>' + n + '</sup> ≈ ' + H.fmt(qn, 4), 'P(minst en) = 1 − ' + H.fmt(qn, 4) + ' ≈ ' + H.fmt(svar, 4),
+            'Rimlighet: svaret ska vara mindre än n · p = ' + n + ' · ' + p + ' % = ' + (n * p) + ' %, eftersom det kan hända flera gånger.', 'Svar: ' + H.treD(svar)],
+          fel: [{ p: Math.min(1, n * p / 100), text: 'Du har räknat n · p. Det blir för mycket, eftersom det kan hända flera gånger. Använd 1 − (1 − p)<sup>n</sup>.' },
+            { p: qn, text: 'Det är P(ingen gång). Dra bort det från 1.' }]
+        });
       } }
     ];
   })();
@@ -977,7 +1014,7 @@
           function () { var n = r.pick([20, 40, 50, 60, 80, 100]), c = r.int(Math.round(n * 0.2), Math.round(n * 0.8)); return [nm + ' kastar en kapsyl ' + n + ' gånger. Den landar med ovansidan upp ' + c + ' gånger.', 'ovansidan upp', n, c]; },
           function () { var n = r.pick([20, 25, 40, 50]), c = r.int(Math.round(n * 0.3), Math.round(n * 0.8)); return [nm + ' kastar ett häftstift ' + n + ' gånger. Det landar med spetsen uppåt ' + c + ' gånger.', 'spetsen uppåt', n, c]; },
           function () { var n = r.pick([20, 25, 30, 40]), c = r.int(Math.round(n * 0.4), n - 2); return [nm + ' tar ' + n + ' straffkast i basket och sätter ' + c + ' av dem.', 'träff', n, c]; },
-          function () { var n = r.pick([40, 50, 60, 80]), c = r.int(2, Math.round(n * 0.2)); return ['En butik kontrollerar ' + n + ' kunders kvitton. ' + c + ' av kvittona hade fel.', 'fel på kvittot', n, c]; },
+          function () { var n = r.pick([40, 50, 60, 80]), c = r.int(2, Math.round(n * 0.2)); return ['En butik kontrollerar ' + n + ' kunders kvitton. ' + c + ' av kvittona har fel.', 'fel på kvittot', n, c]; },
           function () { var n = r.pick([50, 60, 80, 100]), c = r.int(4, Math.round(n * 0.3)); return ['En besiktningsstation kontrollerar ' + n + ' bilar. ' + c + ' av bilarna har fel på belysningen.', 'fel på belysningen', n, c]; }
         ];
         var d = r.pick(V)(), n = d[2], c = d[3];
@@ -1006,16 +1043,16 @@
       } },
       // E3 förväntat antal i yrken (procent)
       { niva: 1, gen: function (r) {
-        var c = r.pick([[2, 'Av skruvarna i en leverans är', 'felaktiga', 'skruvar', 'felaktiga skruvar'],
-          [5, 'Av kunderna i en butik betalar', 'kontant', 'kunder', 'kunder som betalar kontant'],
-          [4, 'Av de bokade patienterna på en vårdcentral uteblir', '', 'bokade patienter', 'patienter som uteblir'],
-          [10, 'Av fröna i en påse gror', 'inte', 'frön', 'frön som inte gror'],
-          [30, 'Av mejlen till ett företag är', 'skräppost', 'mejl', 'skräppostmejl'],
-          [20, 'Av kunderna på en frisörsalong köper', 'schampo', 'kunder', 'kunder som köper schampo']]);
+        var c = r.pick([[2, 'Av skruvarna i en leverans är', 'felaktiga', 'skruvar', 'felaktiga skruvar', 'En leverans innehåller'],
+          [5, 'Av kunderna i en butik betalar', 'kontant', 'kunder', 'kunder som betalar kontant', 'En dag kommer'],
+          [4, 'Av de bokade patienterna på en vårdcentral uteblir', '', 'bokade patienter', 'patienter som uteblir', 'En månad har vårdcentralen'],
+          [10, 'Av fröna i en påse gror', 'inte', 'frön', 'frön som inte gror', 'En odlare sår'],
+          [30, 'Av mejlen till ett företag är', 'skräppost', 'mejl', 'skräppostmejl', 'En vecka får företaget'],
+          [20, 'Av kunderna på en frisörsalong köper', 'schampo', 'kunder', 'kunder som köper schampo', 'En månad har salongen']]);
         var p = c[0], step = 100 / H.sgd(p, 100), N = step * r.int(Math.ceil(50 / step), Math.floor(600 / step)), ans = N * p / 100;
         var t = c[1] + ' ' + p + NB + '%' + (c[2] ? ' ' + c[2] : '') + '.';
         return H.tal({
-          f: t + ' Det finns ' + N + ' ' + c[3] + '. Hur många ' + c[4] + ' kan man förvänta sig?',
+          f: t + ' ' + c[5] + ' ' + N + ' ' + c[3] + '. Hur många ' + c[4] + ' kan man förvänta sig?',
           svar: ans, tol: H.EXAKT, enhet: 'st',
           l: ['Förväntat antal = sannolikheten · antalet.', p + ' % = ' + H.fmt(p / 100, 2) + '. Räkna ' + H.fmt(p / 100, 2) + ' · ' + N + '.'],
           s: ['Sannolikheten är ' + p + ' % = ' + H.fmt(p / 100, 2) + '.', 'Förväntat antal = ' + H.fmt(p / 100, 2) + ' · ' + N + ' = ' + ans, 'Svar: ' + ans + ' st'],
@@ -1061,7 +1098,7 @@
         } else {
           var e = r.pick([['hjärter', 13, '1/4', 4], ['ess', 4, '1/13', 13], ['rött kort', 26, '1/2', 2]]); N = e[3] * r.int(4, 30);
           ans = N / e[3]; ps = e[2]; pv = 'P(' + e[0] + ') = ' + e[1] + '/52 = ' + e[2];
-          f = nm + ' drar ett kort ur en vanlig kortlek med 52 kort, lägger tillbaka det och blandar. Det gör ' + nm + ' ' + N + ' gånger. Hur många gånger kan ' + nm + ' förvänta sig ' + (e[0] === 'ess' ? 'ett ess' : e[0] === 'hjärter' ? 'ett hjärter' : 'ett rött kort') + '?';
+          f = nm + ' drar ett kort ur en vanlig kortlek med 52 kort, lägger tillbaka det och blandar. Det gör ' + nm + ' ' + N + ' gånger. Hur många gånger kan ' + nm + ' förvänta sig ' + (e[0] === 'ess' ? 'ett ess' : e[0] === 'hjärter' ? 'ett hjärterkort' : 'ett rött kort') + '?';
         }
         return H.tal({
           f: f, svar: ans, tol: H.EXAKT, enhet: 'st',
@@ -1073,10 +1110,10 @@
       // E6 statistisk sannolikhet i procent
       { niva: 1, gen: function (r) {
         var V = [
-          function () { var c = r.int(3, 15); return ['Under 30 dagar i juni förra året regnade det ' + c + ' dagar.', 'att det regnar en dag i juni', 30, c]; },
+          function () { var c = r.int(3, 15); return ['I juni förra året (30 dagar) regnade det ' + c + ' av dagarna.', 'att det regnar en dag i juni', 30, c]; },
           function () { var n = r.pick([100, 200, 250, 400]), c = r.int(5, Math.round(n * 0.25)); return ['En busslinje körde ' + n + ' turer förra månaden. ' + c + ' av turerna var mer än fem minuter sena.', 'att en tur är mer än fem minuter sen', n, c]; },
           function () { var n = r.pick([50, 80, 100, 200]), c = r.int(Math.round(n * 0.3), Math.round(n * 0.8)); return ['En frisörsalong hade ' + n + ' kunder en vecka. ' + c + ' av dem bokade en ny tid innan de gick.', 'att en kund bokar en ny tid', n, c]; },
-          function () { var n = r.pick([40, 50, 80, 100]), c = r.int(2, Math.round(n * 0.2)); return ['En ko-besättning på en gård har ' + n + ' kalvningar. ' + c + ' av dem gav tvillingar.', 'tvillingar vid en kalvning', n, c]; }
+          function () { var n = r.pick([40, 50, 80, 100]), c = r.int(2, Math.round(n * 0.1)); return ['På en gård har korna kalvat ' + n + ' gånger. ' + c + ' av kalvningarna gav tvillingar.', 'för tvillingar vid en kalvning', n, c]; }
         ];
         var d = r.pick(V)(), n = d[2], c = d[3];
         return H.sann({
@@ -1088,11 +1125,40 @@
             { a: c, b: 100, text: 'Antalet är inte 100. Dela ' + c + ' med ' + n + '.' }]
         });
       } },
+      // E7 simulering i kalkylprogram
+      { niva: 1, gen: function (r) {
+        var nm = r.namn(), N = r.pick([500, 1000, 2000, 5000]);
+        var V = [
+          ['kast med en vanlig tärning', 'SLUMP.MELLAN(1;6)', 'Talet 6 betyder sexa.', 'sexa', 1, 6, 'kast'],
+          ['kast med ett mynt', 'SLUMP.MELLAN(1;2)', 'Talet 1 betyder krona och 2 betyder klave.', 'krona', 1, 2, 'kast'],
+          ['snurr med ett lyckohjul som har 10 lika stora fält', 'SLUMP.MELLAN(1;10)', 'Talen 1, 2 och 3 betyder vinst.', 'vinst', 3, 10, 'snurr']
+        ];
+        var v = r.pick(V), teo = v[4] / v[5], c = Math.round(N * teo) + r.int(-Math.round(N * 0.02), Math.round(N * 0.02));
+        var intro = nm + ' simulerar ' + H.fmt(N, 0) + ' ' + v[0] + ' i ett kalkylprogram. Funktionen ' + v[1] + ' ger ett slumpat heltal från 1 till ' + v[5] + '. ' + v[2] + ' Det blir ' + v[3] + ' ' + H.fmt(c, 0) + ' gånger.';
+        if (r.chance(0.55)) {
+          return H.sann({
+            f: intro + ' Vad är den <b>relativa frekvensen</b> för ' + v[3] + ' i simuleringen?',
+            a: c, b: N, calc: true,
+            l: ['Relativ frekvens = antal gånger det hände / antal försök.', 'Räkna ' + c + '/' + N + '.'],
+            s: ['Relativ frekvens = ' + H.fmt(c, 0) + '/' + H.fmt(N, 0), 'Teoretiskt är P(' + v[3] + ') = ' + tre(v[4], v[5]) + '. Simuleringen hamnar nära.', 'Svar: ' + tre(c, N)],
+            fel: [{ a: N - c, b: N, text: 'Du har räknat de gånger det <i>inte</i> blev ' + v[3] + '.' },
+              { a: v[4], b: v[5], text: 'Det är den teoretiska sannolikheten. Frågan gäller resultatet i simuleringen: ' + c + '/' + N + '.' }]
+          });
+        }
+        return H.val(r, {
+          f: intro + ' Vad visar simuleringen?',
+          ratt: 'Den relativa frekvensen ' + F1.dec(c / N) + ' ligger nära den teoretiska sannolikheten ' + tre(v[4], v[5]) + '.',
+          fel: ['Kalkylprogrammet räknar fel, eftersom det inte blev ' + v[3] + ' exakt ' + H.fmt(N * teo, 0) + ' gånger.', 'Simuleringen visar att den teoretiska sannolikheten är fel.', 'Med färre kast hade resultatet blivit säkrare.'],
+          l: ['Med många försök kommer den relativa frekvensen nära sannolikheten (stora talens lag).', 'Räkna ' + c + '/' + N + ' och jämför med ' + H.br(v[4], v[5]) + '.'],
+          s: ['Relativ frekvens: ' + c + '/' + N + ' ≈ ' + F1.dec(c / N) + '.', 'Teoretisk sannolikhet: ' + tre(v[4], v[5]) + '.', 'En liten skillnad beror på slumpen. Fler kast ger oftast ännu mindre skillnad.', 'Svar: Den relativa frekvensen ligger nära den teoretiska sannolikheten.'],
+          calc: true
+        });
+      } },
       // C1 uppskatta och förvänta
       { niva: 2, gen: function (r) {
         var c = r.pick([
-          [[3, 4], [2, 5], ['Omar satte', 'av', 'straffkast i basket på träningen.', 'Hur många av sina nästa', 'straffkast kan han förvänta sig att sätta?', 'straffkast']],
-          [[9, 10], [5, 10], ['I ett test grodde', 'av', 'frön.', 'En trädgård sår', 'frön av samma sort. Hur många kan man förvänta sig gror?', 'frön']],
+          [[3, 4], [2, 5], ['Omar satte', 'av', 'straffkast i basket på träningen.', 'Hur många av sina nästa', 'straffkast kan NAMN förvänta sig att sätta?', 'straffkast']],
+          [[9, 10], [5, 10], ['I ett test grodde', 'av', 'frön.', 'En trädgårdsmästare sår', 'frön av samma sort. Hur många kan man förvänta sig gror?', 'frön']],
           [[3, 20], [4, 8], ['Förra månaden var', 'av', 'bussturer sena.', 'Nästa månad körs', 'turer. Hur många kan man förvänta sig blir sena?', 'turer']],
           [[3, 20], [4, 8], ['I en butik köpte', 'av', 'kunder en kasse.', 'I morgon kommer ungefär', 'kunder. Hur många kan man förvänta sig köper en kasse?', 'kunder']],
           [[1, 25], [5, 6], ['På en vårdcentral uteblev', 'av', 'bokade patienter.', 'Nästa månad är', 'patienter bokade. Hur många kan man förvänta sig uteblir?', 'patienter']]]);
@@ -1100,7 +1166,8 @@
         var m1 = r.int(c[1][0], c[1][1] + 4), n1 = b * m1, c1 = a * m1;
         var m2 = r.int(2, 30); while (m2 === m1) m2++;
         var N2 = b * m2, ans = a * m2;
-        var f = (t[0] === 'Omar satte' ? r.namn() + ' satte ' : t[0] + ' ') + c1 + ' ' + t[1] + ' ' + n1 + ' ' + t[2] + ' ' + t[3] + ' ' + N2 + ' ' + t[4];
+        var nmC = r.namn();
+        var f = (t[0] === 'Omar satte' ? nmC + ' satte ' : t[0] + ' ') + c1 + ' ' + t[1] + ' ' + n1 + ' ' + t[2] + ' ' + t[3] + ' ' + N2 + ' ' + t[4].replace('NAMN', nmC);
         return H.tal({
           f: f, svar: ans, tol: H.EXAKT, enhet: t[5], calc: true,
           l: ['Uppskatta sannolikheten med den relativa frekvensen. Förväntat antal = sannolikheten · antalet.', 'P ≈ ' + c1 + '/' + n1 + ' = ' + H.br(c1, n1) + '. Räkna ' + H.br(c1, n1) + ' · ' + N2 + '.'],
@@ -1113,10 +1180,10 @@
       { niva: 2, gen: function (r) {
         var V = [
           ['En bilverkstad har gått igenom bilar som kom in för service.', ['Inga fel', 'Fel på bromsarna', 'Fel på belysningen'], 'bilar', 'Ingen bil hade båda felen.', 'att nästa bil har något fel', [1, 2], 'något fel'],
-          ['En restaurang har räknat vad gästerna beställde en kväll.', ['Kött', 'Fisk', 'Vegetariskt'], 'gäster', 'Varje gäst beställde en rätt.', 'att nästa gäst beställer fisk eller vegetariskt', [1, 2], 'fisk eller veg.'],
-          ['En frisörsalong har räknat vad kunderna gjorde en månad.', ['Bara klippning', 'Färgning', 'Permanent'], 'kunder', 'Varje kund gjorde bara en sak.', 'att nästa kund vill ha färgning eller permanent', [1, 2], 'färg eller perm.'],
-          ['En elfirma har sammanställt sina uppdrag ett år.', ['Nyinstallation', 'Felsökning', 'Byte av elcentral'], 'uppdrag', 'Varje uppdrag hör till en grupp.', 'att nästa uppdrag inte är en nyinstallation', [1, 2], 'inte nyinst.'],
-          ['En djurklinik har räknat vilka djur som kom in en vecka.', ['Hundar', 'Katter', 'Andra djur'], 'djur', 'Varje djur hör till en grupp.', 'att nästa djur är en hund eller katt', [0, 1], 'hund eller katt']
+          ['En restaurang har räknat vad gästerna beställde en kväll.', ['Kött', 'Fisk', 'Vegetariskt'], 'gäster', 'Varje gäst beställde en rätt.', 'att nästa gäst beställer fisk eller vegetariskt', [1, 2], 'fisk eller vegetariskt'],
+          ['En frisörsalong har räknat vad kunderna gjorde en månad.', ['Bara klippning', 'Färgning', 'Permanent'], 'kunder', 'Varje kund gjorde bara en sak.', 'att nästa kund vill ha färgning eller permanent', [1, 2], 'färgning eller permanent'],
+          ['En elfirma har sammanställt sina uppdrag ett år.', ['Nyinstallation', 'Felsökning', 'Byte av elcentral'], 'uppdrag', 'Varje uppdrag hör till en grupp.', 'att nästa uppdrag inte är en nyinstallation', [1, 2], 'inte nyinstallation'],
+          ['En djurklinik har räknat vilka djur som kom in en vecka.', ['Hundar', 'Katter', 'Andra djur'], 'djur', 'Varje djur hör till en grupp.', 'att nästa djur är en hund eller en katt', [0, 1], 'hund eller katt']
         ];
         var v = r.pick(V), c = [r.int(20, 80), r.int(5, 40), r.int(5, 40)], n = c[0] + c[1] + c[2];
         var g = c[v[5][0]] + c[v[5][1]];
@@ -1161,7 +1228,7 @@
         var sak = r.pick([['kastade en kapsyl', 'kapsylen landar med ovansidan upp'], ['kastade ett häftstift', 'häftstiftet landar med spetsen uppåt'], ['kastade en plastmugg', 'muggen landar på sidan']]);
         var rows = nm.map(function (x, i) {
           var c = Math.round(ns[i] * (0.3 + 0.4 * (r.int(0, 100) / 100)));
-          return x + ' ' + sak[0] + ' ' + ns[i] + ' gånger och fick det ' + c + ' gånger (' + H.fmt(c / ns[i], 2) + ').';
+          return x + ' ' + sak[0] + ' ' + ns[i] + ' gånger. Det hände ' + c + ' gånger (' + H.fmt(c / ns[i], 2) + ').';
         });
         var bi = ns.indexOf(Math.max.apply(null, ns));
         return H.val(r, {
@@ -1183,13 +1250,13 @@
           f: c[1] + ' ' + p + NB + '% ' + c[2] + ' ' + N + ' ' + c[3] + '. Hur många kan man förvänta sig ' + c[4] + '?',
           svar: ans, tol: H.EXAKT, enhet: 'st', calc: true,
           l: ['Räkna först sannolikheten för motsatsen: 100 % − ' + p + ' %.', q + ' % av ' + N + ' = ' + H.fmt(q / 100, 2) + ' · ' + N + '.'],
-          s: ['P(' + c[4] + ') = 100 % − ' + p + ' % = ' + q + ' %', 'Förväntat antal = ' + H.fmt(q / 100, 2) + ' · ' + N + ' = ' + ans, 'Svar: ' + ans + ' st'],
+          s: ['Sannolikheten för motsatsen: 100 % − ' + p + ' % = ' + q + ' %', 'Förväntat antal = ' + H.fmt(q / 100, 2) + ' · ' + N + ' = ' + ans, 'Svar: ' + ans + ' st'],
           fel: [{ varde: N * p / 100, text: 'Det är antalet för ' + p + ' %. Frågan gäller de andra, ' + q + ' %.' },
             { varde: q, text: 'Det är procenttalet. Räkna ' + q + ' % av ' + N + '.' }]
         });
       } },
-      // A1 hur många försök för ett visst förväntat antal?
-      { niva: 3, gen: function (r) {
+      // C6 hur många försök för ett visst förväntat antal? (flyttad från A)
+      { niva: 2, gen: function (r) {
         if (r.chance(0.5)) {
           var b = r.pick([5, 8, 10, 20, 25]), T = r.int(4, 30), ans = T * b;
           return H.tal({
@@ -1295,7 +1362,7 @@
       { niva: 3, gen: function (r) {
         var V = [
           [[30, 40, 20], [[1, 2], [1, 4], [3, 4]], 'kunderna på ett café köper kaffe', 'av dem som köper kaffe tar också en kaka', 'Under en dag kommer', 'kunder. Hur många kan man förvänta sig köper både kaffe och kaka?', 'kunder'],
-          [[40, 60, 20], [[1, 4], [1, 2], [3, 5]], 'kunderna på en frisörsalong klipper sig', 'av dem som klipper sig vill också ha hårtvätt', 'En månad har salongen', 'kunder. Hur många kan man förvänta sig både klipper sig och vill ha hårtvätt?', 'kunder'],
+          [[40, 60, 20], [[1, 4], [1, 2], [3, 5]], 'kunderna på en frisörsalong färgar håret', 'av dem som färgar håret köper också ett schampo', 'En månad har salongen', 'kunder. Hur många kan man förvänta sig både färgar håret och köper ett schampo?', 'kunder'],
           [[20, 25, 40], [[3, 4], [1, 2], [2, 5]], 'bilarna på en verkstad har något fel', 'av bilarna med fel har fel på bromsarna', 'En månad kommer', 'bilar. Hur många kan man förvänta sig har fel på bromsarna?', 'bilar'],
           [[10, 20, 25], [[1, 2], [2, 5], [1, 5]], 'patienterna på en akutmottagning läggs in', 'av dem som läggs in behöver operation', 'En vecka kommer', 'patienter. Hur många kan man förvänta sig behöver operation?', 'patienter']
         ];
@@ -1342,7 +1409,7 @@
       return ut;
     }
     function antal(fn, m1, m2) { return par(fn, m1, m2).length; }
-    function lista(arr) { return arr.length > 12 ? arr.slice(0, 10).join(', ') + ' … ' : arr.join(', '); }
+    function lista(arr) { return arr.length > 12 ? arr.slice(0, 10).join(', ') + ' …' : arr.join(', '); }
     function ellerLista(arr) { return arr.length === 1 ? String(arr[0]) : arr.slice(0, -1).join(', ') + ' eller ' + arr[arr.length - 1]; }
 
     // Händelser för en vanlig tärning: [text, gynnsamma värden]
@@ -1356,24 +1423,24 @@
 
     // Sammanhang med två oberoende händelser A och B (procent)
     var PAR2 = [
-      function () { return { intro: 'Ett café har två kaffemaskiner. De går sönder oberoende av varandra.', A: 'maskin 1 går sönder under en viss månad', B: 'maskin 2 går sönder samma månad', bada: 'båda maskinerna går sönder', exakt: 'exakt en av maskinerna går sönder', ingen: 'ingen av maskinerna går sönder', minst: 'minst en av maskinerna går sönder' }; },
-      function () { return { intro: 'I ett trapphus sitter två lampor. De går sönder oberoende av varandra.', A: 'lampa 1 är trasig efter ett år', B: 'lampa 2 är trasig efter ett år', bada: 'båda lamporna är trasiga efter ett år', exakt: 'exakt en av lamporna är trasig efter ett år', ingen: 'ingen av lamporna är trasig efter ett år', minst: 'minst en av lamporna är trasig efter ett år' }; },
-      function (r) { var n = r.namn(); return { intro: n + ' åker två olika bussar till jobbet. Förseningarna är oberoende av varandra.', A: 'den första bussen är sen', B: 'den andra bussen är sen', bada: 'båda bussarna är sena', exakt: 'exakt en av bussarna är sen', ingen: 'ingen av bussarna är sen', minst: 'minst en av bussarna är sen' }; },
-      function (r) { var n = namn2(r); return { intro: n[0] + ' och ' + n[1] + ' skjuter varsin straff i en fotbollsmatch. Skotten är oberoende av varandra.', A: n[0] + ' gör mål', B: n[1] + ' gör mål', bada: 'båda gör mål', exakt: 'exakt en av dem gör mål', ingen: 'ingen av dem gör mål', minst: 'minst en av dem gör mål' }; },
-      function () { return { intro: 'På en plantskola sår man ett frö av sort 1 och ett frö av sort 2. Fröna gror oberoende av varandra.', A: 'fröet av sort 1 gror', B: 'fröet av sort 2 gror', bada: 'båda fröna gror', exakt: 'exakt ett av fröna gror', ingen: 'inget av fröna gror', minst: 'minst ett av fröna gror' }; },
-      function () { return { intro: 'En bilverkstad kontrollerar bromsar och belysning. Anta att felen uppstår oberoende av varandra.', A: 'en bil har fel på bromsarna', B: 'en bil har fel på belysningen', bada: 'en bil har fel på både bromsar och belysning', exakt: 'en bil har fel på exakt en av de två sakerna', ingen: 'en bil inte har något av felen', minst: 'en bil har minst ett av felen' }; },
-      function () { return { intro: 'Två kunder har bokat tid hos en frisör. Kunderna kommer i tid eller sent oberoende av varandra.', A: 'den första kunden kommer sent', B: 'den andra kunden kommer sent', bada: 'båda kunderna kommer sent', exakt: 'exakt en av kunderna kommer sent', ingen: 'ingen av kunderna kommer sent', minst: 'minst en av kunderna kommer sent' }; }
+      function () { return { lo: 1, hi: 4, intro: 'Ett café har två kaffemaskiner. De går sönder oberoende av varandra.', A: 'maskin 1 går sönder under en viss månad', B: 'maskin 2 går sönder samma månad', bada: 'båda maskinerna går sönder', exakt: 'exakt en av maskinerna går sönder', ingen: 'ingen av maskinerna går sönder', minst: 'minst en av maskinerna går sönder' }; },
+      function () { return { lo: 1, hi: 4, intro: 'I ett trapphus sitter två lampor. De går sönder oberoende av varandra.', A: 'lampa 1 är trasig efter ett år', B: 'lampa 2 är trasig efter ett år', bada: 'båda lamporna är trasiga efter ett år', exakt: 'exakt en av lamporna är trasig efter ett år', ingen: 'ingen av lamporna är trasig efter ett år', minst: 'minst en av lamporna är trasig efter ett år' }; },
+      function (r) { var n = r.namn(); return { lo: 1, hi: 5, intro: n + ' åker två olika bussar till jobbet. Förseningarna är oberoende av varandra.', A: 'den första bussen är sen', B: 'den andra bussen är sen', bada: 'båda bussarna är sena', exakt: 'exakt en av bussarna är sen', ingen: 'ingen av bussarna är sen', minst: 'minst en av bussarna är sen' }; },
+      function (r) { var n = namn2(r); return { lo: 5, hi: 9, intro: n[0] + ' och ' + n[1] + ' skjuter varsin straff i en fotbollsmatch. Skotten är oberoende av varandra.', A: n[0] + ' gör mål', B: n[1] + ' gör mål', bada: 'båda gör mål', exakt: 'exakt en av dem gör mål', ingen: 'ingen av dem gör mål', minst: 'minst en av dem gör mål' }; },
+      function () { return { lo: 4, hi: 9, intro: 'På en plantskola sår man ett frö av sort 1 och ett frö av sort 2. Fröna gror oberoende av varandra.', A: 'fröet av sort 1 gror', B: 'fröet av sort 2 gror', bada: 'båda fröna gror', exakt: 'exakt ett av fröna gror', ingen: 'inget av fröna gror', minst: 'minst ett av fröna gror' }; },
+      function () { return { lo: 1, hi: 3, intro: 'En bilverkstad kontrollerar bromsar och belysning. Anta att felen uppstår oberoende av varandra.', A: 'en bil har fel på bromsarna', B: 'en bil har fel på belysningen', bada: 'en bil har fel på både bromsar och belysning', exakt: 'en bil har fel på exakt en av de två sakerna', ingen: 'en bil inte har något av felen', minst: 'en bil har minst ett av felen' }; },
+      function () { return { lo: 1, hi: 4, intro: 'Två kunder har bokat tid hos en frisör. Kunderna kommer i tid eller sent oberoende av varandra.', A: 'den första kunden kommer sent', B: 'den andra kunden kommer sent', bada: 'båda kunderna kommer sent', exakt: 'exakt en av kunderna kommer sent', ingen: 'ingen av kunderna kommer sent', minst: 'minst en av kunderna kommer sent' }; }
     ];
     function par2(r) { return r.pick(PAR2)(r); }
     // Två olika procentsatser (tiotal)
     function tvaP(r, lo, hi) {
       var a = r.int(lo || 1, hi || 9), b = r.int(lo || 1, hi || 9), i = 0;
       while (b === a && i < 20) { b = r.int(lo || 1, hi || 9); i++; }
-      if (b === a) b = a === 5 ? 4 : 5;
+      if (b === a) b = a === (hi || 9) ? a - 1 : a + 1;
       return [a / 10, b / 10];
     }
-    function q2(p, n) { return '(' + d(p) + ')' + (n === 2 ? '²' : n === 3 ? '³' : '^' + n); }
-    function upp(n) { return n === 1 ? '' : n === 2 ? '²' : n === 3 ? '³' : n === 4 ? '⁴' : n === 5 ? '⁵' : n === 6 ? '⁶' : '^' + n; }
+    function upp(n) { var S = '⁰¹²³⁴⁵⁶⁷⁸⁹'; return n === 1 ? '' : String(n).split('').map(function (c) { return S.charAt(+c); }).join(''); }
+    function q2(p, n) { return '(' + d(p) + ')' + upp(n); }
 
     // Påsar/lådor för dragning utan återläggning
     var URN = [
@@ -1415,7 +1482,7 @@
           okand: function (R) { return 'På en vårdavdelning arbetar ' + R + ' undersköterskor och några sjuksköterskor.'; },
           fragaB: 'Hur många sjuksköterskor arbetar på avdelningen?',
           tar: function (n, k) { return cap(ord(k)) + ' av dem lottas till en kurs, en i taget. Samma person kan inte lottas två gånger.'; },
-          sg: 'person', pl: 'personer', def: 'personen', defPl: 'personerna', a: ['undersköterska', 'undersköterskor'], b: ['sjuksköterska', 'sjuksköterskor'],
+          etikett: true, sg: 'person', pl: 'personer', def: 'personen', defPl: 'personerna', a: ['undersköterska', 'undersköterskor'], b: ['sjuksköterska', 'sjuksköterskor'],
           bland: 'en undersköterska och en sjuksköterska', lika: 'båda personerna har samma yrke' };
       },
       function () {
@@ -1519,11 +1586,11 @@
         var ev = r.pick(TARN), k = ev[1].length;
         var lis = par(function (x, y) { return ev[1].indexOf(x) >= 0 && ev[1].indexOf(y) >= 0; });
         var fel = [{ a: k, b: 6, text: 'Det är sannolikheten för en tärning. Här ska båda tärningarna visa ' + ev[0] + '.' }];
-        if (2 * k !== k * k) fel.push({ a: 2 * k, b: 36, text: 'Du har adderat ' + k + ' + ' + k + '. Varje gynnsamt tal på första tärningen kan kombineras med ' + k + ' tal på den andra, så det blir ' + k + ' · ' + k + ' utfall.' });
+        if (2 * k !== k * k) fel.push({ a: 2 * k, b: 36, text: 'Du har adderat ' + k + ' + ' + k + '. Varje gynnsamt tal på första tärningen kan kombineras med ' + k + (k === 1 ? ' gynnsamt tal' : ' gynnsamma tal') + ' på den andra, så det blir ' + k + ' · ' + k + ' utfall.' });
         return H.sann({
           f: n + ' kastar två vanliga sexsidiga tärningar. Vad är sannolikheten att <b>båda</b> tärningarna visar ' + ev[0] + '?',
           a: k * k, b: 36,
-          l: ['Använd tabellen med 36 utfall. Räkna rutorna där båda tärningarna är gynnsamma.', 'Första tärningen har ' + k + ' gynnsamma tal och den andra också ' + k + '. Antal gynnsamma utfall = ' + k + ' · ' + k + '.'],
+          l: ['Använd tabellen med 36 utfall. Räkna rutorna där båda tärningarna är gynnsamma.', 'Första tärningen har ' + k + (k === 1 ? ' gynnsamt tal' : ' gynnsamma tal') + ' och den andra också ' + k + '. Antal gynnsamma utfall = ' + k + ' · ' + k + '.'],
           s: ['Två tärningar ger 36 utfall.', 'Gynnsamma utfall: ' + lista(lis) + ' – ' + (k * k) + ' st (' + k + ' · ' + k + ').', 'P = ' + brf(k * k, 36), 'Svar: ' + tre(k * k, 36)],
           fel: fel
         });
@@ -1548,7 +1615,7 @@
         if (typ === 'exakt') fel.push({ a: 1, b: 3, text: 'Du har nog räknat med tre utfall (två, ett, inget). Men "en av varje" kan hända på två sätt: ' + utf[1] + ' och ' + utf[2] + '. Det finns 4 utfall.' });
         if (typ === 'minst') fel.push({ a: 2, b: 3, text: 'Du har nog räknat med tre utfall. Men "en av varje" kan hända på två sätt, så det finns 4 utfall.' });
         if (typ === 'bada' || typ === 'ingen') fel.push({ a: 1, b: 3, text: 'Det finns inte 3 utan 4 lika sannolika utfall: ' + utf.join(', ') + '.' });
-        if (typ === 'bada') fel.push({ a: 1, b: 2, text: 'Det är sannolikheten för en av dem. Båda ska bli ' + X[1] + '.' });
+        if (typ === 'bada') fel.push({ a: 1, b: 2, text: 'Det är sannolikheten för bara en av dem. Här ska båda uppfylla villkoret, och det är bara 1 av 4 utfall.' });
         return H.sann({
           f: C.intro + ' Vad är sannolikheten att <b>' + txt + '</b>?', a: ant, b: 4,
           l: ['Skriv upp alla utfall. Ordningen spelar roll: första–andra.', 'Utfallen är ' + utf.join(', ') + '. Vilka av dem passar?'],
@@ -1606,7 +1673,7 @@
         } else {
           var ctx = r.pick([
             'På lunchmenyn finns ' + A + ' förrätter, ' + B + ' varmrätter och ' + C + ' efterrätter. En gäst väljer en av varje. Hur många olika menyer kan gästen sätta ihop?',
-            'En bilmodell finns i ' + A + ' motorer, ' + B + ' färger och ' + C + ' sorters fälgar. Hur många olika varianter av bilen kan man beställa?',
+            'En bilmodell finns med ' + A + ' olika motorer, i ' + B + ' färger och med ' + C + ' sorters fälgar. Hur många olika varianter av bilen kan man beställa?',
             'En frisörsalong erbjuder ' + A + ' klippningar, ' + B + ' hårfärger och ' + C + ' sorters styling. En kund väljer en av varje. Hur många olika kombinationer finns det?',
             'På ett café väljer man en av ' + A + ' brödsorter, ett av ' + B + ' pålägg och en av ' + C + ' drycker. Hur många olika frukostar kan man välja?',
             n + ' har ' + A + ' par skor, ' + B + ' par byxor och ' + C + ' jackor. På hur många olika sätt kan ' + n + ' välja skor, byxor och jacka?'
@@ -1625,11 +1692,12 @@
       // C4: slumpvalda kombinationer – andel gynnsamma
       { niva: 2, gen: function (r) {
         var n = r.namn(), A = r.int(3, 6), B = r.int(3, 6), k = r.int(1, A - 1), m = r.int(1, B - 1);
+        function av(x, t) { return (x === 1 ? 'en' : String(x)) + ' ' + t; }
         var ctx = r.pick([
-          ['Köket lottar fram dagens lunch: en av ' + A + ' soppor och en av ' + B + ' varmrätter. ' + k + ' av sopporna och ' + m + ' av varmrätterna är vegetariska.', 'både soppan och varmrätten blir vegetariska', 'vegetariska soppor', 'vegetariska varmrätter', 'soppor', 'varmrätter'],
-          [n + ' tar en tröja och ett par byxor i mörkret. Det finns ' + A + ' tröjor, varav ' + k + ' är svarta, och ' + B + ' par byxor, varav ' + m + ' är svarta.', n + ' får både svart tröja och svarta byxor', 'svarta tröjor', 'svarta byxor', 'tröjor', 'byxor'],
-          ['På en verkstad lottas en av ' + A + ' mekaniker och en av ' + B + ' lyftar till en bil. ' + k + ' av mekanikerna är lärlingar och ' + m + ' av lyftarna är nya.', 'bilen får en lärling och en ny lyft', 'lärlingar', 'nya lyftar', 'mekaniker', 'lyftar'],
-          ['Fritids lottar en av ' + A + ' lekar inne och en av ' + B + ' lekar ute. ' + k + ' av innelekarna och ' + m + ' av utelekarna är bollekar.', 'både innelek och utelek blir bollekar', 'bollekar inne', 'bollekar ute', 'innelekar', 'utelekar']
+          ['Köket lottar fram dagens lunch: en av ' + A + ' soppor och en av ' + B + ' varmrätter. ' + cap(av(k, 'av sopporna')) + ' och ' + av(m, 'av varmrätterna') + ' är vegetariska.', 'både soppan och varmrätten blir vegetariska', 'vegetariska soppor', 'vegetariska varmrätter', 'soppor', 'varmrätter'],
+          [n + ' tar en tröja och ett par byxor i mörkret. Det finns ' + A + ' tröjor, varav ' + (k === 1 ? 'en är svart' : k + ' är svarta') + ', och ' + B + ' par byxor, varav ' + (m === 1 ? 'ett par är svart' : m + ' par är svarta') + '.', n + ' får både svart tröja och svarta byxor', 'svarta tröjor', 'svarta byxor', 'tröjor', 'byxor'],
+          ['På en verkstad lottas en av ' + A + ' mekaniker och en av ' + B + ' lyftar till en bil. ' + (k === 1 ? 'En av mekanikerna är lärling' : k + ' av mekanikerna är lärlingar') + ' och ' + (m === 1 ? 'en av lyftarna är ny' : m + ' av lyftarna är nya') + '.', 'bilen får en lärling och en ny lyft', 'lärlingar', 'nya lyftar', 'mekaniker', 'lyftar'],
+          ['Fritids lottar en av ' + A + ' lekar inne och en av ' + B + ' lekar ute. ' + cap(av(k, 'av innelekarna')) + ' och ' + av(m, 'av utelekarna') + ' är bollekar.', 'både innelek och utelek blir bollekar', 'bollekar inne', 'bollekar ute', 'innelekar', 'utelekar']
         ]);
         var fel = [{ a: m, b: B, text: 'Du har bara räknat med det andra steget. Båda delarna ska passa.' },
           { a: k + m, b: A + B, text: 'Du har adderat. Antal kombinationer får du med multiplikation: ' + A + ' · ' + B + ' = ' + (A * B) + ' och gynnsamma ' + k + ' · ' + m + ' = ' + (k * m) + '.' }];
@@ -1637,7 +1705,7 @@
           f: ctx[0] + ' Alla val är lika sannolika. Vad är sannolikheten att <b>' + ctx[1] + '</b>?',
           a: k * m, b: A * B,
           l: ['Räkna alla kombinationer med multiplikationsprincipen. Räkna sedan de gynnsamma kombinationerna på samma sätt.', 'Alla: ' + A + ' · ' + B + '. Gynnsamma: ' + k + ' · ' + m + '.'],
-          s: ['Antal möjliga kombinationer: ' + A + ' · ' + B + ' = ' + (A * B) + '.', 'Gynnsamma: ' + k + ' ' + ctx[2] + ' · ' + m + ' ' + ctx[3] + ' = ' + (k * m) + '.', 'P = ' + brf(k * m, A * B), 'Svar: ' + tre(k * m, A * B)],
+          s: ['Antal möjliga kombinationer: ' + A + ' · ' + B + ' = ' + (A * B) + '.', 'Gynnsamma kombinationer: ' + k + ' · ' + m + ' = ' + (k * m) + ' (antal ' + ctx[2] + ' gånger antal ' + ctx[3] + ').', 'P = ' + brf(k * m, A * B), 'Svar: ' + tre(k * m, A * B)],
           fel: fel
         });
       } },
@@ -1650,20 +1718,20 @@
           a: c, b: 12,
           l: ['Skriv upp alla 12 utfall. Räkna de utfall där minst ett av villkoren gäller. Räkna inget utfall två gånger.', 'Alla 6 utfall med ' + sida + ' är vinster. Lägg till utfallen med ' + annan + ' där tärningen visar ' + ev[0] + '.'],
           s: ['Utfallsrummet har 2 · 6 = 12 utfall.', 'Med ' + sida + ': 6 vinstutfall.', 'Med ' + annan + ': vinst bara om tärningen visar ' + ev[0] + ', ' + k + ' utfall.', 'Totalt ' + c + ' vinstutfall. P = ' + brf(c, 12), 'Svar: ' + tre(c, 12)],
-          fel: [{ a: 6 + 2 * k, b: 12, text: 'Du har räknat utfallen där båda villkoren gäller två gånger, till exempel (' + sida + ', ' + ev[1][0] + '). Räkna varje utfall bara en gång.' },
-            { a: k, b: 12, text: 'Det är sannolikheten att båda villkoren gäller. ' + n + ' vinner redan om ett av villkoren gäller.' }]
+          fel: (6 + 2 * k <= 12 ? [{ a: 6 + 2 * k, b: 12, text: 'Du har räknat utfallen där båda villkoren gäller två gånger, till exempel (' + sida + ', ' + ev[1][0] + '). Räkna varje utfall bara en gång.' }] : []).concat([
+            { a: k, b: 12, text: 'Det är sannolikheten att båda villkoren gäller. ' + n + ' vinner redan om ett av villkoren gäller.' }])
         });
       } },
       // C6: minst en / exakt en av ett visst tal med två tärningar
       { niva: 2, gen: function (r) {
         var v = r.int(1, 6), n = r.namn(), minst = r.chance(0.5);
-        var vt = ['', 'etta', 'tvåa', 'trea', 'fyra', 'femma', 'sexa'][v];
+        var vt = ['', 'etta', 'tvåa', 'trea', 'fyra', 'femma', 'sexa'][v], vtp = ['', 'ettor', 'tvåor', 'treor', 'fyror', 'femmor', 'sexor'][v];
         var lis = par(function (x, y) { return minst ? (x === v || y === v) : ((x === v) !== (y === v)); });
         var c = lis.length;
-        var intro = v === 6 && r.chance(0.5) ? 'I Fia med knuff behöver man en sexa för att få ut en pjäs. ' + n + ' kastar två vanliga tärningar.' : n + ' kastar två vanliga sexsidiga tärningar.';
+        var intro = v === 6 && r.chance(0.5) ? 'I ett brädspel behöver man en sexa för att få ut en pjäs. ' + n + ' kastar två vanliga sexsidiga tärningar.' : n + ' kastar två vanliga sexsidiga tärningar.';
         var fel = minst
           ? [{ a: 12, b: 36, text: 'Du har räknat (' + v + ', ' + v + ') två gånger. Räkna varje utfall bara en gång.' }, { a: 1, b: 36, text: 'Det är sannolikheten att båda visar ' + vt + '. "Minst en" betyder en eller två.' }]
-          : [{ a: 11, b: 36, text: 'Du har tagit med (' + v + ', ' + v + '). Där finns två ' + vt + 'or, inte exakt en.' }, { a: 12, b: 36, text: 'Du har räknat 6 + 6. Men (' + v + ', ' + v + ') har två ' + vt + 'or och ska inte räknas.' }];
+          : [{ a: 11, b: 36, text: 'Du har tagit med (' + v + ', ' + v + '). Där finns två ' + vtp + ', inte exakt en.' }, { a: 12, b: 36, text: 'Du har räknat 6 + 6. Men (' + v + ', ' + v + ') har två ' + vtp + ' och ska inte räknas.' }];
         return H.sann({
           f: intro + ' Vad är sannolikheten att få <b>' + (minst ? 'minst en ' : 'exakt en ') + vt + '</b>?', a: c, b: 36,
           l: ['Använd 6 · 6-tabellen. Markera raden och kolumnen för ' + v + '.', minst ? 'Raden har 6 rutor och kolumnen 6 rutor, men rutan (' + v + ', ' + v + ') hör till båda.' : 'Exakt en: ta bort rutan (' + v + ', ' + v + ') där båda visar ' + v + '.'],
@@ -1724,7 +1792,7 @@
           f: 'I ett rollspel kastar ' + n + ' en tärning med ' + m + ' sidor (talen 1–' + m + ') och en vanlig sexsidig tärning. Alla sidor är lika sannolika. Vad är sannolikheten att summan blir <b>' + txt + '</b>?',
           a: c, b: tot, calc: true,
           l: ['Gör en tabell med ' + m + ' rader och 6 kolumner. Hur många rutor blir det?', 'Det finns ' + m + ' · 6 = ' + tot + ' utfall. Skriv summan i varje ruta och räkna de rutor där summan är ' + txt + '.'],
-          s: ['Utfallsrummet: ' + m + ' · 6 = ' + tot + ' lika sannolika utfall (första talet från ' + m + '-sidiga tärningen).', 'Gynnsamma: ' + lista(lis) + ' – ' + c + ' st.', 'P = ' + brf(c, tot), 'Svar: ' + tre(c, tot)],
+          s: ['Utfallsrummet: ' + m + ' · 6 = ' + tot + ' lika sannolika utfall (första talet kommer från tärningen med ' + m + ' sidor).', 'Gynnsamma: ' + lista(lis) + ' – ' + c + ' st.', 'P = ' + brf(c, tot), 'Svar: ' + tre(c, tot)],
           fel: fel
         });
       } },
@@ -1776,7 +1844,7 @@
       if (typ === 1) { var s = r.pick(['krona', 'klave']); return { intro: 'singlar slant', ev: 'myntet visar ' + s, a: 1, b: 2 }; }
       if (typ === 2) {
         var n = r.int(4, 10), k = r.int(1, n - 1), c = r.pick(NFARG);
-        return { intro: 'snurrar ett lyckohjul med ' + n + ' lika stora fält (' + k + ' av dem är ' + (k === 1 ? c[0] : c[1]) + ')', ev: 'hjulet stannar på ett ' + c[0] + ' fält', a: k, b: n };
+        return { intro: 'snurrar ett lyckohjul med ' + n + ' lika stora fält (' + (k === 1 ? 'ett av dem är ' + c[0] : k + ' av dem är ' + c[1]) + ')', ev: 'hjulet stannar på ett ' + c[0] + ' fält', a: k, b: n };
       }
       var kort = r.pick([['kortet är hjärter', 13], ['kortet är ett ess', 4], ['kortet är rött', 26], ['kortet är en kung', 4], ['kortet är klätt (knekt, dam eller kung)', 12]]);
       return { intro: 'drar ett kort ur en vanlig kortlek med 52 kort', ev: kort[0], a: kort[1], b: 52 };
@@ -1817,7 +1885,7 @@
       } },
       // E3: procent – båda händelserna
       { niva: 1, gen: function (r) {
-        var C = par2(r), p = tvaP(r), pA = p[0], pB = p[1], v = rd(pA * pB);
+        var C = par2(r), p = tvaP(r, C.lo, C.hi), pA = p[0], pB = p[1], v = rd(pA * pB);
         var fel = [{ p: pA, text: 'Det är bara sannolikheten för den första händelsen. Båda ska inträffa.' }];
         if (pA + pB <= 1) fel.push({ p: rd(pA + pB), text: 'Du har adderat. Att båda inträffar är mindre sannolikt än var för sig – multiplicera.' });
         return H.sann({
@@ -1883,6 +1951,7 @@
         if (typ === 0) { k = r.int(2, 4); a = 1; b = 2; txt = 'singlar slant ' + k + ' gånger. Vad är sannolikheten att det blir <b>krona alla ' + k + ' gångerna</b>?'; }
         else if (typ === 1) { k = r.int(2, 3); var ev = r.pick(TARN); a = ev[1].length; b = 6; txt = 'kastar en vanlig tärning ' + k + ' gånger. Vad är sannolikheten att tärningen visar <b>' + ev[0] + ' varje gång</b>?'; }
         else { k = r.int(2, 3); b = r.pick([4, 5, 8, 10]); a = 1; txt = 'snurrar ett lyckohjul med ' + b + ' lika stora fält ' + k + ' gånger. Ett av fälten är vinst. Vad är sannolikheten att det blir <b>vinst alla ' + k + ' gångerna</b>?'; }
+        var gd = H.sgd(a, b); a /= gd; b /= gd;
         var A = upph(a, k), B = upph(b, k);
         ggr = Array(k + 1).join(br(a, b) + ' · ').slice(0, -3);
         var fel = [{ a: a, b: b, text: 'Det är sannolikheten för ett enda försök. Det ska hända ' + k + ' gånger i rad – multiplicera.' }];
@@ -1897,7 +1966,7 @@
 
       // C1: exakt en av två (två grenar)
       { niva: 2, gen: function (r) {
-        var C = par2(r), p = tvaP(r), pA = p[0], pB = p[1];
+        var C = par2(r), p = tvaP(r, C.lo, C.hi), pA = p[0], pB = p[1];
         var g1 = rd(pA * (1 - pB)), g2 = rd((1 - pA) * pB), v = rd(g1 + g2);
         return H.sann({
           f: C.intro + ' Sannolikheten att ' + C.A + ' är ' + pc(pA) + '. Sannolikheten att ' + C.B + ' är ' + pc(pB) + '. Vad är sannolikheten att <b>' + C.exakt + '</b>?',
@@ -1921,14 +1990,14 @@
           f: ctx[0] + ' Vad är sannolikheten att det blir <b>' + ctx[1] + '</b>?',
           a: a, b: b, calc: true,
           l: ['Rita ett träddiagram med två steg. "En av varje" kan komma i två ordningar.', 'Gren 1: ' + ctx[2] + ' sedan ' + ctx[3] + ' = ' + bro(R, N) + ' · ' + bro(B, N) + '. Gren 2: ' + ctx[3] + ' sedan ' + ctx[2] + ' = ' + bro(B, N) + ' · ' + bro(R, N) + '. Addera.'],
-          s: ['Med återläggning: samma sannolikheter i båda stegen.', 'Först ' + ctx[2] + ', sedan ' + ctx[3] + ': ' + bro(R, N) + ' · ' + bro(B, N) + ' = ' + bro(g, b), 'Först ' + ctx[3] + ', sedan ' + ctx[2] + ': ' + bro(B, N) + ' · ' + bro(R, N) + ' = ' + bro(g, b), 'Summa: ' + bro(a, b) + ' = ' + br(a, b), 'Svar: ' + tre(a, b)],
+          s: ['Med återläggning: samma sannolikheter i båda stegen.', 'Först ' + ctx[2] + ', sedan ' + ctx[3] + ': ' + bro(R, N) + ' · ' + bro(B, N) + ' = ' + bro(g, b), 'Först ' + ctx[3] + ', sedan ' + ctx[2] + ': ' + bro(B, N) + ' · ' + bro(R, N) + ' = ' + bro(g, b), 'Summa: ' + brf(a, b), 'Svar: ' + tre(a, b)],
           fel: [{ a: g, b: b, text: 'Du har bara räknat en ordning. Det kan också komma i omvänd ordning – addera båda grenarna.' },
             { a: a, b: N * (N - 1), text: 'Du har räknat som om lappen/kulan inte läggs tillbaka. Här läggs den tillbaka, så nämnaren är ' + N + ' båda gångerna.' }]
         });
       } },
       // C3: ingen av två (komplement · komplement)
       { niva: 2, gen: function (r) {
-        var C = par2(r), p = tvaP(r), pA = p[0], pB = p[1], v = rd((1 - pA) * (1 - pB));
+        var C = par2(r), p = tvaP(r, C.lo, C.hi), pA = p[0], pB = p[1], v = rd((1 - pA) * (1 - pB));
         var fel = [{ p: rd(pA * pB), text: 'Det är sannolikheten att båda inträffar. Här ska ingen av dem inträffa – använd 1 − P för varje.' },
           { p: rd(1 - pA * pB), text: 'Det är sannolikheten att inte båda inträffar. "Ingen" betyder att varken den ena eller den andra inträffar.' }];
         if (1 - pA - pB > 0) fel.push({ p: rd(1 - pA - pB), text: 'Du har subtraherat båda från 1. Räkna i stället P(inte A) · P(inte B).' });
@@ -1942,7 +2011,7 @@
       } },
       // C4: tre gånger i rad med procent
       { niva: 2, gen: function (r) {
-        var n = r.namn(), p = r.pick([0.6, 0.7, 0.8, 0.9, 0.95]), alla = r.chance(0.6), ctx;
+        var n = r.namn(), alla = r.chance(0.6), p = alla ? r.pick([0.6, 0.7, 0.8, 0.9, 0.95]) : r.pick([0.6, 0.7, 0.8, 0.9]), ctx;
         ctx = r.pick([
           [n + ' spelar basket och sätter ett straffkast med sannolikheten ' + pc(p) + '. ' + n + ' skjuter tre straffkast. Kasten är oberoende.', 'alla tre straffkasten sitter', 'inget av straffkasten sitter', 'sitter', 'missar'],
           ['Ett frö gror med sannolikheten ' + pc(p) + '. ' + n + ' sår tre frön. Fröna gror oberoende av varandra.', 'alla tre fröna gror', 'inget av fröna gror', 'gror', 'gror inte'],
@@ -1970,7 +2039,7 @@
         var besk = cols.map(function (c, i) { return ks[i] + ' ' + (ks[i] === 1 ? c[0] : c[1]); });
         var grenar = cols.map(function (c, i) { return bro(ks[i], N) + ' · ' + bro(ks[i], N); });
         var fel = [{ a: ks[0] * ks[0], b: b, text: 'Du har bara räknat en färg (två ' + cols[0][1] + '). Samma färg kan vara vilken som helst av färgerna – addera alla grenarna.' }];
-        if (a !== cols.length * N) fel.push({ a: 1, b: cols.length, text: 'Färgerna har olika många fält, så de är inte lika sannolika. Räkna gren för gren.' });
+        if (a * cols.length !== N * N) fel.push({ a: 1, b: cols.length, text: 'Färgerna har olika många fält, så de är inte lika sannolika. Räkna gren för gren.' });
         return H.sann({
           f: 'Ett lyckohjul har ' + N + ' lika stora fält: ' + ellerLista(besk).replace(' eller ', ' och ') + '. ' + n + ' snurrar hjulet två gånger. Vad är sannolikheten att hjulet stannar på <b>samma färg båda gångerna</b>?',
           a: a, b: b, calc: true,
@@ -1982,7 +2051,7 @@
       } },
       // C6: välj rätt uträkning
       { niva: 2, gen: function (r) {
-        var C = par2(r), p = tvaP(r), A = d(p[0]), B = d(p[1]);
+        var C = par2(r), p = tvaP(r, C.lo, C.hi), A = d(p[0]), B = d(p[1]);
         var X = {
           bada: A + ' · ' + B,
           exakt: A + ' · (1 − ' + B + ') + (1 − ' + A + ') · ' + B,
@@ -2025,7 +2094,7 @@
         ])();
         var q = rd(1 - ctx.p), qn = upph(q, ctx.n), v = rd(1 - qn);
         var fel = [{ p: rd(qn), text: 'Det är sannolikheten att ' + ctx.y + '. Svaret är 1 minus det.' }, { p: rd(upph(ctx.p, ctx.n)), text: 'Det är sannolikheten att det händer för alla. "Minst en" betyder en eller flera.' }];
-        if (ctx.n * ctx.p < 1) fel.push({ p: rd(ctx.n * ctx.p), text: 'Du har adderat ' + ctx.n + ' · ' + d(ctx.p) + '. Då räknas fall med flera två gånger. Använd komplement: 1 − P(ingen).' });
+        if (ctx.n * ctx.p < 1) fel.push({ p: rd(ctx.n * ctx.p), text: 'Du har räknat ' + ctx.n + ' · ' + d(ctx.p) + '. Då räknas vissa fall flera gånger. Använd komplement: 1 − P(ingen).' });
         return H.sann({
           f: ctx.f, p: v, calc: true,
           l: ['"Minst en" = 1 − P(ingen). Räkna först sannolikheten att ' + ctx.y + '.', 'P(' + ctx.x + ') = 1 − ' + d(ctx.p) + ' = ' + d(q) + '. P(' + ctx.y + ') = ' + q2(q, ctx.n) + '.'],
@@ -2096,7 +2165,7 @@
         else { p = r.pick([0.1, 0.2, 0.25, 0.3]); n = r.int(2, 4); txt = 'har ' + n + ' brandvarnare hemma. Varje brandvarnare har ett fel med sannolikheten ' + pc(p) + ', oberoende av de andra'; sak = 'minst en brandvarnare med fel'; naiv = n + ' · ' + d(p) + ' = ' + d(n * p) + ' = ' + pc(n * p); q = d(1 - p); }
         var v = 1 - upph(1 - p, n);
         ratt = 'Nej. Man får inte addera. Rätt är 1 − (' + q + ')' + upp(n) + apc(v);
-        alla = 'Nej. Rätt är (' + (typ === 2 ? d(p) : br(1, 1 / p)) + ')' + upp(n) + apc(upph(p, n), 2);
+        alla = typ === 1 ? 'Nej. Rätt är 1/2, eftersom varje kast har chansen 1/2' : 'Nej. Rätt är (' + (typ === 2 ? d(p) : br(1, 1 / p)) + ')' + upp(n) + apc(upph(p, n), 2);
         ingen = 'Nej. Rätt är (' + q + ')' + upp(n) + apc(upph(1 - p, n));
         return H.val(r, {
           f: nm + ' ' + txt + '. ' + nm + ' säger: "Sannolikheten att få ' + sak + ' är ' + naiv + '." Stämmer det?',
@@ -2111,9 +2180,9 @@
       { niva: 3, gen: function (r) {
         var nm = r.namn(), p = r.pick([0.6, 0.7, 0.8, 0.9]), k = r.int(1, 2);
         var ctx = r.pick([
-          ['En frisör har tre bokade kunder. Varje kund kommer med sannolikheten ' + pc(p) + ', oberoende av de andra.', 'kommer', 'kommer inte', 'kunderna', 'K', 'U'],
-          [nm + ' skjuter tre straffar. Varje straff blir mål med sannolikheten ' + pc(p) + ', oberoende av de andra.', 'blir mål', 'missar', 'straffarna', 'M', 'X'],
-          ['En trädgårdsmästare sår tre frön. Varje frö gror med sannolikheten ' + pc(p) + ', oberoende av de andra.', 'gror', 'gror inte', 'fröna', 'G', 'I', 'ett']
+          ['En frisör har tre bokade kunder. Varje kund kommer med sannolikheten ' + pc(p) + ', oberoende av de andra.', 'kommer', 'kommer inte', 'kunderna', 'K', 'U', '', 'inte kommer'],
+          [nm + ' skjuter tre straffar. Varje straff blir mål med sannolikheten ' + pc(p) + ', oberoende av de andra.', 'blir mål', 'missar', 'straffarna', 'M', 'X', '', 'missar'],
+          ['En trädgårdsmästare sår tre frön. Varje frö gror med sannolikheten ' + pc(p) + ', oberoende av de andra.', 'gror', 'gror inte', 'fröna', 'G', 'I', 'ett', 'inte gror']
         ]);
         var q = rd(1 - p), g = k === 2 ? rd(p * p * q) : rd(p * q * q), v = rd(3 * g);
         var Y = ctx[4], N = ctx[5];
@@ -2125,7 +2194,7 @@
           l: ['Rita ett träddiagram i tre steg. Hitta alla grenar med exakt ' + (k === 2 ? 'två' : (ctx[6] || 'en')) + ' som ' + ctx[1] + '. Hur många sådana grenar finns det?', 'Det finns 3 grenar: ' + grenar.join(', ') + ' (' + Y + ' = ' + ctx[1] + ', ' + N + ' = ' + ctx[2] + '). Varje gren: ' + gtxt + '.'],
           s: ['P(' + ctx[1] + ') = ' + d(p) + ', P(' + ctx[2] + ') = 1 − ' + d(p) + ' = ' + d(q) + '.', 'Grenar: ' + grenar.join(', ') + '. Varje gren: ' + gtxt + ' = ' + d(g, 4) + '.', 'Tre grenar: 3 · ' + d(g, 4) + ' = ' + d(v, 4), 'Svar: ' + treD(v)],
           fel: [{ p: g, text: 'Du har bara räknat en gren. Det finns tre ordningar – addera alla tre grenarna.' },
-            { p: rd(k === 2 ? p * p : p), text: 'Du har glömt att ' + (k === 2 ? 'den tredje' : 'de andra två') + ' ska ' + ctx[2] + '. Multiplicera med ' + d(q) + ' för det.' }]
+            { p: rd(k === 2 ? p * p : p), text: 'Du har glömt att ' + (k === 2 ? 'den tredje' : 'de andra två') + ' ' + ctx[7] + '. Multiplicera med ' + d(q) + (k === 2 ? '' : ' två gånger') + ' för det.' }]
         });
       } }
     ];
@@ -2139,7 +2208,7 @@
         var U = urn(r), x = RB(r, 3, 8), R = x[0], B = x[1], N = R + B, n = r.namn();
         var forsta = r.chance(0.5), K = forsta ? R : B, s = forsta ? U.a : U.b;
         var a = K * (K - 1), b = N * (N - 1);
-        var fel = [{ a: K * K, b: N * N, text: 'Du har räknat som om första ' + U.sg + 'n lades tillbaka. Utan återläggning finns det ' + (N - 1) + ' ' + U.pl + ' kvar vid andra dragningen.' },
+        var fel = [{ a: K * K, b: N * N, text: 'Du har räknat som om den första ' + U.def + ' lades tillbaka. Utan återläggning finns det ' + (N - 1) + ' ' + U.pl + ' kvar vid andra dragningen.' },
           { a: K * (K - 1), b: N * N, text: 'Du har glömt att nämnaren minskar. Efter första dragningen finns bara ' + (N - 1) + ' ' + U.pl + ' kvar.' }];
         if (K / N + (K - 1) / (N - 1) <= 1) fel.push({ a: K * (N - 1) + (K - 1) * N, b: N * (N - 1), text: 'Du har adderat. Båda dragningarna ska lyckas, så multiplicera.' });
         return H.sann({
@@ -2189,7 +2258,7 @@
           f: U.intro(R, B) + ' ' + U.tar(n, 2) + ' ' + n + ' ritar ett träddiagram. Vilken sannolikhet ska stå på grenen "' + (samma ? U.a[0] : U.b[0]) + '" i andra steget, efter att den första ' + U.def + ' blev ' + U.a[0] + '?',
           ratt: ratt, fel: fel,
           l: ['Utan återläggning: hur många ' + U.pl + ' finns kvar efter första dragningen?', 'Efter första dragningen finns ' + (N - 1) + ' kvar. Hur många av dem är ' + (samma ? U.a[1] : U.b[1]) + '?'],
-          s: ['En ' + U.a[0].replace(/^en /, '') + ' ' + (U.a[0].indexOf('en ') === 0 ? '' : U.sg + ' ') + 'är borta. Kvar: ' + (N - 1) + ' ' + U.pl + '.', (samma ? 'Det finns ' + (R - 1) + ' ' + U.a[1] + ' kvar.' : 'Alla ' + B + ' ' + U.b[1] + ' finns kvar.'), 'Svar: ' + ratt]
+          s: [(U.etikett ? 'En ' + U.a[0] : U.a[0].indexOf('en ') === 0 ? cap(U.a[0]) : 'En ' + U.a[0] + ' ' + U.sg) + ' är borta. Kvar: ' + (N - 1) + ' ' + U.pl + '.', (samma ? 'Det finns ' + (R - 1) + ' ' + U.a[1] + ' kvar.' : 'Alla ' + B + ' ' + U.b[1] + ' finns kvar.'), 'Svar: ' + ratt]
         });
       } },
       // E5: först A sedan B (en bestämd ordning)
@@ -2201,7 +2270,7 @@
           a: a, b: b,
           l: ['Multiplicera sannolikheten i första steget med sannolikheten i andra steget. Tänk på att det finns en ' + U.sg + ' mindre i andra steget.', 'Första: ' + bro(R, N) + '. Andra: ' + bro(B, N - 1) + ' (alla ' + U.b[1] + ' finns kvar, men totalt bara ' + (N - 1) + ').'],
           s: ['P(första ' + U.a[0] + ') = ' + bro(R, N), 'Kvar: ' + (N - 1) + ' ' + U.pl + ', varav ' + B + ' ' + U.b[1] + '. P = ' + bro(B, N - 1), 'P = ' + bro(R, N) + ' · ' + bro(B, N - 1) + ' = ' + brf(a, b), 'Svar: ' + tre(a, b)],
-          fel: [{ a: R * B, b: N * N, text: 'Du har räknat som om första ' + U.sg + 'n lades tillbaka. Nämnaren ska bli ' + (N - 1) + ' i andra steget.' },
+          fel: [{ a: R * B, b: N * N, text: 'Du har räknat som om den första ' + U.def + ' lades tillbaka. Nämnaren ska bli ' + (N - 1) + ' i andra steget.' },
             { a: 2 * R * B, b: N * (N - 1), text: 'Du har räknat båda ordningarna. Frågan gäller en bestämd ordning: först ' + U.a[0] + ', sedan ' + U.b[0] + '.' }]
         });
       } },
@@ -2318,10 +2387,10 @@
       { niva: 3, gen: function (r) {
         var nm = r.namn(), N = r.int(8, 20), f = r.int(1, 4), k = r.int(2, 3), h = N - f;
         var ctx = r.pick([
-          ['En låda med ' + N + ' laddare har kommit till en elbutik. ' + f + ' av laddarna är trasiga.', 'laddare', 'trasig'],
-          ['En kartong med ' + N + ' brandvarnare har levererats till ett bygge. ' + f + ' av dem är defekta.', 'brandvarnare', 'defekt'],
-          ['En kartong med ' + N + ' blodtrycksmanschetter har kommit till en vårdcentral. ' + f + ' av dem läcker.', 'manschetter', 'läckande'],
-          ['En back med ' + N + ' ägg har kommit till en restaurang. ' + f + ' av äggen är spruckna.', 'ägg', 'sprucket']
+          ['En låda med ' + N + ' laddare har kommit till en elbutik. ' + (f === 1 ? 'En av laddarna är trasig.' : f + ' av laddarna är trasiga.'), 'laddare', 'trasig', 'en', 'ingen'],
+          ['En kartong med ' + N + ' brandvarnare har levererats till ett bygge. ' + (f === 1 ? 'En av dem är defekt.' : f + ' av dem är defekta.'), 'brandvarnare', 'defekt', 'en', 'ingen'],
+          ['En kartong med ' + N + ' blodtrycksmanschetter har kommit till en vårdcentral. ' + (f === 1 ? 'En av dem läcker och är alltså trasig.' : f + ' av dem läcker och är alltså trasiga.'), 'manschetter', 'trasig', 'en', 'ingen'],
+          ['En back med ' + N + ' ägg har kommit till en restaurang. ' + (f === 1 ? 'Ett av äggen är sprucket.' : f + ' av äggen är spruckna.'), 'ägg', 'sprucket', 'ett', 'inget']
         ]);
         var b = 1, hp = 1, i;
         for (i = 0; i < k; i++) { b *= (N - i); hp *= (h - i); }
@@ -2330,13 +2399,13 @@
         for (i = 0; i < k; i++) { hel.push(h - i); tot.push(N - i); }
         var ingStr = hel.map(function (x, j) { return bro(x, tot[j]); }).join(' · ');
         var fel = [{ p: rd(1 - upph(h / N, k)), text: 'Du har räknat med återläggning. ' + nm + ' kontrollerar olika ' + ctx[1] + ', så det blir färre kvar för varje steg.' },
-          { a: hp, b: b, text: 'Det är sannolikheten att ingen är ' + ctx[2] + '. Svaret är 1 minus det.' }];
-        if (k * f <= N) fel.push({ a: k * f, b: N, text: 'Du har adderat ' + k + ' · ' + bro(f, N) + '. Använd komplement: 1 − P(ingen ' + ctx[2] + ').' });
+          { a: hp, b: b, text: 'Det är sannolikheten att ' + ctx[4] + ' är ' + ctx[2] + '. Svaret är 1 minus det.' }];
+        if (k * f <= N) fel.push({ a: k * f, b: N, text: 'Du har adderat ' + k + ' · ' + bro(f, N) + '. Använd komplement: 1 − P(' + ctx[4] + ' ' + ctx[2] + ').' });
         return H.sann({
-          f: ctx[0] + ' ' + nm + ' kontrollerar ' + ord(k) + ' slumpvis valda ' + ctx[1] + ' (olika, utan återläggning). Vad är sannolikheten att <b>minst en</b> av dem är ' + ctx[2] + '?',
+          f: ctx[0] + ' ' + nm + ' kontrollerar ' + ord(k) + ' slumpvis valda ' + ctx[1] + ' (olika, utan återläggning). Vad är sannolikheten att <b>minst ' + ctx[3] + '</b> av dem är ' + ctx[2] + '?',
           a: a, b: b, calc: true,
-          l: ['"Minst en" = 1 − P(ingen). Räkna först sannolikheten att alla ' + ord(k) + ' är hela/felfria. Nämnaren minskar i varje steg.', 'Det finns ' + h + ' felfria av ' + N + '. P(ingen ' + ctx[2] + ') = ' + ingStr + '.'],
-          s: ['Felfria: ' + N + ' − ' + f + ' = ' + h + '.', 'P(ingen ' + ctx[2] + ') = ' + ingStr + ' = ' + brf(hp, b), 'P(minst en ' + ctx[2] + ') = 1 − ' + br(hp, b) + ' = ' + brf(a, b), 'Svar: ' + tre(a, b)],
+          l: ['"Minst en" = 1 − P(ingen). Räkna först sannolikheten att ' + (k === 2 ? 'båda' : 'alla ' + ord(k)) + ' är hela/felfria. Nämnaren minskar i varje steg.', 'Det finns ' + h + ' felfria av ' + N + '. P(' + ctx[4] + ' ' + ctx[2] + ') = ' + ingStr + '.'],
+          s: ['Felfria: ' + N + ' − ' + f + ' = ' + h + '.', 'P(' + ctx[4] + ' ' + ctx[2] + ') = ' + ingStr + ' = ' + brf(hp, b), 'P(minst ' + ctx[3] + ' ' + ctx[2] + ') = 1 − ' + bro(hp, b) + ' = ' + brf(a, b), 'Svar: ' + tre(a, b)],
           fel: fel
         });
       } },
@@ -2373,14 +2442,14 @@
         var stort = r.chance(0.6), N, F, sak;
         if (stort) { N = r.pick([500, 1000, 2000]); F = N * r.pick([2, 4, 5, 10]) / 100; }
         else { N = r.int(8, 12); F = r.int(2, 4); }
-        sak = r.pick([['skruvar', 'felaktiga', 'en grossist'], ['glödlampor', 'trasiga', 'ett lager'], ['ägg', 'spruckna', 'ett hönseri']]);
+        sak = r.pick([['skruvar', 'felaktiga', 'Hos en grossist'], ['glödlampor', 'trasiga', 'På ett lager'], ['ägg', 'spruckna', 'På ett hönseri']]);
         var nm = r.namn();
         var exakt = F * (F - 1) / (N * (N - 1)), forenk = (F / N) * (F / N);
         var JA = 'Ja, skillnaden blir mycket liten eftersom det finns så många ' + sak[0];
         var NEJ = 'Nej, med så få ' + sak[0] + ' blir skillnaden stor';
         var ratt = stort ? JA : NEJ;
         return H.val(r, {
-          f: (stort ? 'Hos ' + sak[2] : 'I en låda') + ' finns ' + fmt(N) + ' ' + sak[0] + ', varav ' + F + ' är ' + sak[1] + '. Man tar två ' + sak[0] + ' utan återläggning. ' + nm + ' vill förenkla och räknar som om man lade tillbaka: P(båda ' + sak[1] + ') ≈ (' + F + '/' + fmt(N) + ')². Är det en rimlig förenkling?',
+          f: (stort ? sak[2] : 'I en låda') + ' finns ' + fmt(N) + ' ' + sak[0] + ', varav ' + F + ' är ' + sak[1] + '. Man tar två ' + sak[0] + ' utan återläggning. ' + nm + ' vill förenkla och räknar som om man lade tillbaka: P(båda ' + sak[1] + ') ≈ (' + F + '/' + fmt(N) + ')². Är det en rimlig förenkling?',
           ratt: ratt,
           fel: [stort ? NEJ : JA, 'Ja, det spelar aldrig någon roll om man lägger tillbaka eller inte', 'Nej, utan återläggning måste man alltid räkna exakt, annars blir svaret helt fel'],
           calc: true,
@@ -2400,7 +2469,7 @@
           f: ctx + ' Det finns ' + N + ' lotter och ' + v + ' av dem ger vinst. ' + nm + ' köper två lotter. Vad är sannolikheten att ' + nm + ' får <b>minst en vinst</b>?',
           a: a, b: b, calc: true,
           l: ['"Minst en vinst" = 1 − P(två nitlotter). Lotterna dras utan återläggning.', 'Nitlotter: ' + N + ' − ' + v + ' = ' + (N - v) + '. P(två nitar) = ' + bro(N - v, N) + ' · ' + bro(N - v - 1, N - 1) + '.'],
-          s: ['Nitlotter: ' + (N - v) + ' st.', 'P(två nitar) = ' + bro(N - v, N) + ' · ' + bro(N - v - 1, N - 1) + ' = ' + brf(ing, b), 'P(minst en vinst) = 1 − ' + br(ing, b) + ' = ' + brf(a, b), 'Svar: ' + tre(a, b)],
+          s: ['Nitlotter: ' + (N - v) + ' st.', 'P(två nitar) = ' + bro(N - v, N) + ' · ' + bro(N - v - 1, N - 1) + ' = ' + brf(ing, b), 'P(minst en vinst) = 1 − ' + bro(ing, b) + ' = ' + brf(a, b), 'Svar: ' + tre(a, b)],
           fel: fel
         });
       } }
@@ -2480,9 +2549,9 @@
       // E4: förväntat antal vinster
       { niva: 1, gen: function (r) {
         var k = r.pick([4, 5, 8, 10]), m = r.int(2, 6), N = k * m * r.pick([1, 2]);
-        var n = r.namn(), spel = r.pick(['skraplotter', 'lotter i ett veckolotteri', 'lotter i ett klubblotteri']);
+        var n = r.namn(), spel = r.pick(['I ett spel med skraplotter', 'I ett veckolotteri', 'I ett klubblotteri']);
         return tal({
-          f: 'I ett spel med ' + spel + ' är chansen att vinna <b>1 på ' + k + '</b>, alltså P(vinst) = 1/' + k + '.<br>' + n + ' köper <b>' + N + '</b> lotter. Hur många vinster kan ' + n + ' räkna med i genomsnitt?',
+          f: spel + ' är chansen att vinna <b>1 på ' + k + '</b>, alltså P(vinst) = 1/' + k + '.<br>' + n + ' köper <b>' + N + '</b> lotter. Hur många vinster kan ' + n + ' räkna med i genomsnitt?',
           svar: N / k, tol: H.EXAKT, enhet: 'vinster',
           l: ['Förväntat antal = sannolikheten · antalet försök.', 'Räkna 1/' + k + ' · ' + N + ', alltså ' + N + ' / ' + k + '.'],
           s: ['Förväntat antal = P(vinst) · antal lotter', '1/' + k + ' · ' + N + ' = ' + N + ' / ' + k + ' = ' + fmt(N / k), 'Det är ett genomsnitt. Ibland blir det fler, ibland färre.', 'Svar: ' + fmt(N / k) + ' vinster'],
@@ -2506,7 +2575,7 @@
         });
         var best = txt.slice().sort(function (a, b) { return b.v - a.v; })[0];
         return val(r, {
-          f: 'Du får köpa en lott i ett av tre lotterier.<br>' + txt.map(function (x) { return x.t; }).join('<br>') + '<br>I vilket lotteri är chansen att vinna störst?',
+          f: 'Du får köpa en lott i ett av tre spel.<br>' + txt.map(function (x) { return x.t; }).join('<br>') + '<br>I vilket spel är chansen att vinna störst?',
           ratt: 'Spel ' + best.n, fel: txt.filter(function (x) { return x !== best; }).map(function (x) { return 'Spel ' + x.n; }).concat(['Lika stor i alla tre']),
           ordning: function (a, b) { return a < b ? -1 : 1; },
           l: ['Räkna ut P(vinst) = vinstlotter / alla lotter för varje spel.', 'Gör om bråken till decimaltal eller procent, så blir de lätta att jämföra.'],
@@ -2537,12 +2606,12 @@
         return tal({
           f: 'Ett spel kostar <b>' + kr(c) + '</b> per gång. Du vinner <b>' + kr(W) + '</b> om ' + ev + '. Annars får du ingenting.<br>Hur mycket förlorar du <b>i genomsnitt per spel</b> om du spelar många gånger?',
           svar: forl, tol: H.EXAKT, enhet: 'kr', calc: true,
-          l: ['Tänk dig att du spelar ' + N + ' gånger. Hur mycket betalar du, och hur mycket vinner du i genomsnitt?', 'Du betalar ' + N + ' · ' + c + ' kr. Du väntas vinna ' + N + '/' + k + ' = ' + (N / k) + ' gånger à ' + W + ' kr.'],
-          s: ['Spela ' + N + ' gånger. Insats: ' + N + ' · ' + kr(c) + ' = ' + kr(N * c), 'Förväntat antal vinster: ' + N + ' · 1/' + k + ' = ' + (N / k) + '. Vinst: ' + (N / k) + ' · ' + kr(W) + ' = ' + kr(N / k * W),
-            'Förlust: ' + kr(N * c) + ' − ' + kr(N / k * W) + ' = ' + kr(N * c - N / k * W) + ' på ' + N + ' spel', 'Per spel: ' + kr(N * c - N / k * W) + ' / ' + N + ' = ' + kr(forl) + '. (Kortare: ' + kr(c) + ' − ' + W + '/' + k + ' kr = ' + kr(forl) + ')', 'Svar: ' + kr(forl)],
+          l: ['Förväntad utbetalning per spel = P(vinst) · vinstbeloppet. Förväntad vinst = förväntad utbetalning − insats. Är den negativ är det en förlust.', 'Förväntad utbetalning: 1/' + k + ' · ' + W + ' kr. Insats: ' + kr(c) + '. (Eller: tänk dig ' + N + ' spel, där du vinner ' + (N / k) + ' gånger.)'],
+          s: ['Spela ' + N + ' gånger. Insats: ' + N + ' · ' + kr(c) + ' = ' + kr(N * c), 'Förväntat antal vinster: ' + N + ' · 1/' + k + ' = ' + (N / k) + '. Utbetalning: ' + (N / k) + ' · ' + kr(W) + ' = ' + kr(N / k * W),
+            'Förlust: ' + kr(N * c) + ' − ' + kr(N / k * W) + ' = ' + kr(N * c - N / k * W) + ' på ' + N + ' spel', 'Per spel: ' + kr(N * c - N / k * W) + ' / ' + N + ' = ' + kr(forl) + '. (Kortare: förväntad utbetalning ' + W + '/' + k + ' = ' + kr(m) + '. Förväntad vinst: ' + kr(m) + ' − ' + kr(c) + ' = −' + kr(forl) + ')', 'Svar: ' + kr(forl)],
           fel: [{ varde: W - c, text: 'Du räknar som om du vinner varje gång. Du vinner bara 1 gång av ' + k + ' i genomsnitt.' },
-            { varde: m, text: 'Det är den genomsnittliga vinsten per spel (' + W + '/' + k + ' kr). Dra den från insatsen.' },
-            { varde: c, text: 'Det är insatsen. Du vinner ju ibland – dra bort den genomsnittliga vinsten ' + W + '/' + k + ' kr.' }]
+            { varde: m, text: 'Det är den förväntade utbetalningen per spel (' + W + '/' + k + ' kr). Jämför den med insatsen.' },
+            { varde: c, text: 'Det är insatsen. Du vinner ju ibland – dra bort den förväntade utbetalningen ' + W + '/' + k + ' kr.' }]
         });
       } },
       // C2: rättvist spel?
@@ -2558,11 +2627,11 @@
         var x = Math.abs(EV) || dd;
         var fel = [A, B(x), C(x), B(c), C(W - c)].filter(function (s) { return s !== ratt; });
         return val(r, {
-          f: 'I ett spel betalar du <b>' + kr(c) + '</b>. Du vinner <b>' + kr(W) + '</b> med sannolikheten <b>1/' + k + '</b>. Annars får du inget.<br>Ett spel är <i>rättvist</i> om man i genomsnitt varken vinner eller förlorar. Vad gäller för spelet?',
+          f: 'I ett spel betalar du <b>' + kr(c) + '</b>. Du vinner <b>' + kr(W) + '</b> med sannolikheten <b>1/' + k + '</b>. Annars får du inget.<br>Ett spel är <i>rättvist</i> om den förväntade vinsten är 0 kr, alltså om man i genomsnitt varken vinner eller förlorar. Vad gäller för spelet?',
           ratt: ratt, fel: fel, calc: true,
-          l: ['Räkna ut den genomsnittliga vinsten per spel: P(vinst) · vinsten. Jämför med insatsen.', 'Genomsnittlig vinst: ' + W + ' · 1/' + k + ' = ' + W + '/' + k + ' kr. Insats: ' + kr(c) + '.'],
-          s: ['Genomsnittlig vinst per spel: ' + kr(W) + ' · 1/' + k + ' = ' + kr(W / k), 'Insats per spel: ' + kr(c),
-            EV === 0 ? 'Vinsten i genomsnitt är lika stor som insatsen: spelet är rättvist.' : EV < 0 ? kr(W / k) + ' − ' + kr(c) + ' = −' + kr(-EV) + '. Spelaren förlorar i genomsnitt.' : kr(W / k) + ' − ' + kr(c) + ' = ' + kr(EV) + '. Spelaren vinner i genomsnitt.',
+          l: ['Räkna ut förväntad utbetalning per spel: P(vinst) · vinstbeloppet. Förväntad vinst = förväntad utbetalning − insats.', 'Förväntad utbetalning: ' + W + ' · 1/' + k + ' = ' + W + '/' + k + ' kr. Insats: ' + kr(c) + '.'],
+          s: ['Förväntad utbetalning per spel: ' + kr(W) + ' · 1/' + k + ' = ' + kr(W / k), 'Insats per spel: ' + kr(c),
+            EV === 0 ? 'Förväntad vinst: ' + kr(W / k) + ' − ' + kr(c) + ' = 0 kr. Spelet är rättvist.' : EV < 0 ? 'Förväntad vinst: ' + kr(W / k) + ' − ' + kr(c) + ' = −' + kr(-EV) + '. Spelaren förlorar i genomsnitt.' : 'Förväntad vinst: ' + kr(W / k) + ' − ' + kr(c) + ' = ' + kr(EV) + '. Spelaren vinner i genomsnitt.',
             'Svar: ' + ratt]
         });
       } },
@@ -2599,18 +2668,18 @@
         var n = r.namn();
         var S = r.pick([
           { f: n + ' spelar Lotto. Förra veckan blev raden 3, 9, 14, 22, 27, 31, 35. ' + n + ' säger: "Den raden kan jag inte spela, den kommer ju aldrig igen."',
-            ratt: 'Fel. Varje dragning är oberoende. Raden har samma chans som alla andra rader.', fel: ['Rätt. En rad som redan har dragits kan inte dras igen.', 'Rätt. Chansen för samma rad halveras varje gång den dras.', 'Fel. Raden har nu större chans än andra rader, eftersom den är "het".'] },
+            ex: 'Lottomaskinen minns inte förra veckan. Alla rader har samma chans varje vecka.', ratt: 'Fel. Varje dragning är oberoende. Raden har samma chans som alla andra rader.', fel: ['Rätt. En rad som redan har dragits kan inte dras igen.', 'Rätt. Chansen för samma rad halveras varje gång den dras.', 'Fel. Raden har nu större chans än andra rader, eftersom den är "het".'] },
           { f: 'Vid roulette har kulan stannat på rött 7 gånger i rad. ' + n + ' säger: "Nu måste svart komma, jag satsar allt på svart."',
-            ratt: 'Fel. Hjulet minns inte. Sannolikheten för svart är lika stor som förut.', fel: ['Rätt. Efter 7 röda är svart nästan säker.', 'Rätt. Rött och svart måste bli lika många efter några snurr.', 'Fel. Det är rött som är på tur, eftersom rött är "hett".'] },
+            ex: 'Hjulet minns inte tidigare snurr. P(svart) är densamma vid varje snurr.', ratt: 'Fel. Hjulet minns inte. Sannolikheten för svart är lika stor som förut.', fel: ['Rätt. Efter 7 röda är svart nästan säker.', 'Rätt. Rött och svart måste bli lika många efter några snurr.', 'Fel. Det är rött som är på tur, eftersom rött är "hett".'] },
           { f: n + ' har kastat en vanlig tärning 12 gånger och fått två sexor. ' + n + ' säger: "Jag borde ha fått exakt två sexor, eftersom 12 · 1/6 = 2. Det bevisar att tärningen är perfekt."',
-            ratt: 'Fel. 2 är bara det förväntade antalet. 12 kast är för få för att bevisa något om tärningen.', fel: ['Rätt. Om man får exakt det förväntade antalet är tärningen perfekt.', 'Rätt. Förväntat antal är alltid exakt det man får.', 'Fel. Man borde ha fått 6 sexor.'] },
+            ex: 'Förväntat antal är ett genomsnitt. Med bara 12 kast kan en skev tärning också ge två sexor.', ratt: 'Fel. 2 är bara det förväntade antalet. 12 kast är för få för att bevisa något om tärningen.', fel: ['Rätt. Om man får exakt det förväntade antalet är tärningen perfekt.', 'Rätt. Förväntat antal är alltid exakt det man får.', 'Fel. Man borde ha fått 6 sexor.'] },
           { f: n + ' köper en trisslott varje dag. ' + n + ' har inte vunnit på 30 dagar och säger: "Snart måste jag vinna, det har gått så länge."',
-            ratt: 'Fel. Varje lott har samma vinstchans. Tidigare förluster ökar inte chansen.', fel: ['Rätt. Efter många förluster ökar vinstchansen.', 'Rätt. Efter 30 förluster är nästa lott en säker vinst.', 'Fel. Vinstchansen minskar för varje förlust.'] }
+            ex: 'Lotterna påverkar inte varandra. Varje ny lott har samma vinstchans som förut.', ratt: 'Fel. Varje lott har samma vinstchans. Tidigare förluster ökar inte chansen.', fel: ['Rätt. Efter många förluster ökar vinstchansen.', 'Rätt. Efter 30 förluster är nästa lott en säker vinst.', 'Fel. Vinstchansen minskar för varje förlust.'] }
         ]);
         return val(r, {
           f: S.f + '<br>Vilket svar stämmer bäst?', ratt: S.ratt, fel: S.fel,
           l: ['Har tärningen, hjulet eller lotten ett "minne"? Är försöken oberoende?', 'Att tro att tidigare utfall påverkar nästa kallas spelarens misstag. Förväntat antal är ett genomsnitt, inte ett löfte.'],
-          s: ['Försöken är oberoende av varandra.', 'Sannolikheten för nästa försök är densamma som förut.', 'Svar: ' + S.ratt]
+          s: ['Försöken är oberoende av varandra.', S.ex, 'Svar: ' + S.ratt]
         });
       } },
       // A1: vilken vinst gör spelet rättvist
@@ -2619,11 +2688,11 @@
         do { w = r.int(1, Math.floor(n / 3)); c = r.pick([5, 10, 15, 20, 25]); W = c * n / w; } while (W !== Math.round(W));
         var plats = r.pick(['Barn- och fritidsprogrammet ska ha ett lyckohjul på skolans marknad.', 'En idrottsförening planerar ett lyckohjul på sin sommarfest.', 'Handelsprogrammet gör ett lyckohjul till en kampanjdag.']);
         return tal({
-          f: plats + ' Hjulet har ' + n + ' lika stora fält. ' + (w === 1 ? 'Ett' : cap(H.ord(w))) + ' av fälten ger vinst. Ett snurr kostar ' + kr(c) + '.<br>Hur stor ska vinsten vara för att spelet ska bli <b>rättvist</b> (i genomsnitt varken vinst eller förlust för spelaren)?',
+          f: plats + ' Hjulet har ' + n + ' lika stora fält. ' + (w === 1 ? 'Ett' : cap(H.ord(w))) + ' av fälten ger vinst. Ett snurr kostar ' + kr(c) + '.<br>Hur stort ska vinstbeloppet vara för att spelet ska bli <b>rättvist</b> (förväntad vinst 0 kr, alltså i genomsnitt varken vinst eller förlust för spelaren)?',
           svar: W, tol: H.EXAKT, enhet: 'kr', calc: true,
-          l: ['Rättvist betyder: P(vinst) · vinsten = insatsen.', 'P(vinst) = ' + brf(w, n) + '. Lös ekvationen ' + br(w, n) + ' · x = ' + c + '.'],
-          s: ['P(vinst) = ' + brf(w, n), 'Rättvist: ' + br(w, n) + ' · x = ' + c, 'x = ' + c + ' · ' + (w === 1 ? n : n + '/' + w) + ' = ' + fmt(W), 'Kontroll: på ' + n + ' snurr betalar man ' + kr(n * c) + ' och vinner i genomsnitt ' + w + ' · ' + kr(W) + ' = ' + kr(w * W) + '.', 'Svar: ' + kr(W)],
-          fel: [{ varde: c * w / n, text: 'Vinsten måste vara större än insatsen eftersom man sällan vinner. Dela insatsen med P(vinst).' },
+          l: ['Rättvist betyder att förväntad utbetalning = insatsen, alltså P(vinst) · vinstbeloppet = insatsen.', 'P(vinst) = ' + brf(w, n) + '. Lös ekvationen ' + br(w, n) + ' · x = ' + c + '.'],
+          s: ['P(vinst) = ' + brf(w, n), 'Rättvist: ' + br(w, n) + ' · x = ' + c, 'x = ' + c + ' · ' + (w === 1 ? n : n + '/' + w) + ' = ' + fmt(W), 'Kontroll: på ' + n + ' snurr betalar man ' + kr(n * c) + ' och får i genomsnitt tillbaka ' + w + ' · ' + kr(W) + ' = ' + kr(w * W) + '.', 'Svar: ' + kr(W)],
+          fel: [{ varde: c * w / n, text: 'Vinstbeloppet måste vara större än insatsen eftersom man sällan vinner. Dela insatsen med P(vinst).' },
             { varde: c * n, text: 'Du har glömt att ' + w + ' av fälten ger vinst. Räkna ' + c + ' · ' + n + ' / ' + w + '.' }]
         });
       } },
@@ -2639,10 +2708,10 @@
         return tal({
           f: L[0] + ' Det finns ' + N + ' lotter som kostar ' + kr(p) + ' styck. Vinsterna är ' + vtxt + '.<br>Alla lotter säljs. Hur mycket förlorar en köpare <b>i genomsnitt per lott</b>?',
           svar: Lf, tol: H.EXAKT, enhet: 'kr', calc: true,
-          l: ['Räkna ut det totala värdet av vinsterna. Dela med antalet lotter – det är den genomsnittliga vinsten per lott.', 'Totalt vinstvärde: ' + (W2 ? kr(W1) + ' + ' + k + ' · ' + kr(W2) : kr(W1)) + '. Jämför sedan med lottpriset ' + kr(p) + '.'],
-          s: ['Totalt vinstvärde: ' + (W2 ? kr(W1) + ' + ' + k + ' · ' + kr(W2) + ' = ' : '') + kr(S), 'Genomsnittlig vinst per lott: ' + kr(S) + ' / ' + N + ' = ' + kr(S / N), 'Förlust per lott: ' + kr(p) + ' − ' + kr(S / N) + ' = ' + kr(Lf), 'Svar: ' + kr(Lf)],
-          fel: [{ varde: S / N, text: 'Det är den genomsnittliga vinsten per lott. Dra den från lottpriset.' },
-            { varde: W2 ? p - (W1 + W2) / N : -1, text: 'Du har bara räknat med en vinst av varje sort. Det finns ' + k + ' vinster på ' + kr(W2) + '.' }]
+          l: ['Räkna ut det totala värdet av vinsterna. Dela med antalet lotter – det är den förväntade utbetalningen per lott.', 'Totalt vinstvärde: ' + (W2 ? kr(W1) + ' + ' + k + ' · ' + kr(W2) : kr(W1)) + '. Jämför sedan med lottpriset ' + kr(p) + '.'],
+          s: ['Totalt vinstvärde: ' + (W2 ? kr(W1) + ' + ' + k + ' · ' + kr(W2) + ' = ' : '') + kr(S), 'Förväntad utbetalning per lott: ' + kr(S) + ' / ' + N + ' = ' + kr(S / N), 'Förväntad vinst: ' + kr(S / N) + ' − ' + kr(p) + ' = −' + kr(Lf) + '. Det är en förlust på ' + kr(Lf) + ' per lott.', 'Svar: ' + kr(Lf)],
+          fel: [{ varde: S / N, text: 'Det är den förväntade utbetalningen per lott. Jämför den med lottpriset.' },
+            { varde: W2 ? p - (W1 + W2) / N : NaN, text: 'Du har bara räknat med en vinst av varje sort. Det finns ' + k + ' vinster på ' + kr(W2) + '.' }]
         });
       } },
       // A3: minst en vinst på flera lotter
@@ -2668,27 +2737,28 @@
         var best = A.L < B.L ? 'A' : 'B', bad = best === 'A' ? 'B' : 'A';
         var X = best === 'A' ? A : B, Y = best === 'A' ? B : A;
         var ratt = 'Spel ' + best + ' – där förlorar man i genomsnitt ' + kr(X.L) + ' per spel, mot ' + kr(Y.L) + ' i spel ' + bad;
-        var fel = ['Spel ' + bad + ' – där förlorar man i genomsnitt ' + kr(X.L) + ' per spel, mot ' + kr(Y.L) + ' i spel ' + best,
-          'Det går inte att jämföra spel med olika insatser'];
-        if (Y.W > X.W) fel.push('Spel ' + bad + ' – där är vinsten störst');
-        if (Y.k < X.k) fel.push('Spel ' + bad + ' – där är vinstchansen störst');
-        fel.push('Spelen är lika bra, man förlorar lika mycket i båda');
-        var t = function (S, n) { return 'Spel ' + n + ': insats ' + kr(S.c) + ', vinst ' + kr(S.W) + ' med sannolikheten 1/' + S.k; };
+        var fel = ['Spel ' + bad + ' – där förlorar man i genomsnitt ' + kr(X.L) + ' per spel, mot ' + kr(Y.L) + ' i spel ' + best];
+        if (Y.W > X.W) fel.push('Spel ' + bad + ' – där är vinstbeloppet störst, och det väger tyngst');
+        if (Y.k < X.k) fel.push('Spel ' + bad + ' – där är vinstchansen störst, och det väger tyngst');
+        if (Y.c < X.c) fel.push('Spel ' + bad + ' – där är insatsen lägst, och det väger tyngst');
+        fel.push('Spel ' + best + ' – där förlorar man i genomsnitt ' + kr(rd(X.L + 1)) + ' per spel, mot ' + kr(rd(Y.L + 1)) + ' i spel ' + bad);
+        fel.push('Spel ' + bad + ' – där förlorar man i genomsnitt ' + kr(rd(Y.L - X.L)) + ' mindre per spel');
+        var t = function (S, n) { return 'Spel ' + n + ': insats ' + kr(S.c) + ', vinstbelopp ' + kr(S.W) + ' med sannolikheten 1/' + S.k; };
         return val(r, {
           f: 'Du ska välja mellan två spel. Du spelar många gånger.<br>' + t(A, 'A') + '<br>' + t(B, 'B') + '<br>I vilket spel förlorar du minst pengar i genomsnitt?',
           ratt: ratt, fel: fel, calc: true,
-          l: ['Räkna ut förväntad vinst per spel = P(vinst) · vinsten. Dra bort insatsen.', 'Spel A: ' + A.W + '/' + A.k + ' − ' + A.c + '. Spel B: ' + B.W + '/' + B.k + ' − ' + B.c + '.'],
-          s: ['Spel A: genomsnittlig vinst ' + kr(A.W) + ' / ' + A.k + ' = ' + kr(A.W / A.k) + '. Förlust: ' + kr(A.c) + ' − ' + kr(A.W / A.k) + ' = ' + kr(A.L),
-            'Spel B: genomsnittlig vinst ' + kr(B.W) + ' / ' + B.k + ' = ' + kr(B.W / B.k) + '. Förlust: ' + kr(B.c) + ' − ' + kr(B.W / B.k) + ' = ' + kr(B.L),
+          l: ['Förväntad utbetalning = P(vinst) · vinstbeloppet. Förväntad vinst = förväntad utbetalning − insats.', 'Spel A: ' + A.W + '/' + A.k + ' − ' + A.c + '. Spel B: ' + B.W + '/' + B.k + ' − ' + B.c + '.'],
+          s: ['Spel A: förväntad utbetalning ' + kr(A.W) + ' / ' + A.k + ' = ' + kr(A.W / A.k) + '. Förväntad vinst: ' + kr(A.W / A.k) + ' − ' + kr(A.c) + ' = −' + kr(A.L),
+            'Spel B: förväntad utbetalning ' + kr(B.W) + ' / ' + B.k + ' = ' + kr(B.W / B.k) + '. Förväntad vinst: ' + kr(B.W / B.k) + ' − ' + kr(B.c) + ' = −' + kr(B.L),
             'Minst förlust i spel ' + best + '. Det räcker inte att titta bara på vinstens storlek eller bara på vinstchansen.', 'Svar: ' + ratt]
         });
       } },
-      // A5: förväntat antal framåt, "ta igen"-misstaget
-      { niva: 3, gen: function (r) {
+      // C6 (tidigare A5): förväntat antal framåt, "ta igen"-misstaget
+      { niva: 2, gen: function (r) {
         var n = r.namn(), f1 = r.pick([30, 36, 42, 48]), s1 = r.int(1, f1 / 6 - 3), f2 = r.pick([60, 120, 180]);
         var E = f2 / 6, catchup = (f1 + f2) / 6 - s1;
         return tal({
-          f: n + ' kastar en vanlig sexsidig tärning. På de första ' + f1 + ' kasten fick ' + n + ' bara ' + s1 + ' sexor. ' + n + ' ska nu kasta ' + f2 + ' gånger till.<br>Hur många sexor kan ' + n + ' räkna med <b>på de kommande ' + f2 + ' kasten</b>?',
+          f: n + ' kastar en vanlig sexsidig tärning. På de första ' + f1 + ' kasten fick ' + n + ' bara ' + (s1 === 1 ? 'en sexa' : H.ord(s1) + ' sexor') + '. ' + n + ' ska nu kasta ' + f2 + ' gånger till.<br>Hur många sexor kan ' + n + ' räkna med <b>på de kommande ' + f2 + ' kasten</b>?',
           svar: E, tol: H.EXAKT, enhet: 'sexor',
           l: ['Påverkar de tidigare kasten tärningen? Räkna bara med de kommande kasten.', 'Förväntat antal = P(sexa) · antal kast = 1/6 · ' + f2 + '.'],
           s: ['Kasten är oberoende. Tärningen "tar inte igen" sexor som saknades.', 'Förväntat antal = 1/6 · ' + f2 + ' = ' + fmt(E), 'Det kan bli fler eller färre, men ' + fmt(E) + ' är det förväntade.', 'Svar: ' + fmt(E) + ' sexor'],
@@ -2715,7 +2785,7 @@
         return sann({
           f: 'Sannolikheten att ' + K[0] + ' ' + K[2] + ' är <b>' + d(f) + '</b>. Hur stor är sannolikheten att ' + K[1] + ' ' + K[3] + '?',
           p: rd(1 - f),
-          l: ['Antingen fungerar den eller inte. Sannolikheterna blir 1 tillsammans.', 'P(fungerar) = 1 − P(fungerar inte) = 1 − ' + d(f) + '.'],
+          l: ['Det finns bara två möjligheter: ' + K[1] + ' ' + K[3] + ', eller inte. Sannolikheterna blir 1 tillsammans.', 'P(fungerar) = 1 − P(fungerar inte) = 1 − ' + d(f) + '.'],
           s: ['"Fungerar" är komplementet till "fungerar inte".', 'P(fungerar) = 1 − ' + d(f) + ' = ' + d(1 - f), 'Svar: ' + treD(rd(1 - f))],
           fel: [{ p: f, text: 'Det är sannolikheten att den INTE fungerar. Använd komplementet: 1 − ' + d(f) + '.' }]
         });
@@ -2746,7 +2816,7 @@
           f: S[0] + N + S[1] + k + S[2] + '<br>Använd resultatet för att skatta sannolikheten att ' + S[3] + '.',
           a: k, b: N,
           l: ['Relativ frekvens = antal gånger det hände / antal försök.', 'Räkna ' + k + '/' + N + '.'],
-          s: ['Relativ frekvens = ' + k + '/' + N, k + '/' + N + ' = ' + brf(k, N).split(' = ').pop(), 'Svar: ' + tre(k, N)],
+          s: ['Relativ frekvens = antal gånger det hände / antal kontrollerade', 'Relativ frekvens = ' + brf(k, N), 'Svar: ' + tre(k, N)],
           fel: [{ a: N - k, b: N, text: 'Det är andelen utan fel. Räkna med de ' + k + ' som hade fel.' },
             { a: k, b: N - k, text: 'Dela med alla ' + N + ', inte bara med dem utan fel.' }]
         });
@@ -2788,11 +2858,11 @@
       // E6: tolka en risk
       { niva: 1, gen: function (r) {
         var K = r.pick(KOMP), x = r.pick([1, 2, 3, 5, 10]), p = x / 100;
-        var ratt = 'Om man har många, är i genomsnitt ungefär ' + x + ' av 100 sådana som ' + K[2];
+        var ratt = 'Bland många sådana är det i genomsnitt ungefär ' + x + ' av 100 som ' + K[2];
         return val(r, {
           f: 'Sannolikheten att ' + K[0] + ' ' + K[2] + ' är ' + d(p) + '. Vad betyder det?',
           ratt: ratt,
-          fel: ['I varje grupp om 100 är exakt ' + x + ' st sådana som ' + K[2], 'Ungefär ' + (100 - x) + ' av 100 är sådana som ' + K[2], 'Ungefär ' + x + ' av 1 000 är sådana som ' + K[2]],
+          fel: ['I varje grupp om 100 är det alltid exakt ' + x + ' som ' + K[2], 'Bland många sådana är det ungefär ' + (100 - x) + ' av 100 som ' + K[2], 'Bland många sådana är det ungefär ' + x + ' av 1 000 som ' + K[2]],
           l: ['En sannolikhet säger vad som händer i genomsnitt när man har många.', d(p) + ' = ' + x + ' % = ' + x + ' av 100.'],
           s: [d(p) + ' = ' + x + '/100 = ' + x + ' %.', 'Det betyder ungefär ' + x + ' av 100 i genomsnitt. I en viss grupp om 100 kan det bli fler eller färre.', 'Svar: ' + ratt]
         });
@@ -2880,7 +2950,7 @@
         var p, h, N, fel, miss;
         do { p = r.pick([2, 4, 5, 10]); h = r.pick([80, 90, 95]); N = r.pick([1000, 2000, 4000, 5000]); fel = N * p / 100; miss = rd(fel * (100 - h) / 100); } while (miss !== Math.round(miss));
         return tal({
-          f: 'I en fabrik har <b>' + p + ' %</b> av alla ' + V + ' ett fel. Kontrollen hittar <b>' + h + ' %</b> av de felaktiga. Resten slinker igenom.<br>Fabriken tillverkar ' + fmt(N) + ' ' + V + '. Hur många felaktiga kan man räkna med <b>slinker igenom</b> kontrollen?',
+          f: 'I en fabrik har <b>' + p + ' %</b> av alla ' + V + ' ett fel. Kontrollen hittar <b>' + h + ' %</b> av de felaktiga. Resten slinker igenom.<br>Fabriken tillverkar ' + fmt(N) + ' ' + V + '. Ungefär hur många felaktiga ' + V + ' <b>slinker igenom</b> kontrollen?',
           svar: miss, tol: H.EXAKT, enhet: 'st', calc: true,
           l: ['Räkna först hur många som är felaktiga. Hur många procent av dem hittas INTE?', 'Felaktiga: ' + p + ' % av ' + fmt(N) + '. Av dem slinker ' + (100 - h) + ' % igenom.'],
           s: ['Felaktiga: ' + d(p / 100) + ' · ' + fmt(N) + ' = ' + fmt(fel), 'Hittas inte: 100 % − ' + h + ' % = ' + (100 - h) + ' %', 'Slinker igenom: ' + d((100 - h) / 100) + ' · ' + fmt(fel) + ' = ' + fmt(miss), 'Svar: ' + fmt(miss) + ' st'],
@@ -2959,19 +3029,42 @@
       // A4: modellens begränsning – beroende fel
       { niva: 3, gen: function (r) {
         var S = r.pick([
-          ['två pumpar i en källare', 'Båda pumparna drivs av samma elcentral.'],
-          ['två brandvarnare i ett hus', 'Båda brandvarnarna sattes in samma dag med batterier ur samma förpackning.'],
-          ['två datorer som sparar en butiks kassadata', 'Båda datorerna står i samma rum och kan drabbas av samma vattenläcka.'],
-          ['två sjuksköterskor som kontrollerar samma dos', 'Båda har arbetat ett långt nattpass och är trötta.']
+          ['två pumpar i en källare', 'Båda pumparna drivs av samma elcentral.', 'Varje pump går sönder', 'båda går sönder'],
+          ['två brandvarnare i ett hus', 'Båda brandvarnarna sattes in samma dag med batterier ur samma förpackning.', 'Varje brandvarnare slutar fungera', 'båda slutar fungera'],
+          ['två datorer som sparar en butiks kassadata', 'Båda datorerna står i samma rum och kan drabbas av samma vattenläcka.', 'Varje dator går sönder', 'båda går sönder'],
+          ['två sjuksköterskor som kontrollerar samma dos', 'Båda har arbetat ett långt nattpass och är trötta.', 'Varje sjuksköterska missar ett fel', 'båda missar felet']
         ]);
         var k = r.pick([10, 20, 50]);
         var ratt = 'Den verkliga risken är troligen större än 1/' + (k * k) + ', eftersom felen inte är oberoende';
         return val(r, {
-          f: 'Ett företag har ' + S[0] + '. Var och en gör fel (eller går sönder) med sannolikheten 1/' + k + '. Företaget räknar: "Risken att båda gör fel är 1/' + k + ' · 1/' + k + ' = 1/' + (k * k) + '."<br>' + S[1] + ' Vad är rimligast att säga om beräkningen?',
+          f: 'Ett företag har ' + S[0] + '. ' + S[2] + ' med sannolikheten 1/' + k + '. Företaget räknar: "Risken att ' + S[3] + ' är 1/' + k + ' · 1/' + k + ' = 1/' + (k * k) + '."<br>' + S[1] + ' Vad är rimligast att säga om beräkningen?',
           ratt: ratt,
-          fel: ['Den verkliga risken är troligen mindre än 1/' + (k * k) + ', eftersom det finns två', 'Beräkningen stämmer exakt, eftersom det är matematik', 'Risken är 2/' + k + ', eftersom man ska addera sannolikheterna'],
-          l: ['Multiplikation gäller bara om händelserna är oberoende. Är de det här?', 'Om en gemensam orsak kan slå ut båda samtidigt, ökar risken att båda gör fel.'],
-          s: ['P(båda) = P(A) · P(B) gäller bara för oberoende händelser.', 'Här finns en gemensam orsak. Om den ena gör fel är det troligare att den andra också gör det.', 'Modellen underskattar alltså risken.', 'Svar: ' + ratt]
+          fel: ['Beräkningen stämmer, eftersom varje del för sig har risken 1/' + k + ' oavsett orsak', 'Den verkliga risken är troligen mindre än 1/' + (k * k) + ', eftersom en gemensam orsak gör felen mer förutsägbara', 'Risken att ' + S[3] + ' är 2/' + k + ', eftersom det finns två som kan göra fel'],
+          l: ['Multiplikation gäller bara om händelserna är oberoende. Är de det här?', 'Om en gemensam orsak kan slå ut båda samtidigt, ökar risken att ' + S[3] + '.'],
+          s: ['P(båda) = P(A) · P(B) gäller bara för oberoende händelser.', 'Här finns en gemensam orsak. Om det går fel för den ena är det troligare att det går fel för den andra också.', 'Modellen underskattar alltså risken.', 'Svar: ' + ratt]
+        });
+      } },
+      // A5: 100-årsregn – minst en gång på n år (hållbarhet, modellens antaganden)
+      { niva: 3, gen: function (r) {
+        var T = r.pick([[50, '50-årsregn'], [100, '100-årsregn'], [200, '200-årsregn']]), n = r.pick([10, 20, 25, 30, 50, 80]);
+        var S = r.pick([
+          ['Ett nytt bostadsområde byggs nära en å.', 'under de första ' + n + ' åren'],
+          ['En kommun planerar dagvattenledningar som ska hålla i ' + n + ' år.', 'under ledningarnas livslängd på ' + n + ' år'],
+          ['En familj tar ett huslån som ska betalas av på ' + n + ' år.', 'under de ' + n + ' år som lånet löper'],
+          ['En lantbrukare bygger en ny lada vid en bäck.', 'under de närmaste ' + n + ' åren']
+        ]);
+        var f = 1 / T[0], q = 1 - f, ingen = Math.pow(q, n), P = rd(1 - ingen, 6);
+        return sann({
+          f: S[0] + ' Ett <i>' + T[1] + '</i> är ett så kraftigt regn att det i genomsnitt kommer en gång på ' + T[0] + ' år. Sannolikheten för ett sådant regn är alltså <b>' + d(f) + '</b> varje år. Vi antar att åren är oberoende.<br>Hur stor är sannolikheten att det kommer <b>minst ett</b> ' + T[1] + ' ' + S[1] + '?',
+          p: P, calc: true,
+          l: ['"Minst ett" är komplementet till "inget alls". Räkna först P(inget ' + T[1] + ' på ' + n + ' år).', 'P(inget ett visst år) = 1 − ' + d(f) + ' = ' + d(q) + '. P(inget på ' + n + ' år) = ' + d(q) + '^' + n + '.'],
+          s: ['P(inget ' + T[1] + ' ett visst år) = 1 − ' + d(f) + ' = ' + d(q),
+            'P(inget på ' + n + ' år) = ' + d(q) + '^' + n + ' ≈ ' + fmt(ingen, 3),
+            'P(minst ett) = 1 − ' + d(q) + '^' + n + ' ≈ ' + fmt(P, 3),
+            'Rimlighet: ' + (P > 0.2 ? 'trots namnet är det alltså ganska troligt med minst ett ' + T[1] + ' under ' + n + ' år.' : 'på ' + n + ' år är det ganska ovanligt, men risken växer ju fler år det gäller.') + ' Att bara räkna ' + n + ' · ' + d(f) + ' = ' + d(rd(n * f)) + ' ger för mycket. Modellen antar att risken är lika stor varje år. Med ett varmare klimat blir kraftiga regn vanligare, så den verkliga risken är troligen större.',
+            'Svar: ' + treD(P)],
+          fel: [{ p: rd(n * f, 6), text: 'Du har adderat ' + d(f) + ' för varje år. Det blir för stort, eftersom år med flera regn räknas flera gånger. Använd komplementet.' },
+            { p: rd(ingen, 6), text: 'Det är sannolikheten att det INTE kommer något ' + T[1] + '. Svaret är 1 minus detta.' }]
         });
       } }
     ];
@@ -3000,7 +3093,7 @@
           { f: 'En tidning frågade på sin webbplats: "Är du nöjd med skolan?" 80 % av dem som svarade var missnöjda.', ratt: 'De som själva väljer att svara är ofta de som är mest missnöjda', fel: ['80 % är för högt för att kunna stämma', 'Det är fel att fråga på internet eftersom datorer räknar fel', 'Inget fel – alla fick ju svara'] },
           { f: 'En chef frågade sina anställda öppet på ett möte: "Är ni nöjda med mig som chef?" Alla svarade ja.', ratt: 'Folk vågar kanske inte svara ärligt när chefen frågar öppet', fel: ['Mötet var för kort', 'Det är för få anställda för att räkna procent', 'Inget fel – alla svarade ja'] },
           { f: 'En enkät frågade: "Håller du med om att den nya, dyra och onödiga cykelbanan är ett slöseri?"', ratt: 'Frågan är ledande – den styr mot ett visst svar', fel: ['Frågan är för kort', 'Man kan inte fråga om cykelbanor i en enkät', 'Inget fel – frågan är tydlig'] },
-          { f: 'En bilhandlare skickade en enkät till 1000 kunder. Bara 90 svarade. Av dem var 85 nöjda. Handlaren skriver: "94 % av våra kunder är nöjda."', ratt: 'Stort bortfall – de som inte svarade kan tycka annorlunda', fel: ['85 av 90 är inte 94 %', 'Enkäter till kunder är förbjudna', 'Inget fel – siffrorna är korrekt uträknade'] }
+          { f: 'En bilhandlare skickade en enkät till 1 000 kunder. Bara 90 svarade. Av dem var 85 nöjda. Handlaren skriver: "94 % av våra kunder är nöjda."', ratt: 'Stort bortfall – de som inte svarade kan tycka annorlunda', fel: ['85 av 90 är inte 94 %', 'Enkäter till kunder är förbjudna', 'Inget fel – siffrorna är korrekt uträknade'] }
         ]);
         return val(r, {
           f: S.f + '<br>Vilken är den största felkällan?', ratt: S.ratt, fel: S.fel,
@@ -3086,7 +3179,7 @@
         var ratt = liten ? R1 : R2;
         var enh = /gödsel/.test(S[0]) ? 'odlingsrutor' : 'personer';
         return val(r, {
-          f: 'Man testade ' + S[0] + '. Grupp A (' + fmt(nG) + ' ' + enh + ') fick det nya. Grupp B (' + fmt(nG) + ' ' + enh + ') fick det gamla. Vem som hamnade i vilken grupp lottades.<br>Grupp A: ' + fmt(y) + ' av ' + fmt(nG) + ' ' + enh + ' ' + S[1] + '.<br>Grupp B: ' + fmt(x) + ' av ' + fmt(nG) + ' ' + enh + ' ' + S[1] + '.<br>Vad är rimligast att säga?',
+          f: 'Man testade ' + S[0] + '. Grupp A (' + fmt(nG) + ' ' + enh + ') fick det nya. Grupp B (' + fmt(nG) + ' ' + enh + ') fick det gamla. Det lottades vilka som hamnade i vilken grupp.<br>Grupp A: ' + fmt(y) + ' av ' + fmt(nG) + ' ' + enh + ' ' + S[1] + '.<br>Grupp B: ' + fmt(x) + ' av ' + fmt(nG) + ' ' + enh + ' ' + S[1] + '.<br>Vad är rimligast att säga?',
           ratt: ratt, fel: [liten ? R2 : R1, 'Resultatet bevisar att den nya metoden fungerar för alla', 'Man kan aldrig dra någon slutsats av en undersökning'],
           l: ['Signifikant betyder att skillnaden troligen inte beror på slumpen. Titta på hur stora grupperna är och hur stor skillnaden är.', 'Skillnaden är ' + fmt(y - x) + ' av ' + fmt(nG) + '.'],
           s: ['Skillnad: ' + fmt(y) + ' − ' + fmt(x) + ' = ' + fmt(y - x) + ' av ' + fmt(nG) + ' (' + pr(rd((y - x) * 100 / nG, 1)) + ').',
@@ -3129,7 +3222,7 @@
       { niva: 2, gen: function (r) {
         var n = r.pick([1000, 2000, 2500]), xp = rd(r.int(80, 400) / 10), k = rd(n * xp / 100), m = rd(r.int(15, 30) / 10), hog = r.chance(0.5);
         while (k !== Math.round(k)) { xp = rd(r.int(80, 400) / 10); k = rd(n * xp / 100); }
-        var svar = hog ? rd(xp + m) : rd(xp - m), parti = r.pick(['ett parti', 'att sänka hastigheten i centrum', 'en ny simhall', 'längre öppettider på biblioteket']);
+        var svar = hog ? rd(xp + m) : rd(xp - m), parti = r.pick(['parti A', 'förslaget att sänka hastigheten i centrum', 'en ny simhall', 'längre öppettider på biblioteket']);
         return tal({
           f: 'I en undersökning svarade ' + fmt(k) + ' av ' + fmt(n) + ' slumpvis valda personer att de stöder ' + parti + '. Felmarginalen är ±' + fmt(m) + ' procentenheter.<br>Vilket är det <b>' + (hog ? 'högsta' : 'lägsta') + '</b> värdet i intervallet för det verkliga stödet (i procent)?',
           svar: svar, tol: H.EXAKT, enhet: '%', calc: true,
@@ -3179,10 +3272,10 @@
             { varde: n - k, text: 'Det är antalet som inte svarade. Gör om till procent.' }]
         });
       } },
-      // A1: kan det vara slump? (given normal variation)
-      { niva: 3, gen: function (r) {
+      // C7 (tidigare A1): kan det vara slump? (given normal variation)
+      { niva: 2, gen: function (r) {
         var S = r.pick([
-          { f: 'Man singlar ett mynt 100 gånger. Med ett rättvist mynt blir antalet krona nästan alltid mellan 40 och 60.', lo: 40, hi: 60, inne: [44, 46, 54, 56, 58], ute: [68, 72, 75, 30, 27], enh: 'krona', sak: 'myntet', vanlig: 'rättvist' },
+          { f: 'Man singlar ett mynt 100 gånger. Med ett rättvist mynt blir antalet krona nästan alltid mellan 40 och 60.', lo: 40, hi: 60, inne: [44, 46, 54, 56, 58], ute: [68, 72, 75, 30, 27], enh: 'gånger krona', sak: 'myntet', vanlig: 'rättvist' },
           { f: 'Man kastar en tärning 600 gånger. Med en vanlig tärning blir antalet sexor nästan alltid mellan 80 och 120.', lo: 80, hi: 120, inne: [88, 93, 107, 112, 115], ute: [135, 142, 150, 65, 60], enh: 'sexor', sak: 'tärningen', vanlig: 'vanlig' },
           { f: 'En maskin gör normalt 2 % felaktiga skruvar. Av 1 000 skruvar blir det då nästan alltid mellan 10 och 30 felaktiga.', lo: 10, hi: 30, inne: [14, 18, 23, 26, 28], ute: [41, 45, 52, 60, 38], enh: 'felaktiga skruvar', sak: 'maskinen', vanlig: 'som vanligt' }
         ]);
@@ -3232,7 +3325,7 @@
         return val(r, {
           f: 'I mars fick ' + parti + ' <b>' + pr(a) + '</b> i en opinionsmätning. I april fick partiet <b>' + pr(b) + '</b>. Felmarginalen är <b>±' + fmt(m) + ' procentenheter</b> i båda mätningarna.<br>En tidning skriver: "' + parti + ' ökar!" Vad är rimligast att säga?',
           ratt: ratt,
-          fel: [liten ? R2 : R1, 'Rubriken är fel eftersom ' + parti + ' minskar', 'Ökningen är bevisad eftersom ' + pr(b) + ' är större än ' + pr(a)],
+          fel: [liten ? R2 : R1, 'Ökningen kan inte bero på slumpen, eftersom båda mätningarna gjordes på samma sätt', 'Varje ökning är verklig, eftersom felmarginalen tar ut sig när den är lika stor i båda mätningarna'],
           l: ['Räkna ut ökningen i procentenheter och jämför med felmarginalen. Titta också på intervallen.', 'Ökning: ' + fmt(b) + ' − ' + fmt(a) + ' procentenheter. Felmarginal: ±' + fmt(m) + '.'],
           s: ['Ökning: ' + fmt(b) + ' − ' + fmt(a) + ' = ' + fmt(rd(b - a)) + ' procentenheter.', 'Mars: ' + pr(rd(a - m)) + ' till ' + pr(rd(a + m)) + '. April: ' + pr(rd(b - m)) + ' till ' + pr(rd(b + m)) + '.',
             liten ? 'Intervallen överlappar mycket. Ökningen kan bero på slumpen i urvalet.' : 'Intervallen överlappar inte. Ökningen är troligen verklig.',
@@ -3247,11 +3340,36 @@
         return sann({
           f: 'Ett snabbtest används för ' + sjk + '. Av ' + fmt(N) + ' testade har <b>' + prev + ' %</b> sjukdomen. Testet visar positivt för <b>' + sens + ' %</b> av de sjuka. Det visar också (felaktigt) positivt för <b>' + fp + ' %</b> av de friska.<br>En person får ett positivt test. Hur stor är sannolikheten att personen verkligen är sjuk?',
           a: tp, b: pos, calc: true,
-          l: ['Räkna med antal personer: hur många sjuka testar positivt, och hur många friska testar positivt?', 'Sjuka: ' + prev + ' % av ' + fmt(N) + ' = ' + fmt(sj) + '. Friska: ' + fmt(fr) + '. Räkna ' + sens + ' % av de sjuka och ' + fp + ' % av de friska.'],
-          s: ['Sjuka: ' + fmt(sj) + '. Positiva bland sjuka: ' + d(sens / 100) + ' · ' + fmt(sj) + ' = ' + fmt(tp), 'Friska: ' + fmt(fr) + '. Positiva bland friska: ' + d(fp / 100) + ' · ' + fmt(fr) + ' = ' + fmt(fpN), 'Alla positiva: ' + fmt(tp) + ' + ' + fmt(fpN) + ' = ' + fmt(pos), 'P(sjuk om positiv) = ' + fmt(tp) + '/' + fmt(pos) + '. Många positiva är alltså friska!', 'Svar: ' + tre(tp, pos)],
+          l: ['Tänk dig ' + fmt(N) + ' personer och gör en tabell med raderna sjuk/frisk och kolumnerna positivt/negativt test. Räkna med antal, inte procent.', 'Sjuka: ' + prev + ' % av ' + fmt(N) + ' = ' + fmt(sj) + '. Friska: ' + fmt(fr) + '. Räkna ' + sens + ' % av de sjuka och ' + fp + ' % av de friska.'],
+          s: ['Tabell för ' + fmt(N) + ' personer: sjuka ' + fmt(sj) + ' (positiva ' + fmt(tp) + ', negativa ' + fmt(sj - tp) + '), friska ' + fmt(fr) + ' (positiva ' + fmt(fpN) + ', negativa ' + fmt(fr - fpN) + ').', 'Sjuka: ' + fmt(sj) + '. Positiva bland sjuka: ' + d(sens / 100) + ' · ' + fmt(sj) + ' = ' + fmt(tp), 'Friska: ' + fmt(fr) + '. Positiva bland friska: ' + d(fp / 100) + ' · ' + fmt(fr) + ' = ' + fmt(fpN), 'Alla positiva: ' + fmt(tp) + ' + ' + fmt(fpN) + ' = ' + fmt(pos), 'P(sjuk om positiv) = sjuka positiva / alla positiva = ' + fmt(tp) + '/' + fmt(pos) + '. Många positiva är alltså friska!', 'Svar: ' + tre(tp, pos)],
           fel: [{ a: sens, b: 100, text: 'Det är andelen sjuka som testar positivt. Frågan gäller andelen sjuka bland ALLA positiva – räkna även med de friska som får positivt.' },
             { a: tp, b: N, text: 'Du har delat med alla testade. Dela med antalet positiva.' },
             { a: fpN, b: pos, text: 'Det är andelen positiva som är friska. Frågan gäller de sjuka.' }]
+        });
+      } },
+      // A5: bortfall – hur mycket kan resultatet ändras?
+      { niva: 3, gen: function (r) {
+        var S = r.pick([
+          ['En hyresvärd', 'hyresgäster', 'vill ha laddplatser för elbil', 'Hyresvärden'],
+          ['En kommun', 'föräldrar', 'vill ha längre öppettider på fritids', 'Kommunen'],
+          ['En frisörsalong', 'kunder', 'vill kunna boka tid i en app', 'Salongen'],
+          ['Ett företag', 'anställda', 'vill ha flextid', 'Företaget']
+        ]);
+        var n = r.pick([200, 500, 1000]), q = r.pick([40, 50, 60, 70]), y = r.pick([60, 70, 80, 90]), hog = r.chance(0.5);
+        var k = n * q / 100, j = k * y / 100, lo = rd(j * 100 / n), hi = rd((j + n - k) * 100 / n);
+        var svar = hog ? hi : lo;
+        return tal({
+          f: S[0] + ' skickade en enkät till ' + fmt(n) + ' ' + S[1] + '. Bara ' + fmt(k) + ' svarade. Av dem svarade ' + fmt(j) + ' att de ' + S[2] + '. ' + S[3] + ' skriver: "' + y + ' % ' + S[2] + '."<br>Tänk dig att alla som inte svarade skulle ha svarat <b>' + (hog ? 'ja' : 'nej') + '</b>. Hur många procent av alla ' + fmt(n) + ' ' + S[2] + ' då?',
+          svar: svar, tol: H.AVR1, enhet: '%', calc: true,
+          l: ['Räkna med alla ' + fmt(n) + ' som fick enkäten, inte bara med dem som svarade. Bortfallet är ' + fmt(n) + ' − ' + fmt(k) + ' = ' + fmt(n - k) + ' personer.', hog ? 'Ja-svar: ' + fmt(j) + ' + ' + fmt(n - k) + '. Dela med ' + fmt(n) + '.' : 'Ja-svar: bara ' + fmt(j) + '. Dela med ' + fmt(n) + '.'],
+          s: ['Bortfall: ' + fmt(n) + ' − ' + fmt(k) + ' = ' + fmt(n - k) + ' personer.',
+            hog ? 'Om alla i bortfallet säger ja: ' + fmt(j) + ' + ' + fmt(n - k) + ' = ' + fmt(j + n - k) + ' ja av ' + fmt(n) + ' = ' + pr(hi) : 'Om alla i bortfallet säger nej: ' + fmt(j) + ' ja av ' + fmt(n) + ' = ' + pr(lo),
+            'Det verkliga stödet kan alltså ligga någonstans mellan ' + pr(lo) + ' och ' + pr(hi) + '. Påståendet "' + y + ' %" bygger bara på dem som svarade.',
+            'Med stort bortfall är resultatet osäkert. De som svarar har ofta starkare åsikter än de som inte svarar.',
+            'Svar: ' + pr(svar)],
+          fel: [{ varde: y, text: 'Det är andelen bland dem som svarade. Frågan gäller alla ' + fmt(n) + ', även bortfallet.' },
+            { varde: hog ? j + n - k : j, text: 'Det är antalet personer. Gör om till procent av ' + fmt(n) + '.' },
+            { varde: hog ? lo : hi, text: 'Kontrollera vad bortfallet antas svara. Här ska alla som inte svarade räknas som ' + (hog ? 'ja' : 'nej') + '.' }]
         });
       } }
     ];
