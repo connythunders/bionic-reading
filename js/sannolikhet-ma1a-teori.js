@@ -20,7 +20,7 @@
         '<li><b>P = 1</b>: händelsen händer säkert (få ett tal mellan 1 och 6).</li>' +
         '<li>Du kan skriva svaret som bråk, decimaltal eller procent: 1/4 = 0,25 = 25 %.</li></ul>' +
         '<p>Bra att veta: en vanlig kortlek har 52 kort i fyra färger (hjärter, ruter, spader, klöver). Varje färg har 13 kort. Knekt, dam och kung kallas <b>klädda kort</b>.</p>',
-      formel: 'P(A) = antal gynnsamma utfall / antal möjliga utfall<br>0 ≤ P(A) ≤ 1<br>bråk → procent: dela och gånga med 100',
+      formel: 'P(A) = antal gynnsamma utfall / antal möjliga utfall<br>0 ≤ P(A) ≤ 1<br>bråk → procent: dela täljaren med nämnaren och gånga med 100',
       begrepp: [
         { term: 'Slumpförsök', forklaring: 'Något där resultatet styrs av slumpen, till exempel ett tärningskast eller en dragning ur en påse.' },
         { term: 'Utfall', forklaring: 'Ett möjligt resultat av försöket. En tärning har 6 utfall.' },
@@ -120,7 +120,7 @@
             'P(inte sexa) = 5/6 i varje kast. Kasten påverkar inte varandra.',
             'P(ingen sexa på tre kast) = 5/6 · 5/6 · 5/6 = 125/216.',
             'P(minst en sexa) = 1 − 125/216 = 91/216.',
-            '91/216 ≈ 0,421 ≈ 42,1 %. Rimligt: mindre än 3 · 1/6 = 50 %, eftersom två eller tre sexor inte ska räknas flera gånger.'
+            '91/216 ≈ 0,421 ≈ 42,1 %.'
           ],
           svar: '91/216 ≈ 42 %'
         }
@@ -142,7 +142,7 @@
       enkelt: 'Ibland kan man inte räkna ut sannolikheten med bråk. Då gör man försök eller samlar data. <b>Relativ frekvens</b> = antal gånger det hände / antal försök. Det använder man sedan som sannolikhet. <b>Förväntat antal</b> = sannolikheten · antal försök.',
       forklaring: '<p>För en tärning vet vi att P(sexa) = 1/6. Men vad är sannolikheten att en ny bil får ett fel det första året? Den kan man bara ta reda på genom att <b>räkna i verkligheten</b>.</p>' +
         '<p><b>Frekvens</b> är hur många gånger något hände. <b>Relativ frekvens</b> är andelen: frekvensen delat med antalet försök. Det kallas också <b>statistisk sannolikhet</b>.</p>' +
-        '<p><b>Stora talens lag:</b> ju fler försök du gör, desto närmare kommer den relativa frekvensen den verkliga sannolikheten. Kastar du ett mynt 10 gånger kan du få 7 krona. Kastar du 10 000 gånger blir det nästan exakt hälften.</p>' +
+        '<p><b>Stora talens lag:</b> ju fler försök du gör, desto närmare kommer den relativa frekvensen den verkliga sannolikheten. Kastar du ett mynt 10 gånger kan du få 7 krona. Kastar du 10 000 gånger blir andelen krona mycket nära hälften.</p>' +
         '<p><b>Förväntat antal</b> är hur många gånger du kan räkna med att något händer i det långa loppet. Det är ett medelvärde, inte ett löfte. Ibland blir det fler, ibland färre.</p>',
       formel: 'relativ frekvens = antal gånger händelsen inträffade / antal försök<br>förväntat antal = P(A) · antal försök',
       begrepp: [
@@ -191,8 +191,8 @@
         'Att lita på en relativ frekvens från få försök. 3 krona av 4 kast betyder inte att P(krona) = 0,75.',
         'Att dela åt fel håll: 200/6 i stället för 6/200.'
       ],
-      utmaning: 'Elsa kastar en häftstift 50 gånger. Den landar med spetsen upp 30 gånger. Elias kastar samma sorts häftstift 500 gånger och den landar med spetsen upp 290 gånger. Vems resultat ger den bästa uppskattningen av sannolikheten? Vad är den?' +
-        '<details><summary>Visa svar</summary>Elsa: 30/50 = 0,60. Elias: 290/500 = 0,58. <b>Elias</b> har gjort många fler försök, så enligt stora talens lag är hans värde säkrare. P(spetsen upp) ≈ <b>0,58</b>. Ännu bättre: lägg ihop allt: 320/550 ≈ 0,58.</details>'
+      utmaning: 'Elsa kastar ett häftstift 50 gånger. Det landar med spetsen upp 30 gånger. Elias kastar samma sorts häftstift 500 gånger. Det landar med spetsen upp 290 gånger. Vems resultat ger den bästa uppskattningen av sannolikheten? Vad är den?' +
+        '<details><summary>Visa svar</summary>Elsa: 30/50 = 0,60. Elias: 290/500 = 0,58. <b>Elias</b> har gjort många fler försök, så enligt stora talens lag är hans värde säkrare. P(spetsen upp) ≈ <b>0,58</b>. Ännu bättre är att lägga ihop alla kast: 320/550 ≈ 0,58.</details>'
     },
 
     /* ---------------------------------------------------------------- */
@@ -210,7 +210,7 @@
       begrepp: [
         { term: 'Utfallsrum', forklaring: 'Alla möjliga utfall i ett försök.' },
         { term: 'Multiplikationsprincipen', forklaring: 'Antal utfall i flera steg = antal val i steg 1 · antal val i steg 2 · …' },
-        { term: 'Tabell (sannolikhetstabell)', forklaring: 'Ett rutnät där varje ruta är ett utfall. Bra för två tärningar.' },
+        { term: 'Tabell', forklaring: 'Ett rutnät där varje ruta är ett utfall. Bra för två tärningar.' },
         { term: 'Ordnat par', forklaring: 'Ett utfall skrivet som (första, andra). (2, 6) är inte samma som (6, 2).' }
       ],
       exempel: [
@@ -393,16 +393,17 @@
       kort: 'Fem kast utan sexa. Är det nu dags för en sexa?',
       enkelt: 'I spel och lotterier vinner arrangören nästan alltid i längden. Du kan räkna ut chansen att vinna och hur mycket du vinner eller förlorar i genomsnitt per spel. Kom ihåg: en tärning har inget minne. Tidigare kast påverkar inte nästa kast.',
       forklaring: '<p><b>Chansen att vinna</b> i ett lotteri: antal vinstlotter / antal lotter. Köper du fler lotter ökar chansen, men du betalar också mer.</p>' +
-        '<p><b>Förväntad vinst per spel:</b> tänk dig att du spelar väldigt många gånger. Räkna hur mycket du får tillbaka i genomsnitt per spel. Jämför med vad det kostar.</p>' +
-        '<ul><li>För ett lotteri: dela alla vinster i kronor med antalet lotter.</li>' +
-        '<li>Ett spel är <b>rättvist</b> om den förväntade vinsten är lika stor som insatsen. Då går du varken plus eller minus i längden.</li>' +
+        '<p><b>Förväntad vinst per spel:</b> tänk dig att du spelar väldigt många gånger. Räkna först hur mycket du får tillbaka i genomsnitt per spel. Det kallas <b>förväntad utbetalning</b>. Dra sedan bort insatsen. Svaret är din förväntade vinst. Är den negativ förlorar du i genomsnitt.</p>' +
+        '<ul><li>För ett lotteri: förväntad utbetalning = alla vinster i kronor / antalet lotter.</li>' +
+        '<li>Ett spel är <b>rättvist</b> om du i genomsnitt varken vinner eller förlorar. Då är förväntad utbetalning lika stor som insatsen.</li>' +
         '<li>Nästan alla spel är orättvisa till din nackdel. Det är så arrangören tjänar pengar.</li></ul>' +
         '<p><b>Spelarens misstag:</b> många tror att "nu måste sexan snart komma" efter många kast utan sexa. Det är fel. Kasten är oberoende. P(sexa) är 1/6 i varje kast, oavsett vad som hände innan.</p>',
-      formel: 'P(vinst) = antal vinstlotter / antal lotter<br>förväntad utbetalning per lott = summa av alla vinster / antal lotter<br>förväntat resultat per spel = förväntad utbetalning − insats<br>rättvist spel: förväntad utbetalning = insats',
+      formel: 'P(vinst) = antal vinstlotter / antal lotter<br>förväntad utbetalning per lott = summa av alla vinster / antal lotter<br>förväntad vinst per spel = förväntad utbetalning − insats<br>rättvist spel: förväntad vinst = 0 (förväntad utbetalning = insats)',
       begrepp: [
         { term: 'Insats', forklaring: 'Det du betalar för att spela, till exempel priset för en lott.' },
-        { term: 'Förväntad vinst', forklaring: 'Hur mycket du i genomsnitt får tillbaka per spel om du spelar många gånger.' },
-        { term: 'Rättvist spel', forklaring: 'Förväntad vinst är lika stor som insatsen. Ingen tjänar pengar i längden.' },
+        { term: 'Förväntad utbetalning', forklaring: 'Hur mycket du i genomsnitt får tillbaka per spel om du spelar många gånger.' },
+        { term: 'Förväntad vinst', forklaring: 'Förväntad utbetalning minus insatsen. Ett minustal betyder förlust i genomsnitt.' },
+        { term: 'Rättvist spel', forklaring: 'Du vinner eller förlorar ingenting i genomsnitt. Förväntad utbetalning är lika stor som insatsen.' },
         { term: 'Spelarens misstag', forklaring: 'Tron att tidigare utfall påverkar nästa oberoende försök. Tärningen har inget minne.' }
       ],
       exempel: [
@@ -422,7 +423,7 @@
           steg: [
             'Alla vinster: 5 000 + 10 · 500 + 50 · 50 = 5 000 + 5 000 + 2 500 = 12 500 kr.',
             'Förväntad utbetalning per lott: 12 500 / 1 000 = 12,50 kr.',
-            'Insatsen är 20 kr: 12,50 − 20 = −7,50 kr.',
+            'Förväntad vinst: 12,50 − 20 = −7,50 kr. Minustecknet betyder förlust.',
             'Kontroll: lotteriet får in 20 000 kr och betalar ut 12 500 kr. Det tjänar 7 500 kr, alltså 7,50 kr per lott.'
           ],
           svar: 'En förlust på 7,50 kr per lott i genomsnitt'
@@ -431,8 +432,8 @@
           niva: 3,
           fraga: 'På en marknad kostar det 10 kr att kasta en vanlig tärning. Får du en sexa får du 50 kr. (a) Hur mycket vinner eller förlorar du per spel i genomsnitt? (b) Vad borde vinsten vara för att spelet ska vara rättvist? (c) Lisa har kastat fem gånger utan sexa. Hon säger: "Nu är det min tur." Har hon rätt?',
           steg: [
-            '(a) P(sexa) = 1/6. Förväntad utbetalning: 1/6 · 50 ≈ 8,33 kr. Resultat: 8,33 − 10 ≈ −1,67 kr per spel.',
-            '(b) Rättvist: 1/6 · vinst = 10 kr. Vinst = 6 · 10 = 60 kr.',
+            '(a) P(sexa) = 1/6. Förväntad utbetalning: 1/6 · 50 ≈ 8,33 kr. Förväntad vinst: 8,33 − 10 ≈ −1,67 kr per spel.',
+            '(b) Rättvist: förväntad utbetalning = insats. 1/6 · vinst = 10 kr. Vinst = 6 · 10 = 60 kr.',
             '(c) Nej. Kasten är oberoende. P(sexa) är fortfarande 1/6 i nästa kast.',
             'Att hon har förlorat fem gånger gör inte tärningen "skyldig" henne en sexa. Det är spelarens misstag.'
           ],
@@ -442,12 +443,12 @@
       huvudrakning: 'Snabbkoll av ett spel: <span class="hl">P(vinst) · vinst</span> jämfört med <span class="hl">insatsen</span>. P = 1/6 och vinst 50 kr ger ungefär 8 kr tillbaka. Insatsen är 10 kr, alltså förlorar du i längden. Om förväntad utbetalning är mindre än insatsen tjänar arrangören.',
       vanligaFel: [
         'Att tro att tidigare förluster ökar chansen att vinna nästa gång. Oberoende försök har inget minne.',
-        'Att glömma att dra av insatsen. Den förväntade vinsten 8,33 kr betyder en förlust på 1,67 kr om spelet kostar 10 kr.',
-        'Att räkna med bara den största vinsten. Alla vinster ska med när du räknar förväntad vinst.',
+        'Att glömma att dra av insatsen. En förväntad utbetalning på 8,33 kr betyder en förlust på 1,67 kr om spelet kostar 10 kr.',
+        'Att räkna med bara den största vinsten. Alla vinster ska med när du räknar förväntad utbetalning.',
         'Att tro att fler lotter gör spelet lönsamt. Chansen ökar, men den genomsnittliga förlusten per lott är densamma.'
       ],
       utmaning: 'I roulette finns 37 fält: 18 röda, 18 svarta och 1 grönt (nollan). Du satsar 100 kr på rött. Blir det rött får du tillbaka 200 kr. Annars förlorar du insatsen. Hur mycket förlorar du i genomsnitt per spel? Varför finns den gröna nollan?' +
-        '<details><summary>Visa svar</summary>P(rött) = 18/37. Förväntad utbetalning: 18/37 · 200 ≈ 97,30 kr. Du förlorar i genomsnitt <b>≈ 2,70 kr</b> per spel (2,7 % av insatsen). Utan den gröna nollan hade P(rött) varit 1/2 och spelet rättvist. Nollan gör att kasinot tjänar pengar i längden.</details>'
+        '<details><summary>Visa svar</summary>P(rött) = 18/37. Förväntad utbetalning: 18/37 · 200 ≈ 97,30 kr. Förväntad vinst: 97,30 − 100 ≈ −2,70 kr. Du förlorar alltså i genomsnitt <b>≈ 2,70 kr</b> per spel (2,7 % av insatsen). Utan den gröna nollan hade P(rött) varit 1/2 och spelet rättvist. Nollan gör att kasinot tjänar pengar i längden.</details>'
     },
 
     /* ---------------------------------------------------------------- */
@@ -519,6 +520,12 @@
       kort: 'Glassförsäljning och drunkningsolyckor ökar samtidigt. Gör glass att man drunknar?',
       enkelt: 'Statistik bygger ofta på ett <b>urval</b>: man frågar några och drar slutsatser om alla. Då kan det bli fel. Granska alltid: Vem har man frågat? Hur många? Kan resultatet bero på slumpen? Och kom ihåg: att två saker hänger ihop betyder inte att den ena orsakar den andra.',
       forklaring: '<p><b>Urval:</b> man kan sällan fråga alla. Därför frågar man en del, ett <b>urval</b>. Ett bra urval är <b>slumpmässigt</b> och tillräckligt stort. Ett <b>snedvridet</b> urval ger fel bild, till exempel om ett gym frågar sina medlemmar hur mycket svenskar tränar.</p>' +
+        '<p><b>Urvalsmetoder</b> är sätt att välja ut vilka som ska vara med:</p>' +
+        '<ul><li><b>Obundet slumpmässigt urval:</b> man lottar bland alla. Alla har samma chans att komma med.</li>' +
+        '<li><b>Systematiskt urval:</b> man tar till exempel var tionde person på en lista.</li>' +
+        '<li><b>Stratifierat urval:</b> man delar in alla i grupper, till exempel åldersgrupper, och lottar i varje grupp.</li>' +
+        '<li><b>Självselektion:</b> de som vill svarar själva, till exempel i en omröstning på nätet. Ger ofta ett snedvridet urval.</li>' +
+        '<li><b>Bekvämlighetsurval:</b> man frågar de som är lätta att nå, till exempel kompisar. Ger ofta ett snedvridet urval.</li></ul>' +
         '<p><b>Felkällor</b> är saker som gör resultatet osäkert:</p>' +
         '<ul><li>För litet eller snedvridet urval.</li>' +
         '<li>Ledande frågor, till exempel "Håller du med om att priserna är för höga?"</li>' +
@@ -530,6 +537,13 @@
       begrepp: [
         { term: 'Population', forklaring: 'Hela gruppen man vill veta något om, till exempel alla elever i Sverige.' },
         { term: 'Urval', forklaring: 'Den del av populationen som man faktiskt frågar eller mäter.' },
+        { term: 'Obundet slumpmässigt urval', forklaring: 'Man lottar bland alla i populationen. Alla har samma chans att komma med.' },
+        { term: 'Systematiskt urval', forklaring: 'Man väljer med jämna mellanrum från en lista, till exempel var tionde person.' },
+        { term: 'Stratifierat urval', forklaring: 'Man delar populationen i grupper (till exempel ålder eller ort) och lottar i varje grupp.' },
+        { term: 'Självselektion', forklaring: 'De som själva vill svara är med. De tycker ofta annorlunda än andra.' },
+        { term: 'Bekvämlighetsurval', forklaring: 'Man frågar de som är lättast att nå, till exempel vänner eller kunder i en butik.' },
+        { term: 'Bortfall', forklaring: 'De i urvalet som inte svarar eller inte kan mätas.' },
+        { term: 'Felmarginal', forklaring: 'Hur mycket resultatet troligen kan skilja sig från det verkliga värdet, till exempel ± 2 procentenheter.' },
         { term: 'Felkälla', forklaring: 'Något som kan göra resultatet fel, till exempel ett snedvridet urval eller ledande frågor.' },
         { term: 'Korrelation', forklaring: 'Två saker samvarierar. De ökar eller minskar samtidigt.' },
         { term: 'Kausalitet', forklaring: 'Orsakssamband. Den ena saken orsakar den andra.' },
@@ -642,6 +656,7 @@
       rubrik: 'Statistik',
       rader: [
         'urval: slumpmässigt och tillräckligt stort',
+        'urvalsmetoder: obundet slumpmässigt, systematiskt, stratifierat – självselektion och bekvämlighetsurval ger ofta snedvridet urval',
         'felmarginal: 22 % ± 2 → mellan 20 % och 24 %',
         'korrelation ≠ kausalitet',
         'signifikant = troligen inte slumpen'
