@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Gränsen vid Ödesöarna – ett spel om folkrätt</title>
+<meta name="claude:search" content="Ett berättelsedrivet beslutsspel om folkrätt på svenska för gymnasiet och åk 9. Spelaren gör val i en fiktiv konflikt mellan två länder och ser tre mätare för legitimitet, stöd och mänsklig kostnad förändras. Lugn, seriös design med faktarutor, begreppsbank och kapitelkarta. Liknar ett interaktivt rollspel eller en choose-your-own-adventure-berättelse.">
 <meta name="description" content="Ett berättelsedrivet beslutsspel om folkrätt för gymnasiet och åk 9.">
 <!--
 =============================================================================
@@ -244,6 +245,14 @@ table.t th,table.t td{border:1px solid var(--line);padding:.4rem .5rem;text-alig
 <dialog id="dlgMore" aria-labelledby="moreTitle">
   <div class="dhead"><h2 id="moreTitle">Mer</h2><button class="close" type="button" data-close>Stäng</button></div>
   <div class="dbody" id="moreBody"></div>
+</dialog>
+
+<dialog id="dlgConfirm" aria-labelledby="cfTitle">
+  <div class="dbody">
+    <h2 id="cfTitle" style="margin-top:.3rem">Är du säker?</h2>
+    <p id="cfText"></p>
+    <div class="row"><button class="btn" type="button" id="cfYes">Ja</button><button class="btn ghost" type="button" data-close>Avbryt</button></div>
+  </div>
 </dialog>
 
 <dialog id="dlgTeacher" aria-labelledby="tTitle">
@@ -1104,7 +1113,7 @@ const STORY = {
     if (saved) {
       $("#bContinue").onclick = () => { state = saved; enterGame(); };
       $("#bRestart").onclick = () => {
-        if (confirm("Vill du börja om från början? Ditt sparade spel försvinner.")) { clearSave(); state = newState(); save(); enterGame(); }
+        ask("Vill du börja om från början? Ditt sparade spel försvinner.", () => { clearSave(); state = newState(); save(); enterGame(); });
       };
     } else {
       $("#bNew").onclick = () => { state = newState(); save(); enterGame(); };
@@ -1316,10 +1325,17 @@ const STORY = {
     , { noAutoRead: !!preview });
     $("#bGl").onclick = () => openGlossary();
     if (preview) $("#bBack").onclick = render;
-    else $("#bAgain").onclick = () => { if (confirm("Starta ett nytt spel från början?")) { clearSave(); state = newState(); save(); enterGame(); } };
+    else $("#bAgain").onclick = () => ask("Starta ett nytt spel från början?", () => { clearSave(); state = newState(); save(); enterGame(); });
   }
 
   /* ---------- Dialoger ---------- */
+  function ask(text, onYes) {
+    const d = $("#dlgConfirm");
+    $("#cfText").textContent = text;
+    $("#cfYes").onclick = () => { d.close(); onYes(); };
+    openDialog(d);
+    $("#cfYes").focus();
+  }
   function openDialog(d) { stopSpeech(); if (!d.open) d.showModal(); }
   document.querySelectorAll("dialog").forEach(d => {
     d.addEventListener("click", ev => { if (ev.target === d || ev.target.hasAttribute("data-close")) d.close(); });
