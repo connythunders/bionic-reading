@@ -1,0 +1,943 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Julens escape rooms</title>
+<meta name="claude:search" content="Ett julinspirerat escape room för klassrummet med fem olika rum att välja mellan: Polarnatten, Iskällaren, Tomtens verkstad, Christmas Around the World och Pepparkaksbageriet. Eleverna löser gåtor i lag, samlar nyckelbitar och tar sig ut. Sidan visar en tecknad julby på Nordpolen en vinternatt med norrsken, snöfall och en slocknad toppstjärna som tänds i bonusrummet.">
+<meta name="description" content="Julens escape rooms: fem olika julrum med logik, kluringar, koder, engelska och matematik. Tidtagning, ledtrådar, diplom och lärarläge med facit.">
+<style>
+/* VOICE: lekfull, spännande julsaga för en klass som löser gåtor i lag
+   IDEA: en upplyst julby på Nordpolen en vinternatt – kartan där varje hus är ett låst rum
+   PICTURE: SVG-scen med norrsken, fjäll, fem hus i snön och den slocknade toppstjärnan
+   COLOUR and TYPE: granmörker #0c241e, snövitt, tranbärsrött #c8283a, stjärnguld #f0c24b; Georgia + systemtypsnitt (inga externa typsnitt)
+   LAYOUT: karta överst, rumskort under; i rummet berättelse, gåtobjekt i rutnät, nyckelring och slutdörr */
+:root{color-scheme:dark;--bg:#0c241e;--bg2:#123a30;--ink:#f4f1e8;--soft:#b9cdc4;--line:#2c5a4b;
+  --paper:#fbf8f1;--pink:#1c2622;--psoft:#5a6660;--pline:#ddd5c4;
+  --red:#c8283a;--red2:#e0485a;--gold:#f0c24b;--green:#2f8f5b;--ice:#bfe3f2;--bad:#b3261e;--good:#1f7a43}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,"Segoe UI",Roboto,sans-serif;overflow-x:clip;min-height:100vh}
+button{font:inherit;color:inherit;cursor:pointer}
+h1,h2,h3{font-family:Georgia,"Times New Roman",serif;line-height:1.1;text-wrap:balance;margin:0}
+#snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+.wrap{position:relative;z-index:1;max-width:1240px;margin:0 auto;padding:0 max(3vw,14px)}
+.btn{background:var(--red);color:#fff;border:0;border-radius:12px;padding:11px 20px;font-weight:700;min-height:44px;box-shadow:0 3px 0 #7d1622}
+.btn:hover{background:var(--red2)}.btn:active{transform:translateY(2px);box-shadow:none}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.gold{background:var(--gold);color:#2a1d00;box-shadow:0 3px 0 #9a7413}
+.btn.ghost{background:transparent;border:2px solid currentColor;box-shadow:none;color:inherit}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+/* topp */
+.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:18px 0 10px}
+.top h1{font-size:clamp(30px,4.6vw,48px);margin-right:auto}
+.top h1 small{display:block;font:500 17px/1.4 system-ui,sans-serif;color:var(--soft);margin-top:6px}
+.iconbtn{background:rgba(255,255,255,.08);border:1px solid var(--line);border-radius:12px;min-height:44px;padding:8px 14px;font-weight:600}
+.iconbtn:hover{background:rgba(255,255,255,.16)}
+/* scen */
+.scene{border-radius:22px;overflow:hidden;border:1px solid var(--line);box-shadow:0 20px 50px rgba(0,0,0,.4);background:#071a16}
+.scene svg{display:block;width:100%;height:auto}
+.loc{cursor:pointer}.loc:hover .bld,.loc:focus-visible .bld{transform:translateY(-6px)}
+.bld{transition:transform .2s}
+.loc .badge{display:none}.loc.done .badge{display:inline}
+.loc text{font:700 23px system-ui,sans-serif;fill:#12302a}
+.loc:focus{outline:none}.loc:focus-visible text{text-decoration:underline}
+#bigstar{cursor:pointer}#bigstar:focus{outline:none}#bigstar:focus-visible .core{stroke:#fff;stroke-width:6}#bigstar .glow{opacity:0;transition:opacity 1s}
+#bigstar.lit .glow{opacity:1}#bigstar.lit .core{fill:#f0c24b;stroke:#fff6cf}
+#bigstar.open:not(.lit) .core{animation:pulse 2s infinite}
+@keyframes pulse{50%{fill:#8d7a3e}}
+.aur{animation:aur 9s ease-in-out infinite alternate}
+@keyframes aur{to{transform:translateX(30px);opacity:.55}}
+.smoke circle{animation:smoke 4s linear infinite;opacity:0}
+.smoke circle:nth-child(2){animation-delay:1.3s}.smoke circle:nth-child(3){animation-delay:2.6s}
+@keyframes smoke{0%{transform:translate(0,0) scale(.6);opacity:.7}100%{transform:translate(-18px,-60px) scale(1.6);opacity:0}}
+.lead{max-width:70ch;color:var(--soft);margin:16px 0 4px}
+/* rumskort */
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:16px;margin:18px 0 40px}
+.rcard{display:flex;flex-direction:column;text-align:left;background:var(--bg2);border:1px solid var(--line);border-radius:18px;padding:0;overflow:hidden;transition:transform .15s,border-color .15s}
+.rcard:hover{transform:translateY(-3px);border-color:var(--gold)}
+.rcard .art{background:linear-gradient(135deg,var(--c1),var(--c2));padding:16px 18px;font-size:44px;line-height:1;display:flex;justify-content:space-between;align-items:flex-start}
+.rcard .art .lv{font:700 13px/1 system-ui;background:rgba(0,0,0,.35);color:#fff;border-radius:99px;padding:6px 10px}
+.rcard .bd{padding:14px 18px 18px;display:flex;flex-direction:column;gap:6px;flex:1}
+.rcard h2{font-size:23px}
+.rcard .sub{color:var(--soft);margin:0}
+.rcard .meta{font-size:14px;color:var(--soft);margin-top:auto;padding-top:6px}
+.rcard .st{font-weight:700;font-size:15px}
+.st.go{color:var(--gold)}.st.ok{color:#8fe0ad}
+.rcard.locked{opacity:.75}
+.foot{color:var(--soft);font-size:14px;padding:10px 0 40px;border-top:1px solid var(--line)}
+/* rum */
+.roomtop{position:sticky;top:0;z-index:5;display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 0;background:linear-gradient(var(--bg) 75%,transparent)}
+.roomtop h1{font-size:clamp(22px,3vw,30px);margin-right:auto}
+.pill{background:rgba(255,255,255,.08);border:1px solid var(--line);border-radius:99px;padding:7px 14px;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.pill.over{background:var(--bad);border-color:var(--bad)}
+.story{border-radius:20px;padding:clamp(18px,3vw,30px);background:linear-gradient(135deg,var(--c1),var(--c2));color:#fff;display:grid;grid-template-columns:auto 1fr;gap:18px;align-items:center;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+.story .big{font-size:clamp(54px,9vw,96px);line-height:1}
+.story h2{font-size:clamp(26px,3.6vw,38px);margin-bottom:8px}
+.story p{margin:0 0 10px;max-width:68ch;text-shadow:0 1px 2px rgba(0,0,0,.35)}
+@media(max-width:600px){.story{grid-template-columns:1fr}.story .big{font-size:56px}}
+.sec{font-size:22px;margin:26px 0 10px}
+.objs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:12px}
+.obj{background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:16px;text-align:left;display:flex;gap:12px;align-items:center;min-height:84px;transition:transform .15s,border-color .15s}
+.obj:hover:not(:disabled){transform:translateY(-2px);border-color:var(--gold)}
+.obj .ic{font-size:34px;line-height:1}
+.obj b{display:block;font-size:17px}.obj small{color:var(--soft)}
+.obj.done{border-color:#4fae78;background:linear-gradient(135deg,#1c4a35,var(--bg2))}
+.obj.done small{color:#8fe0ad;font-weight:700}
+.obj:disabled{opacity:.45;cursor:not-allowed}
+.ring{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
+.piece{min-width:52px;height:52px;padding:0 10px;border-radius:12px;display:grid;place-items:center;font:700 22px Georgia,serif;letter-spacing:2px;background:rgba(255,255,255,.06);border:2px dashed var(--line);color:var(--soft)}
+.piece.got{background:var(--gold);color:#2a1d00;border:2px solid #fff3c2;box-shadow:0 4px 0 #9a7413}
+.doorcard{margin:22px 0 40px;display:flex;gap:16px;align-items:center;flex-wrap:wrap;padding:18px 20px;border-radius:18px;border:2px dashed var(--line);background:rgba(0,0,0,.2)}
+.doorcard.ready{border:2px solid var(--gold);background:linear-gradient(135deg,#3a2e0a,var(--bg2));animation:ready 2s infinite}
+@keyframes ready{50%{box-shadow:0 0 0 6px rgba(240,194,75,.25)}}
+.doorcard .ic{font-size:46px}.doorcard p{margin:0;color:var(--soft)}
+.doorcard h3{font-size:22px;margin-bottom:4px}
+.doorcard>div{flex:1 1 240px}
+/* modal */
+.ov{position:fixed;inset:0;z-index:20;background:rgba(3,12,10,.72);display:none;align-items:flex-start;justify-content:center;padding:max(2vh,10px) 10px;overflow-y:auto}
+.ov.on{display:flex}
+.box{background:var(--paper);color:var(--pink);border-radius:20px;width:min(760px,100%);padding:clamp(16px,3vw,28px);box-shadow:0 30px 80px rgba(0,0,0,.5);position:relative;margin:auto 0}
+.box h2{font-size:clamp(24px,3vw,30px);padding-right:50px}
+.box .x{position:absolute;top:12px;right:12px;width:44px;height:44px;border-radius:12px;border:1px solid var(--pline);background:#fff;font-size:22px;color:var(--pink)}
+.box p,.box li{max-width:70ch}
+.box .btn.ghost{color:var(--pink)}
+.ptext{margin:10px 0}
+.ptext ol,.ptext ul{padding-left:1.3em}
+.quote{background:#f1ebde;border-left:5px solid var(--red);padding:10px 14px;border-radius:8px;margin:10px 0}
+.mirror{display:inline-block;transform:scaleX(-1);font:600 22px Georgia,serif;background:linear-gradient(135deg,#e6f4fb,#c7e2ef);border:4px solid #9cc3d6;border-radius:14px;padding:18px 22px;color:#2c4d5c;letter-spacing:.5px}
+.poem{font:italic 20px/1.7 Georgia,serif;background:linear-gradient(135deg,#eef8fc,#d8eef7);border-radius:14px;padding:16px 20px;color:#244452;white-space:pre-line}
+.code{font:700 22px/1.6 ui-monospace,Consolas,monospace;background:#1d2a26;color:#9ff0c4;border-radius:12px;padding:12px 16px;letter-spacing:2px;overflow-wrap:anywhere}
+.eqs{font-size:26px;line-height:1.9;background:#f1ebde;border-radius:12px;padding:10px 18px;font-variant-numeric:tabular-nums}
+.fig{display:flex;justify-content:center;margin:10px 0}.fig svg{max-width:100%;height:auto}
+.fb{min-height:1.6em;font-weight:700;margin:10px 0 0}
+.fb.bad{color:var(--bad)}.fb.ok{color:var(--good)}
+.shake{animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+form.ans{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+form.ans input{flex:1 1 220px;font:inherit;font-size:18px;padding:10px 14px;border:2px solid var(--pline);border-radius:12px;min-height:48px;background:#fff;color:var(--pink)}
+form.ans input:focus{border-color:var(--red);outline:none}
+.hints{margin-top:16px;border-top:1px solid var(--pline);padding-top:12px}
+.hints .h{background:#fff4d6;border:1px solid #f0d58c;border-radius:10px;padding:8px 12px;margin:8px 0}
+.hintbtn{background:#fff;border:2px solid #e2c56b;border-radius:12px;padding:8px 14px;min-height:44px;font-weight:700;color:#6d5300}
+.solved{background:#e2f4e8;border:2px solid var(--good);border-radius:14px;padding:14px 16px;margin-top:12px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.solved .piece{flex:none}
+/* typer */
+.wheels{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;align-items:center}
+.wheel{display:flex;flex-direction:column;align-items:center;background:#2b2320;border-radius:14px;padding:6px;box-shadow:inset 0 0 0 3px #4d3e36}
+.wheel button{background:#4d3e36;border:0;color:#fff;width:52px;height:36px;border-radius:8px;font-size:16px}
+.wheel output{font:700 34px/1.4 ui-monospace,Consolas,monospace;color:#ffd77a;width:52px;text-align:center}
+.opts{display:grid;gap:10px;margin-top:12px}
+.opt{text-align:left;background:#fff;border:2px solid var(--pline);border-radius:12px;padding:12px 16px;min-height:48px;color:var(--pink)}
+.opt:hover:not(:disabled){border-color:var(--red)}
+.opt:disabled{background:#fde8e6;border-color:#f3b8b2;text-decoration:line-through;cursor:not-allowed}
+.olist{list-style:none;padding:0;margin:12px 0;display:grid;gap:8px}
+.olist li{display:flex;align-items:center;gap:8px;background:#fff;border:2px solid var(--pline);border-radius:12px;padding:6px 8px 6px 12px}
+.olist .lab{font-weight:700;color:var(--red);white-space:nowrap;min-width:4.5em}
+.olist .tx{flex:1}
+.olist button{width:44px;height:44px;border-radius:10px;border:1px solid var(--pline);background:#f6f1e6;color:var(--pink)}
+.olist button:disabled{opacity:.3}
+.mgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:10px 16px;margin-top:12px}
+.mcol{display:grid;gap:8px;align-content:start}
+.mi{text-align:left;background:#fff;border:2px solid var(--pline);border-radius:12px;padding:10px 12px;min-height:48px;position:relative;color:var(--pink)}
+.mi.sel{border-color:var(--red);box-shadow:0 0 0 3px rgba(200,40,58,.2)}
+.mi .tag{position:absolute;top:-9px;right:-6px;width:24px;height:24px;border-radius:50%;font:700 13px/24px system-ui;text-align:center;color:#fff}
+.mi.big{font-size:24px}
+@media(max-width:520px){.mgrid{grid-template-columns:1fr}}
+.lights{display:grid;gap:8px;margin:14px auto;width:min(340px,100%)}
+.lamp{aspect-ratio:1;border-radius:50%;border:3px solid #9cc3d6;background:radial-gradient(circle at 35% 35%,#4b5d66,#1d2a30);transition:background .2s,box-shadow .2s}
+.lamp.on{background:radial-gradient(circle at 35% 35%,#fffbe0,#ffd25a 55%,#e09a12);box-shadow:0 0 18px #ffd25a}
+.bells{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:14px 0}
+.bell{background:none;border:0;padding:4px;display:flex;flex-direction:column;align-items:center;gap:2px;font-weight:700;font-size:15px;color:var(--pink);min-width:80px}
+.bell svg{width:70px;height:78px;transition:transform .15s;transform-origin:50% 10%}
+.bell.ring svg{animation:swing .5s}
+@keyframes swing{25%{transform:rotate(14deg)}75%{transform:rotate(-14deg)}}
+.seq{display:flex;gap:6px;justify-content:center;min-height:28px}
+.seq i{width:24px;height:24px;border-radius:50%;border:2px solid #0003}
+.levers{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:14px 0}
+.lever{width:74px;border-radius:12px;border:2px solid #8d8070;background:#3a332e;color:#fff;padding:8px 4px 10px;display:flex;flex-direction:column;align-items:center;gap:6px}
+.lever .tr{width:16px;height:70px;border-radius:8px;background:#1f1a17;position:relative}
+.lever .kn{position:absolute;left:-8px;width:32px;height:32px;border-radius:50%;background:#c8283a;bottom:0;transition:bottom .2s}
+.lever.up .kn{bottom:38px;background:#2f9e6b}
+.lever b{font-size:20px}
+.map{border-collapse:collapse;margin:12px auto}
+.map th{font-size:15px;color:var(--psoft);width:44px;height:30px}
+.map td{padding:2px}
+.map td button{width:min(50px,11vw);height:min(50px,11vw);border-radius:8px;border:1px solid #c9dfe6;background:#f1f8fb;font-size:22px;line-height:1;padding:0}
+.map td button:hover{border-color:var(--red)}
+.map td button.miss{background:#fde8e6}
+.arrows{font-size:28px;letter-spacing:2px;background:#f1ebde;border-radius:12px;padding:8px 14px;overflow-wrap:anywhere}
+.wd{display:grid;gap:6px;width:min(300px,100%);margin:12px auto}
+.wd .r{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.wd .c{aspect-ratio:1;border:2px solid var(--pline);border-radius:8px;display:grid;place-items:center;font:700 26px system-ui;background:#fff;text-transform:uppercase}
+.c.g{background:#2f8f5b;border-color:#2f8f5b;color:#fff}.c.y{background:#d9a51c;border-color:#d9a51c;color:#fff}.c.n{background:#8a8f8c;border-color:#8a8f8c;color:#fff}
+.kb{display:grid;gap:6px;margin-top:8px}
+.kb .kr{display:flex;gap:4px;justify-content:center}
+.kb button{flex:1 1 0;max-width:42px;height:48px;border-radius:8px;border:0;background:#e3ddd0;font-weight:700;color:var(--pink);padding:0}
+.kb button.w{max-width:70px;flex:1.6 1 0;font-size:14px}
+.kb button.g{background:#2f8f5b;color:#fff}.kb button.y{background:#d9a51c;color:#fff}.kb button.n{background:#8a8f8c;color:#fff}
+.tool{margin:12px 0;background:#f1ebde;border-radius:14px;padding:12px}
+.tool h3{font:700 16px system-ui;margin-bottom:8px}
+.strip{overflow-x:auto;display:grid;grid-auto-flow:column;grid-auto-columns:32px;gap:2px;padding-bottom:6px}
+.strip span{text-align:center;font:700 17px/30px ui-monospace,Consolas,monospace;background:#fff;border-radius:4px}
+.strip span.k{background:#d6efe1}
+.mt{display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:4px;font:600 15px ui-monospace,Consolas,monospace}
+.mt span{background:#fff;border-radius:6px;padding:3px 6px;white-space:nowrap}
+.lg{border-collapse:collapse;font-size:14px;margin:auto}
+.lg th{padding:4px 6px;font-weight:700}
+.lg thead th{writing-mode:vertical-rl;transform:rotate(180deg);height:80px;vertical-align:bottom}
+.lg td button{width:34px;height:34px;border:1px solid #c9bfa9;background:#fff;font-weight:700;padding:0;color:var(--pink)}
+.lg td.sep{border-left:3px solid var(--red)}
+.slots{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:14px 0}
+.slot{min-width:60px;height:60px;border-radius:12px;border:2px dashed #bfb39b;background:#fff;font:700 24px Georgia,serif;letter-spacing:2px;color:var(--pink);padding:0 10px}
+.slot.f{border:2px solid #9a7413;background:var(--gold)}
+.tray{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.tray .piece{cursor:pointer;border:2px solid #fff3c2;background:var(--gold);color:#2a1d00;min-height:52px}
+.tray .piece:disabled{opacity:.2;cursor:default}
+/* seger & diplom */
+.win{text-align:center}
+.win .stars{font-size:52px;color:#d9a51c;letter-spacing:6px}
+.win .big{font-size:72px}
+.dip{border:10px double #c8283a;border-radius:6px;padding:28px;text-align:center;background:#fffdf7;color:#1c2622}
+.dip h2{font-size:40px;color:#c8283a;padding:0}
+.dip .line{margin:28px auto 4px;width:70%;border-bottom:2px solid #1c2622;height:32px}
+.tset{display:grid;gap:10px;margin:12px 0}
+.tset label{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.tset select,.pin{font:inherit;padding:8px 10px;border-radius:10px;border:2px solid var(--pline);min-height:44px;background:#fff;color:var(--pink)}
+details.fac{border:1px solid var(--pline);border-radius:12px;padding:8px 12px;margin:8px 0;background:#fff}
+details.fac summary{cursor:pointer;font-weight:700}
+.fac dl{margin:8px 0}.fac dt{font-weight:700;margin-top:8px}.fac dd{margin:2px 0 0 0;color:#38443f}
+.fac .a{background:#e2f4e8;border-radius:6px;padding:1px 6px;font-weight:700}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;align-items:center}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:40;background:var(--gold);color:#2a1d00;font-weight:700;padding:12px 20px;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.4);display:none;max-width:90vw}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media print{body{background:#fff}#snow,.wrap,.toast{display:none!important}.ov{position:static;display:block!important;background:none;padding:0}.ov:not(.printme){display:none!important}.box{box-shadow:none;width:100%}.noprint{display:none!important}}
+</style>
+</head>
+<body>
+<canvas id="snow" aria-hidden="true"></canvas>
+<div class="wrap" id="app">
+  <section id="hub">
+    <header class="top">
+      <h1>Julens escape rooms<small>Fem låsta rum på Nordpolen. Välj ett, lös gåtorna i lag och ta er ut innan julen är förstörd.</small></h1>
+      <button class="iconbtn" id="soundBtn" type="button">Ljud: på</button>
+      <button class="iconbtn" id="teachBtn" type="button">Lärare</button>
+    </header>
+    <div class="scene">
+      <svg viewBox="0 0 1000 520" role="img" aria-labelledby="sceneT">
+        <title id="sceneT">Karta över julbyn på Nordpolen med fem hus och en stor stjärna på himlen</title>
+        <defs>
+          <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#05140f"/><stop offset=".6" stop-color="#0f3a2f"/><stop offset="1" stop-color="#1f5644"/></linearGradient>
+          <linearGradient id="aur" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5ff0b0" stop-opacity="0"/><stop offset=".3" stop-color="#5ff0b0" stop-opacity=".8"/><stop offset=".65" stop-color="#7ad8ff" stop-opacity=".6"/><stop offset="1" stop-color="#c58cff" stop-opacity="0"/></linearGradient>
+          <radialGradient id="sglow"><stop offset="0" stop-color="#ffe9a0" stop-opacity=".9"/><stop offset="1" stop-color="#ffe9a0" stop-opacity="0"/></radialGradient>
+          <filter id="blur"><feGaussianBlur stdDeviation="14"/></filter>
+          <symbol id="pine" viewBox="-30 -90 60 90" overflow="visible"><rect x="-4" y="-12" width="8" height="12" fill="#4a2f1f"/><polygon points="-28,-10 0,-46 28,-10" fill="#1d5a3f"/><polygon points="-22,-34 0,-68 22,-34" fill="#236b4a"/><polygon points="-15,-56 0,-88 15,-56" fill="#2a7a55"/><path d="M-28,-10 L-14,-24 L-6,-14 L4,-26 L14,-16 L28,-10 Z M-15,-56 L0,-88 L8,-72 L2,-66 L-6,-72Z" fill="#fff" opacity=".85"/></symbol>
+        </defs>
+        <rect width="1000" height="520" fill="url(#sky)"/>
+        <g id="stars"></g>
+        <g class="aur" filter="url(#blur)" opacity=".75"><path d="M-40,150 C150,60 300,190 480,110 S800,40 1040,130 L1040,175 C820,95 640,210 470,160 S160,120 -40,200Z" fill="url(#aur)"/><path d="M80,90 C260,30 420,120 600,60 S880,20 1000,70 L1000,95 C850,60 700,140 560,105 S260,70 80,125Z" fill="url(#aur)" opacity=".6"/></g>
+        <g id="bigstar" role="button" tabindex="0" aria-label="Stjärnan i toppen – bonusrummet">
+          <circle class="glow" cx="500" cy="88" r="110" fill="url(#sglow)"/>
+          <polygon class="core" points="500,38 513,73 550,74 521,96 531,132 500,111 469,132 479,96 450,74 487,73" fill="#46574f" stroke="#8aa39a" stroke-width="3"/>
+        </g>
+        <path d="M0,330 L90,250 L150,290 L240,200 L330,290 L400,240 L470,300 L560,215 L650,290 L720,235 L800,300 L880,220 L1000,300 V420 H0Z" fill="#163f34"/>
+        <path d="M240,200 L262,222 L250,226 L240,216 L228,228 L218,222Z M560,215 L584,240 L570,242 L560,232 L548,244 L538,238Z M880,220 L902,242 L890,244 L880,236 L868,246 L860,240Z" fill="#e8f3f3"/>
+        <path d="M0,360 L120,300 L210,345 L330,280 L450,350 L600,290 L720,350 L850,295 L1000,350 V430 H0Z" fill="#1f4f42"/>
+        <path d="M0,412 Q250,378 500,398 T1000,392 V520 H0Z" fill="#e9f2f3"/>
+        <path d="M0,470 Q200,445 420,468 T1000,460 V520 H0Z" fill="#d6e5e8"/>
+        <use href="#pine" x="170" y="350" width="60" height="90"/><use href="#pine" x="380" y="360" width="50" height="75"/><use href="#pine" x="575" y="355" width="55" height="82"/><use href="#pine" x="775" y="352" width="60" height="90"/><use href="#pine" x="-10" y="360" width="50" height="75"/><use href="#pine" x="960" y="350" width="55" height="82"/>
+        <!-- Polarnatten: renstallet -->
+        <g class="loc" data-room="polar" transform="translate(100,438)" role="button" tabindex="0" aria-label="Polarnatten">
+          <g class="bld"><rect x="-55" y="-70" width="110" height="70" fill="#7b4a2c"/><path d="M-55,-52 H55 M-55,-34 H55 M-55,-16 H55" stroke="#64391f" stroke-width="2"/><polygon points="-68,-68 0,-122 68,-68" fill="#5a3320"/><path d="M-72,-64 L0,-126 L72,-64 L62,-60 L0,-112 L-62,-60Z" fill="#fff"/><rect x="-20" y="-48" width="40" height="48" fill="#3b2216"/><path d="M-20,-48 L20,0 M20,-48 L-20,0" stroke="#7b4a2c" stroke-width="5"/><circle cx="0" cy="-86" r="9" fill="#ffd77a"/><path d="M-30,-104 l-8,-14 m8,14 l-14,-4 M30,-104 l8,-14 m-8,14 l14,-4" stroke="#c9a27a" stroke-width="4" stroke-linecap="round"/></g>
+          <g class="badge" transform="translate(56,-112)"><circle r="15" fill="#f0c24b" stroke="#fff" stroke-width="2"/><path d="M-7,0 l5,5 l9,-11" stroke="#12302a" stroke-width="4" fill="none"/></g>
+          <text y="40" text-anchor="middle">Polarnatten</text>
+        </g>
+        <!-- Iskällaren -->
+        <g class="loc" data-room="ice" transform="translate(295,440)" role="button" tabindex="0" aria-label="Iskällaren">
+          <g class="bld"><path d="M-75,0 Q-75,-112 0,-112 Q75,-112 75,0Z" fill="#a9d8ec"/><path d="M-75,0 Q-75,-112 0,-112 Q24,-112 40,-104 Q-44,-92 -48,0Z" fill="#e8f7fc" opacity=".7"/><path d="M-55,-30 H55 M-68,-60 H68 M-45,-88 H45 M-20,-60 V-30 M25,-60 V-30 M0,-88 V-60 M-35,-30 V0 M38,-30 V0" stroke="#8cc3db" stroke-width="2"/><path d="M-30,0 Q-30,-56 0,-56 Q30,-56 30,0Z" fill="#14343a"/><path d="M-24,-38 l4,14 l4,-14Z M-8,-52 l4,17 l4,-17Z M10,-50 l4,13 l4,-13Z" fill="#e8f7fc"/></g>
+          <g class="badge" transform="translate(58,-104)"><circle r="15" fill="#f0c24b" stroke="#fff" stroke-width="2"/><path d="M-7,0 l5,5 l9,-11" stroke="#12302a" stroke-width="4" fill="none"/></g>
+          <text y="38" text-anchor="middle">Iskällaren</text>
+        </g>
+        <!-- Tomtens verkstad -->
+        <g class="loc" data-room="workshop" transform="translate(500,440)" role="button" tabindex="0" aria-label="Tomtens verkstad">
+          <g class="bld"><g class="smoke" fill="#cfd8d6"><circle cx="40" cy="-148" r="9"/><circle cx="40" cy="-148" r="9"/><circle cx="40" cy="-148" r="9"/></g><rect x="30" y="-146" width="20" height="44" fill="#5b4a43"/><rect x="27" y="-150" width="26" height="8" fill="#fff"/><rect x="-65" y="-80" width="130" height="80" fill="#c8283a"/><polygon points="-78,-78 0,-136 78,-78" fill="#7d1622"/><path d="M-82,-74 L0,-140 L82,-74 L72,-70 L0,-126 L-72,-70Z" fill="#fff"/><rect x="-50" y="-62" width="28" height="26" fill="#ffd77a" stroke="#fff" stroke-width="4"/><rect x="22" y="-62" width="28" height="26" fill="#ffd77a" stroke="#fff" stroke-width="4"/><path d="M-14,0 V-36 a14,14 0 0 1 28,0 V0Z" fill="#5a1019"/><circle cx="0" cy="-104" r="11" fill="#ffd77a" stroke="#fff" stroke-width="3"/></g>
+          <g class="badge" transform="translate(62,-116)"><circle r="15" fill="#f0c24b" stroke="#fff" stroke-width="2"/><path d="M-7,0 l5,5 l9,-11" stroke="#12302a" stroke-width="4" fill="none"/></g>
+          <text y="38" text-anchor="middle">Verkstaden</text>
+        </g>
+        <!-- Världen -->
+        <g class="loc" data-room="world" transform="translate(705,440)" role="button" tabindex="0" aria-label="Christmas Around the World">
+          <g class="bld"><rect x="-55" y="-76" width="110" height="76" fill="#2a6f97"/><rect x="-62" y="-84" width="124" height="10" rx="4" fill="#fff"/><circle cx="0" cy="-114" r="30" fill="#3d9be0"/><path d="M-18,-128 q12,-10 24,0 q-6,12 -18,9z M4,-102 q12,-7 18,4 q-10,7 -18,-4z M-26,-108 q6,-4 10,2 q-4,5 -10,-2z" fill="#2f9e6b"/><ellipse cx="0" cy="-114" rx="38" ry="11" fill="none" stroke="#f0c24b" stroke-width="3"/><rect x="-42" y="-60" width="22" height="24" fill="#ffd77a"/><rect x="20" y="-60" width="22" height="24" fill="#ffd77a"/><rect x="-13" y="-38" width="26" height="38" fill="#173f57"/><rect x="-10" y="-30" width="20" height="12" fill="#fff"/><path d="M-10,-30 l10,7 l10,-7" stroke="#c8283a" stroke-width="2" fill="none"/></g>
+          <g class="badge" transform="translate(54,-110)"><circle r="15" fill="#f0c24b" stroke="#fff" stroke-width="2"/><path d="M-7,0 l5,5 l9,-11" stroke="#12302a" stroke-width="4" fill="none"/></g>
+          <text y="38" text-anchor="middle">Jorden runt</text>
+        </g>
+        <!-- Bageriet -->
+        <g class="loc" data-room="bakery" transform="translate(900,438)" role="button" tabindex="0" aria-label="Pepparkaksbageriet">
+          <g class="bld"><rect x="-58" y="-72" width="116" height="72" fill="#c98b4f"/><polygon points="-70,-70 0,-128 70,-70" fill="#a8693a"/><path d="M-72,-68 L0,-130 L72,-68" fill="none" stroke="#fff" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/><path d="M-58,-60 q7,8 14,0 q7,8 14,0 q7,8 14,0 q7,8 14,0 q7,8 14,0 q7,8 14,0 q7,8 14,0 q7,8 14,0" fill="none" stroke="#fff" stroke-width="4"/><circle cx="-30" cy="-92" r="5" fill="#c8283a"/><circle cx="0" cy="-104" r="5" fill="#2f9e6b"/><circle cx="30" cy="-92" r="5" fill="#c8283a"/><path d="M-16,0 V-28 a16,16 0 0 1 32,0 V0Z" fill="#7a4a24" stroke="#fff" stroke-width="3"/><rect x="-46" y="-44" width="22" height="22" rx="4" fill="#ffd77a" stroke="#fff" stroke-width="4"/><rect x="24" y="-44" width="22" height="22" rx="4" fill="#ffd77a" stroke="#fff" stroke-width="4"/></g>
+          <g class="badge" transform="translate(56,-110)"><circle r="15" fill="#f0c24b" stroke="#fff" stroke-width="2"/><path d="M-7,0 l5,5 l9,-11" stroke="#12302a" stroke-width="4" fill="none"/></g>
+          <text y="40" text-anchor="middle">Bageriet</text>
+        </g>
+      </svg>
+    </div>
+    <p class="lead">Varje rum tar ungefär en lektion och fungerar fristående, så ni kan köra ett rum i taget. Lös gåtorna i valfri ordning, samla nyckelbitarna och öppna slutdörren. Ledtrådar finns, men de kostar tid. Klarar ni alla fem rummen tänds stjärnan över byn.</p>
+    <div class="cards" id="cards"></div>
+    <p class="foot">Inga namn eller svar skickas någonstans. Framstegen sparas bara i den här webbläsaren. Lärarläget har facit, inställningar för tid och knappar för att nollställa.</p>
+  </section>
+  <section id="room" hidden></section>
+</div>
+<div class="ov" id="ov" role="dialog" aria-modal="true" aria-labelledby="ovT"><div class="box" id="box"></div></div>
+<div class="toast" id="toast" role="status"></div>
+<script>
+{
+/* Svaren är kodade (base64 av omvänd text) så att de inte syns direkt i källkoden. Facit finns i lärarläget. */
+const D = s => [...new TextDecoder().decode(Uint8Array.from(atob(s), c => c.charCodeAt(0)))].reverse().join('');
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm = s => String(s).toLowerCase().normalize('NFC').replace(/[^a-z0-9åäöéü]/g, '');
+const shuf = a => { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
+const fmt = s => { s = Math.max(0, Math.round(s)); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
+const SWE = 'ABCDEFGHIJKLMNOPQRSTUVWXYZÅÄÖ';
+
+const ROOMS = [
+{ id:'polar', icon:'🦌', title:'Polarnatten', sub:'Renarna har rymt!', focus:'Logik och kartläsning', level:'Medel', min:'30–40 min', c1:'#0b3d4f', c2:'#1d7a6b', exit:"TkVLU1JST04=",
+  intro:'Det är natten före julafton och stallmästaren Ivar har ett stort problem. Stormen blåste upp stalldörren, och alla renar har sprungit ut i polarnatten! Utan renar ingen släde, och utan släde ingen jul. Följ spåren, tyd signalerna och få hem renarna innan gryningen. Varje löst gåta ger en nyckelbit. Med alla bitar kan ni låsa stallporten igen.',
+  riddle:'Gröna och lila slöjor dansar över polarhimlen och visar renarna vägen hem. Lägg nyckelbitarna i rätt ordning så att de bildar namnet på ljuset.',
+  puzzles:[
+  { id:'p1', icon:'🐴', title:'Stallets boxar', type:'order', reward:"T04=",
+    text:'<p>Ivar har satt upp en lapp om var renarna ska stå. De heter Blixten, Frost, Kanel, Polka och Snöboll. Ställ varje ren i rätt box. Box 1 är längst till vänster.</p><ol><li>Frost står i en hörnbox (box 1 eller box 5).</li><li>Snöboll står direkt till höger om Kanel.</li><li>Kanel står i en box med jämnt nummer.</li><li>Polka står bredvid Frost.</li><li>Snöboll står inte i en hörnbox.</li></ol>',
+    items:['Polka','Frost','Snöboll','Blixten','Kanel'], labels:['Box 1','Box 2','Box 3','Box 4','Box 5'], ans:"dHNvckZ8YWtsb1B8bGxvYsO2blN8bGVuYUt8bmV0eGlsQg==",
+    hints:['Börja med ledtråd 2 och 3: Kanel kan bara stå i box 2 eller box 4. Var hamnar Snöboll i de två fallen?','Kanel står i box 2 och Snöboll i box 3. Var kan Frost och Polka stå om de ska vara grannar?'],
+    why:"LjEgeG9iIGkgbmV0eGlsQiBoY28gNCB4b2IgaSBha2xvUCAsNSB4b2IgaSByw6V0cyB0c29yRiDDpXMgLGdpcyBkaXZkZXJiIGFrbG9QIGFoIGV0bmkgbmFrIDEgeG9iIGkgdHNvckYgLjMgeG9iIGkgbGxvYsO2blMgaGNvIDIgeG9iIGkgbGVuYUsgcsOldHMgw6VzdGxsQSAueG9ibnLDtmggbmUgcsOkIG1vcyAsNSB4b2IgbGxvYsO2blMgZWcgZWxsdWtzIDQgeG9iIGkgbGVuYUs=" },
+  { id:'p2', icon:'👣', title:'Spåren i snön', type:'map', reward:"UlI=",
+    text:'<p>Utanför stallet syns hovspår. Ivar har ritat av dem som pilar. Börja vid stallet 🏠 i ruta B2 och följ pilarna, ett steg per pil. Uppåt är norr. Klicka på rutan där spåren tar slut. Fel ruta kostar 30 sekunder.</p><div class="arrows" aria-label="upp, upp, upp, höger, höger, höger, ner, ner, ner, vänster, upp">⬆️⬆️⬆️ ➡️➡️➡️ ⬇️⬇️⬇️ ⬅️ ⬆️</div>',
+    cols:'ABCDEF', rows:6, cells:{B2:'🏠',A6:'🌲',C6:'🌲',F6:'🌲',A1:'🌲',F1:'🌲',A4:'🌲',C2:'🌲',D6:'🪨',F3:'🪨',C3:'🪨'}, found:'🦌', ans:"M0Q=",
+    hints:['En uppåtpil betyder ett steg norrut, alltså en rad upp (B2 blir B3).','Efter de tre första pilarna står ni i B5. Efter sex pilar står ni i E5.'],
+    why:"LjNEIOKGkiAyRCDihpIgMkUg4oaSIDVFIOKGkiA1QiDihpIgMkI=" },
+  { id:'p3', icon:'📻', title:'Radiosignalen', type:'text', reward:"Uw==", tool:'morse',
+    morse:'--. / .-. / --- / - / - / .- / -.',
+    text:'<p>Fyrvaktaren på udden har sett något och skickar ett meddelande i morsekod. Snedstrecken skiljer bokstäverna åt. Var gömmer sig renarna?</p><div class="code">--. / .-. / --- / - / - / .- / -.</div>',
+    ans:"YW5yb3R0b3JnfG5hdHRvcmdpfGF0dG9yZ3xuYXR0b3Jn", ph:'Skriv platsen',
+    hints:['Använd morsetabellen. Det första tecknet --. betyder G.','G – R – O – T – …'],
+    why:"Lk5BVFRPUkcgcmVkeXRlYiAuLSAtLiAtIC0gLS0tIC4tLiAuLS0=" },
+  { id:'p4', icon:'✨', title:'Norrskenets mönster', type:'code', reward:"Sw==",
+    text:'<p>På grottväggen lyser en rad tal i norrskensgrönt:</p><div class="eqs">1, 1, 2, 3, 5, 8, 13, ?, ?</div><p>Koden till grottans galler är de två tal som kommer efter 13, skrivna efter varandra.</p>',
+    ans:"NDMxMg==",
+    hints:['Titta på hur 5 och 8 hänger ihop med 13.','Varje tal är summan av de två tal som står före. 8 + 13 = ?'],
+    why:"LjQzMTIgcsOkIG5lZG9LIC40MyA9IDEyICsgMzEgaGNvIDEyID0gMzEgKyA4IDpkamzDtmZsYXQgc2ljY2Fub2JpRg==" },
+  { id:'p5', icon:'🧝', title:'Tre nissar vid gångarna', type:'choice', reward:"RQ==",
+    text:'<p>Inne i grottan delar sig gången i tre: vänster, mitten och höger. Vid ingången sitter tre nissar. Ivar vet att <b>exakt en</b> av dem talar sanning.</p><div class="quote"><b>Alva:</b> ”Renarna är inte i den högra gången.”<br><b>Bo:</b> ”Renarna är i den vänstra gången.”<br><b>Cleo:</b> ”Renarna är inte i den vänstra gången.”</div><p>Vilken gång ska ni ta? Fel val kostar 30 sekunder.</p>',
+    options:['Vänster gång','Mittengången','Höger gång'], ans:"Z27DpWcgcmVnw7ZI",
+    hints:['Testa en gång i taget. Om renarna är i vänster gång, hur många nissar talar då sanning?','Om renarna är i vänster gång eller mittengången talar två nissar sanning.'],
+    why:"Lmduw6VnIHJlZ8O2aCDDpXN0bGxBIC5nbmlubmFzIHJhbGF0IG9lbEMgYXJhYiA6cmVnw7ZIIC5nbmlubmFzIHJhbGF0IG9lbEMgaGNvIGF2bEEgOm5ldHRpTSAuZ25pbm5hcyByYWxhdCBvQiBoY28gYXZsQSA6cmV0c27DpFY=" },
+  { id:'p6', icon:'🛷', title:'Slädboden', type:'wordle', reward:"Tg==", kb:'sv',
+    text:'<p>Renarna är hittade! För att låsa upp slädboden behöver ni ett ord på fem bokstäver. Ledtråd: det som renarna drar.</p><p>Grön ruta: rätt bokstav på rätt plats. Gul: bokstaven finns men på en annan plats. Grå: bokstaven finns inte.</p>',
+    ans:"RUTDhExT",
+    hints:['Ordet börjar på S.','Ordet har ett Ä i mitten.'],
+    why:"LkVEw4RMUw==" }
+  ]},
+{ id:'ice', icon:'🧊', title:'Iskällaren', sub:'Dörren har frusit fast', focus:'Kluringar och mönster', level:'Lätt', min:'25–35 min', c1:'#1f5f86', c2:'#5fb3d6', exit:"UFBBVFNJ",
+  intro:'Under tomtens verkstad finns en gammal iskällare där julmusten förvaras. Ni gick ner för att hämta några flaskor, men dörren slog igen och frös fast bakom er! Källaren är full av frusna gåtor som en sur snögubbe har lämnat efter sig. Lös dem, samla nyckelbitarna och tina upp dörren innan ni själva blir till istappar.',
+  riddle:'Jag växer nedåt från taket när det är kallt och krymper när solen kommer fram. Lägg bitarna i rätt ordning.',
+  puzzles:[
+  { id:'p1', icon:'🪞', title:'Den frostiga spegeln', type:'text', reward:"SQ==",
+    text:'<p>På den frostiga spegeln har någon skrivit en gåta, men allt står spegelvänt.</p><p><span class="mirror">Jag blir blötare ju mer jag torkar. Vad är jag?</span></p>',
+    ans:"cmFrdWRkbmFofG5la3VkZG5haHxrdWRkbmFobmV8a3VkZG5haA==", ph:'Skriv svaret',
+    hints:['Läs texten baklänges, eller håll upp en mobilkamera i selfieläge.','Du använder mig efter duschen.'],
+    why:"LnJha3JvdCBuZWQgcmVtIHVqIGVyYXTDtmxiIHJpbGIga3VkZG5haCBuRQ==" },
+  { id:'p2', icon:'🏮', title:'Islyktorna', type:'lights', reward:"Uw==", n:4, presses:[[0,1],[2,2],[3,0]],
+    text:'<p>På väggen hänger 16 islyktor. När ni trycker på en lykta växlar den, och samtidigt växlar grannarna ovanför, under, till vänster och till höger. Tänd alla lyktor samtidigt!</p>',
+    hints:['De släckta lyktorna bildar mönster som ser ut som kors (vissa korsar är avklippta vid kanten).','Det räcker med tre tryck: tryck i mitten av varje släckt kors.'],
+    why:"LjEgbm11bG9rIDQgZGFyIGhjbyAzIG5tdWxvayAzIGRhciAsMiBubXVsb2sgMSBkYXIgaSBuYXRreWwgw6VwIGtjeXJU" },
+  { id:'p3', icon:'⛄', title:'Snögubbens räknesnö', type:'code', reward:"VA==",
+    text:'<p>På isskåpet har snögubben ristat in fyra rader. Svaret på sista raden är koden.</p><div class="eqs">⛄ + ⛄ + ⛄ = 30<br>⛄ + 🎄 + 🎄 = 24<br>🎄 + 🎁 × 🎁 = 16<br>⛄ × ⛄ + 🎄 × 🎁 = ?</div><p>Tänk på räkneordningen!</p>',
+    ans:"MTIx",
+    hints:['⛄ = 10. Vad blir 🎄 då?','🎄 = 7, så 🎁 × 🎁 = 9. Multiplikation räknas före addition.'],
+    why:"LjEyMSA9IDEyICsgMDAxID0gMyDCtyA3ICsgMDEgwrcgMDEgLjMgPSDwn46BICw3ID0g8J+OhCAsMDEgPSDim4Q=" },
+  { id:'p4', icon:'🧩', title:'Frusna rebusar', type:'match', reward:"QQ==", bigLeft:true,
+    text:'<p>I isblocken sitter bilder infrusna. Para ihop varje rebus med rätt julord. Klicka först på en rebus och sedan på ett ord.</p>',
+    pairs:[['🧊 + 🐻','Isbjörn'],['❄️ + ⚽','Snöboll'],['🌶️ + 🍪','Pepparkaka'],['⭐ + 👦','Stjärngosse'],['🍚 + 🥣','Risgrynsgröt'],['🕯️ + 🐈','Lussekatt']],
+    hints:['Säg bilderna högt och lyssna efter vilka ord som bildas.','🌶️ är en peppar och 🕯️ ett ljus (Lucia är ljusets helgon).'],
+    why:"LnR0YWsrZXNzdWwvc3VqbCAsdMO2cmcrbnlyZ3NpciAsZXNzb2crbnLDpGp0cyAsYWthaytyYXBwZXAgLGxsb2Irw7ZucyAsbnLDtmpiK3NJ" },
+  { id:'p5', icon:'🕰️', title:'Spegelklockan', type:'text', reward:"UA==", fig:'clock',
+    text:'<p>En gammal klocka syns bara i en isig spegel. Så här ser den ut i spegeln. Vad är klockan egentligen? Skriv som tt:mm.</p>',
+    ans:"ZXJ0aXRyYXZrfDU0NDF8NTQyMHw1NDI=", ph:'tt:mm',
+    hints:['I spegeln byter höger och vänster plats. Visaren som verkar peka på 3 pekar egentligen på 9.','Minutvisaren pekar egentligen på 9, alltså 45 minuter. Timvisaren är nästan framme vid 3.'],
+    why:"Lik1NDo0MSggNTQ6MiByw6QgbmFrY29sSyAuMyBlcsO2ZiB4YXJ0cyBuZXJhc2l2bWl0IGhjbyApcmV0dW5pbSA1NCggOSDDpXAgbmVyYXNpdnR1bmltIHJha2VwIGFrYWJsbGl0IHRhbGdlcFMgLjUxOjkgbW9zIHR1IHJlcyBuZWRsaWJsZWdlcFM=" },
+  { id:'p6', icon:'📜', title:'Dikten på dörren', type:'text', reward:"UA==",
+    text:'<p>Snögubben har ristat en dikt i isen på dörren. Lösenordet är gömt i den.</p><div class="poem">Vinden viner kall och hård,\nalla fönster frusit fast.\nNyckeln göms för den som letar,\ntitta noga, rad för rad –\nefter frost kommer tö till slut.</div>',
+    ans:"cmF0bmF2fGV0bmF2bmV8ZXRuYXY=", ph:'Lösenord',
+    hints:['Lösenordet står inte i någon av raderna. Det är gömt på ett annat sätt.','Läs den första bokstaven på varje rad, uppifrån och ned.'],
+    why:"LkUtVC1OLUEtViA6ZGFyIGVqcmF2IGkgbmV2YXRza29iIGF0c3LDtkY=" }
+  ]},
+{ id:'workshop', icon:'🔨', title:'Tomtens verkstad', sub:'Maskinerna har stannat', focus:'Koder och logik', level:'Svår', min:'35–45 min', c1:'#7d1622', c2:'#c8283a', exit:"TkVUU1JPS1M=",
+  intro:'Tre dagar före julafton slocknar alla maskiner i tomtens verkstad. Någon har låst huvudströmbrytaren med koder och gåtor, och tomten själv sitter inlåst på sitt kontor! Nissarna springer omkring i panik. Nu är det upp till er att knäcka koderna, starta maskinerna och öppna vägen ut genom … ja, var åker tomten egentligen in och ut?',
+  riddle:'Den här vägen använder tomten för att ta sig in i husen på julnatten. Lägg bitarna i rätt ordning.',
+  puzzles:[
+  { id:'p1', icon:'✉️', title:'Tomtens hemliga lapp', type:'text', reward:"S1M=", tool:'caesar',
+    text:'<p>På tomtens skrivbord ligger en lapp med konstiga ord. Nissarna vet att tomten krypterar sina lappar genom att flytta varje bokstav <b>tre steg framåt</b> i alfabetet (A blir D). Använd chifferhjulet. Var ska ni leta?</p><div class="code">OHWD XQGHU MXOJUDQHQ</div>',
+    ans:"bmVuYXJnfG5hcmdsdWpyZWRudXxuZW5hcmdsdWpyZWRudWF0ZWx8bmFyZ2x1anxuZW5hcmdsdWpyZWRudXxuZW5hcmdsdWo=", ph:'Var ska ni leta?',
+    hints:['Flytta tillbaka tre steg: O blir L och H blir E.','Det första ordet är LETA.'],
+    why:"Lk5FTkFSR0xVSiBSRUROVSBBVEVMIHJlZHl0ZWIgUUhRRFVKT1hNIFVIR1FYIERXSE8=" },
+  { id:'p2', icon:'📅', title:'Tomtens almanacka', type:'order', reward:"Tw==",
+    text:'<p>Under julgranen ligger tomtens almanacka, men alla blad har lossnat. Sortera dagarna i den ordning de kommer, med början i adventstiden.</p>',
+    items:['Julafton','Tjugondedag Knut','Lucia','Första advent','Trettondedag jul','Nobeldagen','Nyårsafton'], ans:"dHVuSyBnYWRlZG5vZ3VqVHxsdWogZ2FkZWRub3R0ZXJUfG5vdGZhc3LDpXlOfG5vdGZhbHVKfGFpY3VMfG5lZ2FkbGVib058dG5ldmRhIGF0c3LDtkY=",
+    hints:['Nobelpriset delas ut den 10 december och Lucia firas den 13 december.','Trettondedag jul är den 6 januari och tjugondedag Knut den 13 januari, när man dansar ut julen.'],
+    why:"LjEvMzEgdHVuSyBnYWRlZG5vZ3VqdCAsMS82IGx1aiBnYWRlZG5vdHRlcnQgLDIxLzEzIG5vdGZhc3LDpXluICwyMS80MiBub3RmYWx1aiAsMjEvMzEgYWljdUwgLDIxLzAxIG5lZ2FkbGVib04gLCljZWQgM+KAk3ZvbiA3MiggdG5ldmRhIGF0c3LDtkY=" },
+  { id:'p3', icon:'🔔', title:'Klockspelet', type:'bells', reward:"Ug==",
+    text:'<p>På väggen hänger fem klockor. Spelas de i rätt ordning startar musikmaskinen. Tomten har skrivit en lapp:</p><ul><li>Silver ringer först.</li><li>Röd ringer sist.</li><li>Blå ringer direkt efter silver.</li><li>Guld ringer någon gång före grön.</li></ul><p>Klicka på klockorna i rätt ordning.</p>',
+    bells:[{k:'grön',c:'#2f9e6b',f:880},{k:'silver',c:'#c9d1d9',f:523.25},{k:'röd',c:'#c8283a',f:1046.5},{k:'guld',c:'#e9b730',f:783.99},{k:'blå',c:'#3d7fd6',f:659.25}],
+    ans:"ZMO2cnxuw7ZyZ3xkbHVnfMOlbGJ8cmV2bGlz",
+    hints:['Rita fem tomma platser och fyll i det ni säkert vet först: silver och röd.','Silver, blå, ?, ?, röd.'],
+    why:"LmTDtnIgLG7DtnJnICxkbHVnICzDpWxiICxyZXZsaVM=" },
+  { id:'p4', icon:'⚙️', title:'Leksaksmaskinen', type:'switches', reward:"VFM=", weights:[32,16,8,4,2,1],
+    text:'<p>Leksaksmaskinen har sex spakar. Den startar när de uppfällda spakarnas tal tillsammans blir lika med <b>antalet nissar i verkstaden</b>.</p><div class="quote">Varje nisse gör 3 leksaker i timmen och jobbar 8 timmar om dagen. I dag gjorde alla nissar tillsammans 432 leksaker.</div>',
+    ans:"ODE=",
+    hints:['Hur många leksaker gör en nisse på en hel dag?','En nisse gör 24 leksaker per dag, och 432 / 24 = 18. Vilka spakar blir 18 tillsammans?'],
+    why:"LjIgaGNvIDYxIGFucmFrYXBzIHBwdSBsbMOkRiAucmFzc2luIDgxID0gNDIgLyAyMzQgLmdhZCBoY28gZXNzaW4gcmVwIHJla2Fza2VsIDQyID0gOCDCtyAz" },
+  { id:'p5', icon:'🎁', title:'Paketinslagningen', type:'choice', reward:"RQ==", tool:'logic',
+    text:'<p>Fyra nissar, Ada, Bim, Cesar och Dora, slog in var sitt paket: skidor, en nalle, ett pussel och en gitarr. Varje paket fick sitt eget papper: rött, grönt, guld eller blått.</p><ol><li>Nallen slogs in i grönt papper.</li><li>Gitarren slogs in i blått papper.</li><li>Bim använde rött papper.</li><li>Ada slog varken in skidorna eller gitarren.</li><li>Ada använde inte grönt papper.</li><li>Cesar använde inte grönt papper.</li></ol><p><b>Vem slog in gitarren?</b> Fel svar kostar 30 sekunder.</p>',
+    options:['Ada','Bim','Cesar','Dora'], ans:"cmFzZUM=", lg:{rows:['Ada','Bim','Cesar','Dora'],a:['Skidor','Nalle','Pussel','Gitarr'],b:['Rött','Grönt','Guld','Blått']},
+    hints:['Ada slog in nallen eller pusslet. Men vilken färg har nallens papper?','Ada slog in pusslet. Bim har rött papper, så Bim kan inte ha slagit in nallen (grönt) eller gitarren (blått).'],
+    why:"Lm5lbGxhbiBuaSBnb2xzIGFyb0QgLm5lcnJhdGlnIOKGkiBuZWxsYW4gZXRuaSDihpIgdG7DtnJnIGV0bmkgOnJhc2VDIC5hbnJvZGlrcyDihpIgbmVycmF0aWcgcmVsbGUgbmVsbGFuIGV0bmkg4oaSIHR0w7ZyIDptaUIgLnRlbHNzdXAg4oaSICl0bsO2cmcoIG5lbGxhbiBldG5pIGhjbyAscnJhdGlnIHJlbGxlIHJvZGlrcyBldG5pIDphZEE=" },
+  { id:'p6', icon:'🔐', title:'Kassaskåpet', type:'code', reward:"Tg==",
+    text:'<p>Tomtens kontor är låst med ett kassaskåp med en tresiffrig kod. På dörren sitter fem ledtrådar:</p><div class="eqs" style="font-size:20px"><b>6 8 2</b> – en siffra är rätt och på rätt plats<br><b>6 1 4</b> – en siffra är rätt men på fel plats<br><b>2 0 6</b> – två siffror är rätt men på fel plats<br><b>7 3 8</b> – ingenting är rätt<br><b>3 8 0</b> – en siffra är rätt men på fel plats</div>',
+    ans:"MjQw",
+    hints:['7 3 8: ingenting är rätt. Stryk 7, 3 och 8 överallt.','Från 3 8 0 vet ni att 0 finns med men inte sist. Från 6 8 2 vet ni att 6 eller 2 står rätt.'],
+    why:"LjI0MCByw6QgbmVkb0sgLm5ldHRpbSBpIMOlc3RsbGEgLHRzaXMgZXRuaSBuZW0gc25uaWYgNCDihpIgNDE2IC50c2lzIHLDpXRzIDIg4oaSIDI4NiAuZGVtIGV0bmkgNiDDpXN0bGxhICxsZWYgcsOldHMgbmVtIGRlbSByw6QgMCBoY28gMiDihpIgNjAyIC50c2lzIGV0bmkgbmVtICxzbm5pZiAwIOKGkiAwODMgLmV0bmkgc25uaWYgOCBoY28gMyAsNw==" }
+  ]},
+{ id:'world', icon:'🌍', title:'Christmas Around the World', sub:'Santa’s sleigh is lost', focus:'Engelska', level:'Medel', min:'30–40 min', c1:'#173f57', c2:'#2a8fb8', exit:"SEdJRUxT", lang:'en',
+  intro:'Santa’s sleigh has made an emergency landing and its navigation system has crashed! The only way to restart it is to solve puzzles about how Christmas is celebrated around the world. Every puzzle you solve gives you a piece of the restart password. Hurry – children all over the planet are waiting!',
+  riddle:'Pulled by reindeer, it carries all the presents across the night sky. Put the pieces in the right order.',
+  puzzles:[
+  { id:'p1', icon:'💌', title:'Postcards from Around the World', type:'match', reward:"Uw==",
+    text:'<p>Postcards from six countries have been mixed up. Match each country with its Christmas tradition. Click a country first, then a tradition.</p>',
+    pairs:[['Mexico','Las Posadas – nine nights of processions, re-enacting Mary and Joseph’s search for shelter'],['Japan','A Christmas cake with strawberries and whipped cream'],['Italy','La Befana – a kind old witch who brings presents on 6 January'],['Iceland','Jólabókaflóð – giving books on Christmas Eve and reading all night'],['The Philippines','Parol – giant, shining star-shaped lanterns'],['Australia','Christmas lunch on the beach in the middle of summer']],
+    hints:['Which country is in the southern hemisphere, where December is summer?','Befana sounds Italian, and Las Posadas is Spanish.'],
+    why:"LmhjYWViIGVodCDigJMgYWlsYXJ0c3VBICxzbnJldG5hbCBsb3JhcCDigJMgc2VuaXBwaWxpaFAgZWh0ICxldkUgc2FtdHNpcmhDIG5vIHNrb29iIOKAkyBkbmFsZWNJICxhbmFmZUIgYUwg4oCTIHlsYXRJICxla2FjIHlycmVid2FydHMg4oCTIG5hcGFKICxzYWRhc29QIHNhTCDigJMgb2NpeGVN" },
+  { id:'p2', icon:'🔮', title:'The Snow Globe Riddle', type:'text', reward:"TA==",
+    text:'<p>Shake the snow globe and words appear in the snow:</p><div class="poem">I am tall when I am young\nand short when I am old.\nI glow on the Advent wreath,\nbut every day I get a little smaller.\nWhat am I?</div>',
+    ans:"ZWxkbmFjZWh0fHNlbGRuYWN8ZWxkbmFjYXxlbGRuYWM=", ph:'Your answer in English',
+    hints:['You light me.','In Sweden, you light one more of me every Sunday in Advent.'],
+    why:"LmVsZG5hYyBB" },
+  { id:'p3', icon:'📮', title:'The Poem in the Mailbag', type:'order', reward:"RQ==",
+    text:'<p>A famous Christmas poem from 1823 has been torn into pieces. Put the four lines in the right order. Tip: listen for the rhymes!</p>',
+    items:['In hopes that St. Nicholas soon would be there;','Not a creature was stirring, not even a mouse;','’Twas the night before Christmas, when all through the house','The stockings were hung by the chimney with care,'],
+    ans:"O2VyZWh0IGViIGRsdW93IG5vb3Mgc2Fsb2hjaU4gLnRTIHRhaHQgc2Vwb2ggbkl8LGVyYWMgaHRpdyB5ZW5taWhjIGVodCB5YiBnbnVoIGVyZXcgc2duaWtjb3RzIGVoVHw7ZXN1b20gYSBuZXZlIHRvbiAsZ25pcnJpdHMgc2F3IGVydXRhZXJjIGEgdG9OfGVzdW9oIGVodCBoZ3Vvcmh0IGxsYSBuZWh3ICxzYW10c2lyaEMgZXJvZmViIHRoZ2luIGVodCBzYXdU4oCZ",
+    hints:['The poem starts with ’Twas, an old way of saying “It was”.','House rhymes with mouse, and care rhymes with there.'],
+    why:"LmVyZWh0IOKApiBzZXBvaCBuSSAvIGVyYWMg4oCmIHNnbmlrY290cyBlaFQgLyBlc3VvbSDigKYgZXJ1dGFlcmMgYSB0b04gLyBlc3VvaCDigKYgdGhnaW4gZWh0IHNhd1TigJk=" },
+  { id:'p4', icon:'🎶', title:'The Sleigh Lock', type:'wordle', reward:"SQ==", kb:'en',
+    text:'<p>The sleigh’s lock needs a five-letter word. Clue: a song people sing at Christmas.</p><p>Green: right letter in the right place. Yellow: the letter is in the word, but somewhere else. Grey: not in the word.</p>',
+    ans:"TE9SQUM=",
+    hints:['It starts with C.','Christmas ____ singers go from door to door.'],
+    why:"LkxPUkFD" },
+  { id:'p5', icon:'🕕', title:'Santa’s Time Zones', type:'choice', reward:"Rw==",
+    text:'<p>Santa leaves Stockholm (UTC+1) at <b>18:00</b> on Christmas Eve, Swedish time. At that exact moment, what time is it in New York (UTC−5)? A wrong answer costs 30 seconds.</p>',
+    options:['12:00','13:00','23:00','00:00'], ans:"MDA6MjE=",
+    hints:['The difference between UTC+1 and UTC−5 is six hours.','New York is behind Sweden, so the clock there shows an earlier time.'],
+    why:"LjAwOjIxID0gaCA2IOKIkiAwMDo4MSAuc3J1b2ggNiB5YiByZWZmaWQgNeKIkkNUVSBkbmEgMStDVFU=" },
+  { id:'p6', icon:'🔢', title:'The Secret Message', type:'text', reward:"SA==", tool:'a1z26',
+    text:'<p>An elf has radioed in a message in number code. Where is the sleigh parked?</p><div class="code">THE SLEIGH IS ON THE 18-15-15-6</div>',
+    ans:"Zm9vcmF8Zm9vcmVodG5vfGZvb3JlaHR8Zm9vcg==", ph:'Your answer in English',
+    hints:['A = 1, B = 2, C = 3 …','18 = R.'],
+    why:"LmZvb3IgZWh0IG5vIHNpIGhnaWVscyBlaFQgLkYtTy1PLVIgPSA2LTUxLTUxLTgx" }
+  ]},
+{ id:'bakery', icon:'🍪', title:'Pepparkaksbageriet', sub:'Ugnen har låst sig', focus:'Matematik', level:'Medel', min:'30–40 min', c1:'#7a4a24', c2:'#c98b4f', exit:"REFUU0RMRQ==",
+  intro:'Doften av kanel och ingefära fyller bageriet, men något har gått snett. Bagarmästare Greta har programmerat den gamla ugnen fel, och nu har den låst sig med all julbakning inuti! Ugnen öppnas bara om ni löser bagarens räkneuppgifter. Ta fram papper och penna, nu ska det räknas!',
+  riddle:'I gamla bagerier gräddades bröden över en öppen …? Lägg bitarna i rätt ordning.',
+  puzzles:[
+  { id:'p1', icon:'📖', title:'Receptboken', type:'code', reward:"RQ==",
+    text:'<p>Gretas recept: 300 g vetemjöl räcker till 40 pepparkakor. Till julmarknaden behövs 140 pepparkakor. Hur många gram mjöl går det åt? Svaret är koden till mjölskåpet.</p>',
+    ans:"MDUwMQ==",
+    hints:['Hur mycket mjöl går det åt till en pepparkaka? Eller: hur många gånger fler än 40 är 140?','140 / 40 = 3,5 och 3,5 · 300 = ?'],
+    why:"LmcgMDUwMSA9IDA0MSDCtyA1LDcgLmFrYWsgcmVwIGcgNSw3ID0gMDQgLyAwMDM=" },
+  { id:'p2', icon:'🏷️', title:'Julmarknadens rea', type:'choice', reward:"TA==",
+    text:'<p>Ett färdigt pepparkakshus kostar 250 kr. I dag är det 20 % rea, och med bageriets kundkort får man dessutom 10 % rabatt på reapriset. Vad kostar huset med kundkort? Fel svar kostar 30 sekunder.</p>',
+    options:['175 kr','180 kr','187,50 kr','200 kr'], ans:"cmsgMDgx",
+    hints:['Räkna i två steg. Vad är 20 % av 250 kr?','Reapriset är 200 kr. Vad är 10 % av 200 kr?'],
+    why:"LnRlc2lycCBhZ2lsZ251cnBzcnUgdGVkIMOlcCAlIDAzIGV0bmkgcsOlZiBuYU0gLnJrIDA4MSA9IDksMCDCtyAwMDIgaGNvIHJrIDAwMiA9IDgsMCDCtyAwNTI=" },
+  { id:'p3', icon:'🥯', title:'Lussekattsgåtan', type:'text', reward:"RA==",
+    text:'<p>Greta bakade lussekatter. Hälften skickades till skolans luciatåg. En tredjedel av dem som var kvar gav hon till grannen. Då hade hon 12 lussekatter kvar. Hur många bakade hon från början?</p>',
+    ans:"cmV0dGFrZXNzdWw2M3xuZWtjeXRzNjN8dHM2M3w2Mw==", ph:'Antal',
+    hints:['Räkna baklänges från 12.','12 är två tredjedelar av det som fanns kvar efter luciatåget. Alltså fanns 18 kvar efter luciatåget.'],
+    why:"LjYzID0geCDDpXN0bGxBIC4yMSA9IDMveCA9IDIveCDCtyAzLzIgw6VzICxsZWRlamRlcnQgbmUga2NpZiBuZW5uYXJHIC5yYXZrIDIveCBzbm5hZiB0ZWfDpXRhaWN1bCByZXRmRQ==" },
+  { id:'p4', icon:'🏠', title:'Pepparkakshusets gavel', type:'text', reward:"Uw==", fig:'gable',
+    text:'<p>Greta ska baka gaveln till ett pepparkakshus: en rektangel som är 10 cm bred och 8 cm hög, med ett tak format som en triangel som är 10 cm bred och 6 cm hög. Hur stor area har gaveln? Svara i cm².</p>',
+    ans:"bWMwMTF8Mm1jMDExfDAxMQ==", ph:'Area i cm²',
+    hints:['Dela upp figuren i en rektangel och en triangel.','Triangelns area = bas · höjd / 2.'],
+    why:"LsKybWMgMDExIHRsYXRvVCAuwrJtYyAwMyA9IDIgLyA2IMK3IDAxIDpubGVnbmFpclQgLsKybWMgMDggPSA4IMK3IDAxIDpubGVnbmF0a2VS" },
+  { id:'p5', icon:'🫙', title:'Kakburkarnas vikt', type:'order', reward:"VA==",
+    text:'<p>Fem kakburkar ska ställas på hyllan, från den lättaste till den tyngsta.</p>',
+    items:['0,5 kg','3/8 kg','450 g','0,48 kg','2/5 kg'], labels:['Lättast','2','3','4','Tyngst'], ans:"Z2sgNSwwfGdrIDg0LDB8ZyAwNTR8Z2sgNS8yfGdrIDgvMw==",
+    hints:['Gör om allt till gram.','3/8 kg = 375 g och 2/5 kg = 400 g.'],
+    why:"LilnayA1LDAoIGcgMDA1ICwpZ2sgODQsMCggZyAwODQgLGcgMDU0ICwpZ2sgNS8yKCBnIDAwNCAsKWdrIDgvMyggZyA1NzM=" },
+  { id:'p6', icon:'🔥', title:'Ugnens kod', type:'code', reward:"REE=",
+    text:'<p>Ugnens display blinkar: <b>KOD = GLÖGG + GRÄDDNING</b></p><div class="quote"><b>Glögg:</b> Glöggen är 10 °C och ska värmas till 70 °C. Temperaturen stiger 4 °C per minut. Hur många minuter tar det?<br><br><b>Gräddning:</b> 9 plåtar pepparkakor ska gräddas. Ugnen rymmer 2 plåtar åt gången och varje omgång tar 6 minuter. Hur många minuter tar all gräddning?</div><p>Koden är glöggminuterna följda av gräddningsminuterna.</p>',
+    ans:"MDM1MQ==",
+    hints:['Glöggen ska bli 60 grader varmare.','9 plåtar med 2 åt gången blir 5 omgångar, den sista med bara en plåt.'],
+    why:"LjAzNTEgcsOkIG5lZG9LIC5yZXR1bmltIDAzID0gcmV0dW5pbSA2IMK3IHJhZ27DpWdtbyA1IHJlZyByYXTDpWxwIDkgLnJldHVuaW0gNTEgPSA0IC8gKTAxIOKIkiAwNyg=" }
+  ]}
+];
+const META = { ans:"ZXNzaW5uZXxlc3NpbmV0bW90fGVzc2lu", why:"LkUtUy1TLUktTiDDpXAgcmFqcsO2YiBEQVRTRExFIGhjbyBIR0lFTFMgLE5FVFNST0tTICxQUEFUU0kgLE5FS1NSUk9OIG5lZHJvdHVsUw==" };
+const PIN = "MjE0Mg==";
+
+const SV = {answer:'Svara', check:'Kontrollera', wrong:'Inte rätt. Försök igen!', solved:'Löst! Ni hittade nyckelbiten', hint:'Ledtråd', free:'gratis', reset:'Börja om', close:'Stäng', pen:s=>`−${s} s`, pairs:(a,b)=>`${a} av ${b} par är rätt. Byt de som inte stämmer.`, sel:'Välj', start:'Starta maskinen', notword:'Skriv fem bokstäver.', fail6:'Sex försök slut. Brädet börjar om, med samma ord.', bellwrong:'Fel melodi. Försök igen!', lever:'Maskinen hostar till och stannar.', map:'Inga spår här.'};
+const EN = {answer:'Check', check:'Check', wrong:'Not quite. Try again!', solved:'Solved! You found the key piece', hint:'Hint', free:'free', reset:'Reset', close:'Close', pen:s=>`−${s} s`, pairs:(a,b)=>`${a} of ${b} pairs are correct. Swap the wrong ones.`, sel:'Choose', start:'Start', notword:'Type five letters.', fail6:'Out of tries. The board resets with the same word.', bellwrong:'Wrong tune. Try again!', lever:'Nothing happens.', map:'No tracks here.'};
+
+/* ---------- lagring ---------- */
+const KEY = 'julEscape.v1';
+const fresh = () => ({ rooms:{}, set:{ limit:0, sound:true, pen:60 }, meta:false, metaOpen:false });
+let S = (() => { try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.rooms && s.set) return s; } catch (e) {} return fresh(); })();
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+const R = id => S.rooms[id] || (S.rooms[id] = { start:0, pen:0, hints:{}, solved:{}, done:false, time:0 });
+const elapsed = id => { const r = R(id); return r.done ? r.time : r.start ? (Date.now() - r.start) / 1000 + r.pen : 0; };
+const hintsUsed = id => Object.values(R(id).hints).reduce((a, b) => a + b, 0);
+const stars = h => h <= 2 ? '★★★' : h <= 5 ? '★★☆' : '★☆☆';
+const allDone = () => ROOMS.every(rm => R(rm.id).done);
+
+/* ---------- ljud ---------- */
+let AC;
+function tone(f, d = .35, type = 'sine', vol = .16, when = 0) {
+  if (!S.set.sound) return;
+  try {
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    if (AC.state === 'suspended') AC.resume();
+    const t = AC.currentTime + when, o = AC.createOscillator(), g = AC.createGain();
+    o.type = type; o.frequency.value = f;
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+    o.connect(g).connect(AC.destination); o.start(t); o.stop(t + d + .05);
+  } catch (e) {}
+}
+const sfx = {
+  ok: () => [784, 988, 1175, 1568].forEach((f, i) => tone(f, .45, 'triangle', .14, i * .09)),
+  bad: () => { tone(196, .22, 'square', .06); tone(147, .3, 'square', .06, .12); },
+  bell: f => { tone(f, 1.4, 'sine', .2); tone(f * 2.01, .7, 'sine', .05); tone(f * 3, .3, 'triangle', .03); },
+  tick: () => tone(700, .04, 'square', .025),
+  win: () => [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => { tone(f, .5, 'triangle', .14, i * .14); tone(f / 2, .5, 'sine', .08, i * .14); })
+};
+function playMorse(code) {
+  let t = 0; const u = .09;
+  for (const ch of code) {
+    if (ch === '.') { tone(620, u, 'sine', .14, t); t += u * 2; }
+    else if (ch === '-') { tone(620, u * 3, 'sine', .14, t); t += u * 4; }
+    else if (ch === '/') t += u * 4;
+  }
+}
+
+/* ---------- snö ---------- */
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const cv = $('#snow'), cx = cv.getContext('2d');
+let flakes = [], burst = [];
+function sizeSnow() { cv.width = innerWidth; cv.height = innerHeight; }
+function initSnow() {
+  sizeSnow(); addEventListener('resize', sizeSnow);
+  flakes = Array.from({ length: 70 }, () => ({ x: Math.random() * cv.width, y: Math.random() * cv.height, r: 1 + Math.random() * 2.6, s: .3 + Math.random() * .9, w: Math.random() * 6 }));
+  const step = () => {
+    cx.clearRect(0, 0, cv.width, cv.height);
+    cx.fillStyle = 'rgba(255,255,255,.75)';
+    for (const f of flakes) {
+      f.y += f.s; f.w += .01; f.x += Math.sin(f.w) * .4;
+      if (f.y > cv.height + 5) { f.y = -5; f.x = Math.random() * cv.width; }
+      cx.beginPath(); cx.arc(f.x, f.y, f.r, 0, 7); cx.fill();
+    }
+    burst = burst.filter(b => b.life > 0);
+    for (const b of burst) {
+      b.x += b.vx; b.y += b.vy; b.vy += .12; b.life--;
+      cx.fillStyle = b.c; cx.globalAlpha = Math.min(1, b.life / 40);
+      cx.save(); cx.translate(b.x, b.y); cx.rotate(b.life / 10); cx.fillRect(-4, -4, 8, 8); cx.restore(); cx.globalAlpha = 1;
+    }
+    requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+function confetti() {
+  if (reduce) return;
+  const cols = ['#f0c24b', '#c8283a', '#2f9e6b', '#ffffff', '#7ad8ff'];
+  for (let i = 0; i < 160; i++) burst.push({ x: cv.width / 2, y: cv.height / 3, vx: (Math.random() - .5) * 14, vy: -Math.random() * 10 - 2, life: 90 + Math.random() * 60, c: cols[i % 5] });
+}
+
+/* ---------- hjälp ---------- */
+let toastT;
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(toastT); toastT = setTimeout(() => t.style.display = 'none', 3800); }
+let cur = null; // aktuellt rum
+const T = () => (cur && cur.lang === 'en') ? EN : SV;
+let keyHandler = null, lastFocus = null;
+function openOv(html, cls = '') {
+  lastFocus = document.activeElement;
+  const ov = $('#ov'); $('#box').innerHTML = html; ov.className = 'ov on ' + cls;
+  const x = $('#box .x'); if (x) x.addEventListener('click', closeOv);
+  setTimeout(() => { const f = $('#box [autofocus]') || $('#box .x'); f && f.focus(); }, 30);
+}
+function closeOv() {
+  $('#ov').className = 'ov'; $('#box').innerHTML = ''; keyHandler = null;
+  if (cur) renderRoom(); else renderHub();
+  if (lastFocus && document.body.contains(lastFocus)) lastFocus.focus();
+}
+$('#ov').addEventListener('click', e => { if (e.target.id === 'ov') closeOv(); });
+document.addEventListener('keydown', e => {
+  if (!$('#ov').classList.contains('on')) return;
+  if (e.key === 'Escape') { closeOv(); return; }
+  if (keyHandler) keyHandler(e);
+});
+
+/* ---------- navet ---------- */
+function renderHub() {
+  $('#cards').innerHTML = ROOMS.map(rm => {
+    const r = R(rm.id), n = Object.keys(r.solved).length;
+    const st = r.done ? `<span class="st ok">Klart på ${fmt(r.time)} · ${stars(hintsUsed(rm.id))}</span>` : r.start ? `<span class="st go">Pågår · ${n} av ${rm.puzzles.length} gåtor lösta</span>` : `<span class="st">Inte påbörjat</span>`;
+    return `<button class="rcard" type="button" data-room="${rm.id}" style="--c1:${rm.c1};--c2:${rm.c2}"><div class="art"><span aria-hidden="true">${rm.icon}</span><span class="lv">${rm.level}</span></div><div class="bd"><h2>${esc(rm.title)}</h2><p class="sub">${esc(rm.sub)}</p><div class="meta">${esc(rm.focus)} · ${rm.min} · ${rm.puzzles.length} gåtor</div>${st}</div></button>`;
+  }).join('') + (() => {
+    const open = allDone() || S.metaOpen;
+    const st = S.meta ? '<span class="st ok">Stjärnan lyser!</span>' : open ? '<span class="st go">Öppet – tänd stjärnan</span>' : `<span class="st">Låst · ${ROOMS.filter(rm => R(rm.id).done).length} av 5 rum klara</span>`;
+    return `<button class="rcard ${open ? '' : 'locked'}" type="button" data-meta="1" style="--c1:#3a2e0a;--c2:#b8901f"><div class="art"><span aria-hidden="true">⭐</span><span class="lv">Bonus</span></div><div class="bd"><h2>Stjärnan i toppen</h2><p class="sub">Bonusrummet som öppnas när alla fem rum är klara</p><div class="meta">Slutgåta · 5 min</div>${st}</div></button>`;
+  })();
+  $$('.loc').forEach(g => g.classList.toggle('done', R(g.dataset.room).done));
+  const bs = $('#bigstar'); bs.classList.toggle('lit', !!S.meta); bs.classList.toggle('open', allDone() || S.metaOpen);
+  $('#soundBtn').textContent = 'Ljud: ' + (S.set.sound ? 'på' : 'av');
+}
+$('#cards').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.meta) openMeta(); else go(b.dataset.room);
+});
+$$('.loc').forEach(g => {
+  g.addEventListener('click', () => go(g.dataset.room));
+  g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(g.dataset.room); } });
+});
+$('#bigstar').addEventListener('click', openMeta);
+$('#bigstar').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openMeta(); } });
+$('#soundBtn').addEventListener('click', () => { S.set.sound = !S.set.sound; save(); renderHub(); });
+$('#teachBtn').addEventListener('click', openTeacher);
+// stjärnor på himlen
+$('#stars').innerHTML = Array.from({ length: 70 }, (_, i) => { const x = (i * 137.5) % 1000, y = (i * 61.7) % 260; return `<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="${(i % 3) * .5 + .7}" fill="#fff" opacity="${.35 + (i % 5) / 8}"/>`; }).join('');
+
+function go(id) { location.hash = id ? id : ''; if (!id) route(); }
+function route() {
+  const id = location.hash.slice(1);
+  const rm = ROOMS.find(x => x.id === id);
+  if ($('#ov').classList.contains('on')) { $('#ov').className = 'ov'; $('#box').innerHTML = ''; keyHandler = null; }
+  if (rm) { cur = rm; $('#hub').hidden = true; $('#room').hidden = false; document.title = rm.title + ' – Julens escape rooms'; renderRoom(); scrollTo(0, 0); }
+  else { cur = null; $('#hub').hidden = false; $('#room').hidden = true; document.title = 'Julens escape rooms'; renderHub(); }
+}
+addEventListener('hashchange', route);
+
+/* ---------- rummet ---------- */
+function timerText(id) {
+  const e = elapsed(id), lim = S.set.limit * 60;
+  if (!lim) return { t: '⏱ ' + fmt(e), over: false };
+  const left = lim - e;
+  return left >= 0 ? { t: '⏳ ' + fmt(left), over: false } : { t: 'Övertid +' + fmt(-left), over: true };
+}
+function renderRoom() {
+  const rm = cur, r = R(rm.id), started = !!r.start;
+  const solvedN = rm.puzzles.filter(p => r.solved[p.id]).length, ready = solvedN === rm.puzzles.length;
+  const tt = timerText(rm.id);
+  $('#room').innerHTML = `
+  <div class="roomtop"><button class="iconbtn" id="back" type="button">← Kartan</button><h1>${esc(rm.title)}</h1>
+    <span class="pill ${tt.over ? 'over' : ''}" id="clock" aria-label="Tid">${tt.t}</span><span class="pill" title="Använda ledtrådar">💡 ${hintsUsed(rm.id)}</span></div>
+  <div class="story" style="--c1:${rm.c1};--c2:${rm.c2}"><div class="big" aria-hidden="true">${rm.icon}</div><div><h2>${esc(rm.sub)}</h2><p>${esc(rm.intro)}</p>
+    ${r.done ? `<p><b>Rummet är klart på ${fmt(r.time)}.</b></p><button class="btn gold" id="again" type="button">Visa resultat</button>` : started ? '' : `<button class="btn gold" id="startBtn" type="button">Starta klockan och börja</button>`}</div></div>
+  <h2 class="sec">Gåtor i rummet</h2>
+  <div class="objs">${rm.puzzles.map((p, i) => `<button class="obj ${r.solved[p.id] ? 'done' : ''}" type="button" data-p="${i}" ${started ? '' : 'disabled'}><span class="ic" aria-hidden="true">${p.icon}</span><span><b>${esc(p.title)}</b><small>${r.solved[p.id] ? 'Löst ✓' : 'Olöst'}</small></span></button>`).join('')}</div>
+  <h2 class="sec">Nyckelbitar</h2>
+  <div class="ring">${rm.puzzles.map(p => r.solved[p.id] ? `<span class="piece got">${esc(D(p.reward))}</span>` : `<span class="piece" aria-label="saknas">?</span>`).join('')}</div>
+  <div class="doorcard ${ready && !r.done ? 'ready' : ''}"><div class="ic" aria-hidden="true">🚪</div><div><h3>Slutdörren</h3><p>${r.done ? 'Dörren är öppen. Bra jobbat!' : ready ? 'Alla nyckelbitar är hittade. Lägg dem i rätt ordning för att öppna dörren!' : `Lös alla gåtor för att få alla nyckelbitar (${solvedN} av ${rm.puzzles.length}).`}</p></div>
+    <button class="btn ${ready ? 'gold' : ''}" id="doorBtn" type="button" ${ready && !r.done ? '' : 'disabled'}>Öppna dörren</button></div>`;
+  $('#back').addEventListener('click', () => go(''));
+  const sb = $('#startBtn'); if (sb) sb.addEventListener('click', () => { r.start = Date.now(); save(); sfx.ok(); renderRoom(); });
+  const ag = $('#again'); if (ag) ag.addEventListener('click', () => showWin(rm));
+  $$('.obj').forEach(b => b.addEventListener('click', () => openPuzzle(rm.puzzles[+b.dataset.p])));
+  $('#doorBtn').addEventListener('click', openDoor);
+}
+let timeUpShown = {};
+setInterval(() => {
+  if (!cur) return;
+  const c = $('#clock'); if (!c) return;
+  const tt = timerText(cur.id); c.textContent = tt.t; c.classList.toggle('over', tt.over);
+  if (tt.over && !timeUpShown[cur.id] && !R(cur.id).done && R(cur.id).start) { timeUpShown[cur.id] = 1; toast('Tiden är ute! Ni får fortsätta, men nu räknas övertid.'); sfx.bad(); }
+}, 1000);
+
+/* ---------- gåtor ---------- */
+function openPuzzle(p) {
+  const rm = cur, r = R(rm.id), L = T();
+  const done = r.solved[p.id];
+  openOv(`<button class="x" type="button" aria-label="${L.close}">×</button>
+    <h2 id="ovT"><span aria-hidden="true">${p.icon}</span> ${esc(p.title)}</h2>
+    <div class="ptext">${p.text}</div>${figure(p)}${tool(p)}
+    <div id="play">${done ? '' : play(p)}</div>
+    <p class="fb" id="fb" aria-live="polite"></p>
+    <div id="solvedBox">${done ? solvedHtml(p) : ''}</div>
+    ${done ? '' : `<div class="hints" id="hints"></div>`}`);
+  bindTool(p);
+  if (!done) { bind(p); renderHints(p); }
+}
+function solvedHtml(p) { return `<div class="solved"><span class="piece got">${esc(D(p.reward))}</span><b>${T().solved}: ${esc(D(p.reward))}</b></div>`; }
+function renderHints(p) {
+  const r = R(cur.id), n = r.hints[p.id] || 0, L = T(), box = $('#hints'); if (!box) return;
+  const pen = S.set.pen;
+  box.innerHTML = p.hints.slice(0, n).map((h, i) => `<div class="h"><b>${L.hint} ${i + 1}:</b> ${esc(h)}</div>`).join('') +
+    (n < p.hints.length ? `<button class="hintbtn" type="button" id="hintBtn">💡 ${L.hint} ${n + 1} (${pen ? '+' + (pen >= 60 ? pen / 60 + ' min' : pen + ' s') : L.free})</button>` : '');
+  const hb = $('#hintBtn');
+  if (hb) hb.addEventListener('click', () => { r.hints[p.id] = n + 1; r.pen += pen; save(); renderHints(p); const c = $('#clock'); });
+}
+function fb(msg, ok) { const f = $('#fb'); if (!f) return; f.textContent = msg; f.className = 'fb ' + (ok ? 'ok' : 'bad'); if (!ok) { f.classList.remove('shake'); void f.offsetWidth; f.classList.add('shake'); } }
+function fail(msg, pen = 0) {
+  const r = R(cur.id); if (pen) { r.pen += pen; save(); }
+  sfx.bad(); fb(msg + (pen ? ' (' + T().pen(pen) + ')' : ''), false);
+}
+function solve(p) {
+  const r = R(cur.id); r.solved[p.id] = true; save(); sfx.ok(); keyHandler = null;
+  $('#play').innerHTML = ''; $('#fb').textContent = ''; const h = $('#hints'); if (h) h.remove();
+  $('#solvedBox').innerHTML = solvedHtml(p) + `<div class="row"><button class="btn" type="button" id="cont">${cur.lang === 'en' ? 'Continue' : 'Fortsätt'}</button></div>`;
+  $('#cont').addEventListener('click', closeOv); $('#cont').focus();
+  if (cur.puzzles.every(q => r.solved[q.id])) toast(cur.lang === 'en' ? 'All key pieces found! Go to the final door.' : 'Alla nyckelbitar hittade! Gå till slutdörren.');
+}
+const answers = p => D(p.ans).split('|').map(norm);
+
+function figure(p) {
+  if (p.fig === 'clock') {
+    // riktig tid 2:45, ritas spegelvänd
+    const nums = Array.from({ length: 12 }, (_, i) => { const a = (i + 1) * Math.PI / 6; return `<text x="${(100 + 70 * Math.sin(a)).toFixed(1)}" y="${(100 - 70 * Math.cos(a) + 7).toFixed(1)}" text-anchor="middle" font-size="19" font-family="Georgia" fill="#2c4d5c">${i + 1}</text>`; }).join('');
+    const hand = (deg, len, w, c) => { const a = deg * Math.PI / 180; return `<line x1="100" y1="100" x2="${(100 + len * Math.sin(a)).toFixed(1)}" y2="${(100 - len * Math.cos(a)).toFixed(1)}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`; };
+    return `<div class="fig"><svg viewBox="0 0 200 200" width="240" height="240" role="img" aria-label="En spegelvänd urtavla. Timvisaren pekar strax efter 9 och minutvisaren pekar på 3."><rect width="200" height="200" rx="24" fill="#d8eef7"/><g transform="translate(200,0) scale(-1,1)"><circle cx="100" cy="100" r="88" fill="#fff" stroke="#9cc3d6" stroke-width="6"/>${nums}${hand(82.5, 45, 7, '#244452')}${hand(270, 66, 4, '#c8283a')}<circle cx="100" cy="100" r="6" fill="#244452"/></g></svg></div>`;
+  }
+  if (p.fig === 'gable') return `<div class="fig"><svg viewBox="0 0 260 250" width="260" height="250" role="img" aria-label="Gavel: rektangel 10 cm bred och 8 cm hög med en triangel ovanpå som är 6 cm hög"><polygon points="40,100 130,30 220,100" fill="#c98b4f" stroke="#7a4a24" stroke-width="3"/><rect x="40" y="100" width="180" height="120" fill="#d9a066" stroke="#7a4a24" stroke-width="3"/><path d="M110,220 V180 a20,20 0 0 1 40,0 V220" fill="#7a4a24"/><path d="M40,100 q22,10 45,0 q22,10 45,0 q22,10 45,0 q22,10 45,0" fill="none" stroke="#fff" stroke-width="4"/><line x1="130" y1="30" x2="130" y2="100" stroke="#c8283a" stroke-dasharray="5 4" stroke-width="2"/><text x="136" y="72" font-size="15" fill="#c8283a" font-weight="700">6 cm</text><text x="130" y="240" font-size="15" text-anchor="middle" font-weight="700">10 cm</text><text x="232" y="165" font-size="15" font-weight="700">8</text><text x="232" y="182" font-size="15" font-weight="700">cm</text></svg></div>`;
+  return '';
+}
+function tool(p) {
+  if (p.tool === 'caesar') return `<div class="tool"><h3>Chifferhjulet</h3><div class="row" style="margin:0 0 8px"><button class="btn ghost" type="button" id="cm">−</button><b id="ck">Förskjutning: 0</b><button class="btn ghost" type="button" id="cp">+</button></div><div class="strip" id="cs"></div><small>Övre raden: bokstaven i lappen. Undre raden: vad den betyder.</small></div>`;
+  if (p.tool === 'morse') { const M = {A:'.-',B:'-...',C:'-.-.',D:'-..',E:'.',F:'..-.',G:'--.',H:'....',I:'..',J:'.---',K:'-.-',L:'.-..',M:'--',N:'-.',O:'---',P:'.--.',Q:'--.-',R:'.-.',S:'...',T:'-',U:'..-',V:'...-',W:'.--',X:'-..-',Y:'-.--',Z:'--..','Å':'.--.-','Ä':'.-.-','Ö':'---.'}; return `<div class="tool"><h3>Morsetabell</h3><div class="mt">${Object.entries(M).map(([k, v]) => `<span>${k} ${v}</span>`).join('')}</div><div class="row"><button class="btn ghost" type="button" id="mplay">▶ Lyssna på signalen</button></div></div>`; }
+  if (p.tool === 'a1z26') return `<div class="tool"><h3>Number code</h3><div class="mt">${[...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map((c, i) => `<span>${i + 1} = ${c}</span>`).join('')}</div></div>`;
+  if (p.tool === 'logic') { const g = p.lg; const th = [...g.a, ...g.b].map(x => `<th scope="col">${x}</th>`).join(''); return `<div class="tool"><h3>Logikrutnät (klicka för ✗ och ✓)</h3><div class="scroll"><table class="lg"><thead><tr><th></th>${th}</tr></thead><tbody>${g.rows.map(rw => `<tr><th scope="row">${rw}</th>${[...g.a, ...g.b].map((_, j) => `<td class="${j === g.a.length ? 'sep' : ''}"><button type="button" aria-label="${rw} ${[...g.a, ...g.b][j]}"></button></td>`).join('')}</tr>`).join('')}</tbody></table></div></div>`; }
+  return '';
+}
+function bindTool(p) {
+  if (p.tool === 'caesar') {
+    let k = 0; const draw = () => { $('#ck').textContent = 'Förskjutning: ' + k; $('#cs').innerHTML = [...SWE].map((c, i) => `<span>${c}</span>`).join('') + [...SWE].map((c, i) => `<span class="k">${SWE[(i - k + 29) % 29]}</span>`).join(''); $('#cs').style.gridTemplateRows = 'auto auto'; };
+    $('#cs').style.gridAutoFlow = 'column'; $('#cs').style.gridTemplateRows = 'auto auto';
+    const drawCols = () => { $('#ck').textContent = 'Förskjutning: ' + k; $('#cs').innerHTML = [...SWE].map((c, i) => `<span>${c}</span><span class="k">${SWE[(i - k + 29) % 29]}</span>`).join(''); };
+    $('#cm').addEventListener('click', () => { k = (k + 28) % 29; sfx.tick(); drawCols(); });
+    $('#cp').addEventListener('click', () => { k = (k + 1) % 29; sfx.tick(); drawCols(); });
+    drawCols();
+  }
+  if (p.tool === 'morse') $('#mplay').addEventListener('click', () => { if (!S.set.sound) toast('Ljudet är avstängt. Slå på det på kartan.'); playMorse(p.morse); });
+  if (p.tool === 'logic') $$('.lg td button').forEach(b => b.addEventListener('click', () => { b.textContent = b.textContent === '' ? '✗' : b.textContent === '✗' ? '✓' : ''; }));
+}
+
+function play(p) {
+  const L = T();
+  switch (p.type) {
+    case 'text': return `<form class="ans" id="f"><input id="ai" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${esc(p.ph || '')}" aria-label="Svar" autofocus><button class="btn" type="submit">${L.answer}</button></form>`;
+    case 'code': return `<div class="wheels">${[...D(p.ans)].map((_, i) => `<div class="wheel"><button type="button" data-i="${i}" data-s="1" aria-label="Siffra ${i + 1} upp">▲</button><output id="w${i}" tabindex="0" aria-label="Siffra ${i + 1}">0</output><button type="button" data-i="${i}" data-s="-1" aria-label="Siffra ${i + 1} ner">▼</button></div>`).join('')}<button class="btn" type="button" id="open">🔓 ${cur.lang === 'en' ? 'Open' : 'Öppna'}</button></div><small style="color:var(--psoft)">Klicka på pilarna eller markera en siffra och skriv.</small>`;
+    case 'choice': return `<div class="opts">${p.options.map((o, i) => `<button class="opt" type="button" data-o="${i}">${esc(o)}</button>`).join('')}</div>`;
+    case 'order': return `<ol class="olist" id="ol"></ol><button class="btn" type="button" id="chk">${L.check}</button>`;
+    case 'match': return `<div class="mgrid"><div class="mcol" id="ml"></div><div class="mcol" id="mr"></div></div><div class="row"><button class="btn" type="button" id="chk" disabled>${L.check}</button></div>`;
+    case 'lights': return `<div class="lights" id="lg" style="grid-template-columns:repeat(${p.n},1fr)"></div><div class="row" style="justify-content:center"><button class="btn ghost" type="button" id="rs">${L.reset}</button></div>`;
+    case 'bells': return `<div class="bells">${p.bells.map((b, i) => `<button class="bell" type="button" data-b="${i}"><svg viewBox="0 0 70 78" aria-hidden="true"><circle cx="35" cy="7" r="5" fill="none" stroke="#6b5a45" stroke-width="3"/><path d="M35,12 C18,12 14,30 14,46 C14,56 8,60 6,64 H64 C62,60 56,56 56,46 C56,30 52,12 35,12Z" fill="${b.c}" stroke="#0004" stroke-width="2"/><path d="M24,24 C20,32 20,42 20,50" stroke="#fff8" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="35" cy="70" r="6" fill="#6b5a45"/></svg>${esc(b.k[0].toUpperCase() + b.k.slice(1))}</button>`).join('')}</div><div class="seq" id="seq" aria-live="polite"></div><div class="row" style="justify-content:center"><button class="btn ghost" type="button" id="rs">${L.reset}</button></div>`;
+    case 'switches': return `<div class="levers">${p.weights.map((w, i) => `<button class="lever" type="button" data-i="${i}" aria-pressed="false"><b>${w}</b><span class="tr"><span class="kn"></span></span><small>ner</small></button>`).join('')}</div><div class="row" style="justify-content:center"><button class="btn" type="button" id="go">⚙️ ${L.start}</button></div>`;
+    case 'map': return `<table class="map"><thead><tr><th></th>${[...p.cols].map(c => `<th scope="col">${c}</th>`).join('')}</tr></thead><tbody>${Array.from({ length: p.rows }, (_, k) => { const row = p.rows - k; return `<tr><th scope="row">${row}</th>${[...p.cols].map(c => `<td><button type="button" data-c="${c}${row}" aria-label="Ruta ${c}${row}">${p.cells[c + row] || ''}</button></td>`).join('')}</tr>`; }).join('')}</tbody></table>`;
+    case 'wordle': { const k1 = p.kb === 'sv' ? ['QWERTYUIOPÅ', 'ASDFGHJKLÖÄ', 'ZXCVBNM'] : ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'];
+      return `<div class="wd" id="wd">${Array.from({ length: 6 }, (_, r) => `<div class="r">${Array.from({ length: 5 }, (_, c) => `<div class="c" id="c${r}${c}"></div>`).join('')}</div>`).join('')}</div><div class="kb" id="kb">${k1.map((row, ri) => `<div class="kr">${ri === 2 ? `<button type="button" class="w" data-k="Enter">${cur.lang === 'en' ? 'Enter' : 'Klar'}</button>` : ''}${[...row].map(ch => `<button type="button" data-k="${ch}">${ch}</button>`).join('')}${ri === 2 ? `<button type="button" class="w" data-k="Backspace" aria-label="Sudda">⌫</button>` : ''}</div>`).join('')}</div>`; }
+  }
+  return '';
+}
+
+function bind(p) {
+  const L = T();
+  if (p.type === 'text') {
+    $('#f').addEventListener('submit', e => { e.preventDefault(); const v = norm($('#ai').value); if (!v) return; if (answers(p).includes(v)) solve(p); else { fail(L.wrong); $('#ai').select(); } });
+  }
+  if (p.type === 'code') {
+    const n = D(p.ans).length, v = Array(n).fill(0);
+    const show = () => v.forEach((d, i) => $('#w' + i).textContent = d);
+    $$('.wheel button').forEach(b => b.addEventListener('click', () => { const i = +b.dataset.i; v[i] = (v[i] + +b.dataset.s + 10) % 10; sfx.tick(); show(); }));
+    $$('.wheel output').forEach((o, i) => o.addEventListener('keydown', e => {
+      if (/^[0-9]$/.test(e.key)) { v[i] = +e.key; show(); sfx.tick(); const nx = $('#w' + (i + 1)); (nx || $('#open')).focus(); e.preventDefault(); }
+      else if (e.key === 'ArrowUp') { v[i] = (v[i] + 1) % 10; show(); e.preventDefault(); }
+      else if (e.key === 'ArrowDown') { v[i] = (v[i] + 9) % 10; show(); e.preventDefault(); }
+      else if (e.key === 'Enter') $('#open').click();
+    }));
+    $('#open').addEventListener('click', () => { if (v.join('') === D(p.ans)) solve(p); else { fail(L.wrong); $('.wheels').classList.remove('shake'); void $('.wheels').offsetWidth; $('.wheels').classList.add('shake'); } });
+    setTimeout(() => $('#w0').focus(), 40);
+  }
+  if (p.type === 'choice') {
+    $$('.opt').forEach(b => b.addEventListener('click', () => { if (p.options[+b.dataset.o] === D(p.ans)) solve(p); else { b.disabled = true; fail(L.wrong, 30); } }));
+  }
+  if (p.type === 'order') {
+    const sol = D(p.ans).split('|');
+    let list = p.items.slice(); if (list.join('|') === sol.join('|')) list = shuf(list);
+    const draw = (focusIdx, dir) => {
+      $('#ol').innerHTML = list.map((it, i) => `<li>${p.labels ? `<span class="lab">${p.labels[i]}</span>` : `<span class="lab">${i + 1}.</span>`}<span class="tx">${esc(it)}</span><button type="button" data-i="${i}" data-d="-1" aria-label="Flytta upp ${esc(it)}" ${i ? '' : 'disabled'}>▲</button><button type="button" data-i="${i}" data-d="1" aria-label="Flytta ner ${esc(it)}" ${i < list.length - 1 ? '' : 'disabled'}>▼</button></li>`).join('');
+      $$('#ol button').forEach(b => b.addEventListener('click', () => { const i = +b.dataset.i, d = +b.dataset.d, j = i + d; [list[i], list[j]] = [list[j], list[i]]; sfx.tick(); draw(j, d); }));
+      if (focusIdx != null) { const t = $(`#ol button[data-i="${focusIdx}"][data-d="${dir}"]`) || $(`#ol button[data-i="${focusIdx}"]:not(:disabled)`); t && t.focus(); }
+    };
+    draw();
+    $('#chk').addEventListener('click', () => { if (list.join('|') === sol.join('|')) solve(p); else { const ok = list.filter((x, i) => x === sol[i]).length; fail(L.wrong + (cur.lang === 'en' ? ` ${ok} of ${sol.length} are in the right place.` : ` ${ok} av ${sol.length} står på rätt plats.`)); } });
+  }
+  if (p.type === 'match') {
+    const cols = ['#c8283a', '#2f8f5b', '#2a6f97', '#b8901f', '#7a4a24', '#7b3fa0'];
+    const right = shuf(p.pairs.map((x, i) => i)); const link = {}; let sel = null;
+    const draw = () => {
+      $('#ml').innerHTML = p.pairs.map((x, i) => `<button class="mi ${p.bigLeft ? 'big' : ''} ${sel === i ? 'sel' : ''}" type="button" data-l="${i}">${esc(x[0])}${link[i] != null ? `<span class="tag" style="background:${cols[i]}">${i + 1}</span>` : ''}</button>`).join('');
+      $('#mr').innerHTML = right.map(j => { const li = Object.keys(link).find(k => link[k] === j); return `<button class="mi" type="button" data-r="${j}">${esc(p.pairs[j][1])}${li != null ? `<span class="tag" style="background:${cols[li]}">${+li + 1}</span>` : ''}</button>`; }).join('');
+      $$('#ml .mi').forEach(b => b.addEventListener('click', () => { sel = +b.dataset.l; sfx.tick(); draw(); $(`#ml [data-l="${sel}"]`).focus(); }));
+      $$('#mr .mi').forEach(b => b.addEventListener('click', () => { if (sel == null) { fb(cur.lang === 'en' ? 'Click on the left side first.' : 'Klicka först på något i vänstra kolumnen.', false); return; } const j = +b.dataset.r; for (const k in link) if (link[k] === j) delete link[k]; link[sel] = j; sfx.tick(); const nxt = p.pairs.findIndex((_, i) => link[i] == null); sel = nxt >= 0 ? nxt : null; draw(); $('#fb').textContent = ''; }));
+      $('#chk').disabled = Object.keys(link).length !== p.pairs.length;
+    };
+    sel = 0; draw();
+    $('#chk').addEventListener('click', () => { const ok = p.pairs.filter((_, i) => link[i] === i).length; if (ok === p.pairs.length) solve(p); else fail(L.pairs(ok, p.pairs.length)); });
+  }
+  if (p.type === 'lights') {
+    const n = p.n; let st;
+    const press = (s, r, c) => [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([a, b]) => { const y = r + a, x = c + b; if (y >= 0 && y < n && x >= 0 && x < n) s[y * n + x] ^= 1; });
+    const reset = () => { st = Array(n * n).fill(1); p.presses.forEach(([r, c]) => press(st, r, c)); draw(); };
+    const draw = () => { $('#lg').innerHTML = st.map((v, i) => `<button class="lamp ${v ? 'on' : ''}" type="button" data-i="${i}" aria-label="Lykta rad ${Math.floor(i / n) + 1} kolumn ${i % n + 1}, ${v ? 'tänd' : 'släckt'}"></button>`).join(''); $$('#lg .lamp').forEach(b => b.addEventListener('click', () => { const i = +b.dataset.i; press(st, Math.floor(i / n), i % n); tone(400 + i * 30, .12, 'triangle', .08); draw(); $(`#lg [data-i="${i}"]`).focus(); if (st.every(Boolean)) setTimeout(() => solve(p), 350); })); };
+    $('#rs').addEventListener('click', reset); reset();
+  }
+  if (p.type === 'bells') {
+    const sol = D(p.ans).split('|'); let seq = [];
+    const draw = () => $('#seq').innerHTML = seq.map(i => `<i style="background:${p.bells[i].c}"></i>`).join('') + Array(sol.length - seq.length).fill('<i style="background:transparent"></i>').join('');
+    draw();
+    $$('.bell').forEach(b => b.addEventListener('click', () => {
+      if (seq.length >= sol.length) return;
+      const i = +b.dataset.b; sfx.bell(p.bells[i].f); b.classList.remove('ring'); void b.offsetWidth; b.classList.add('ring');
+      seq.push(i); draw();
+      if (seq.length === sol.length) {
+        if (seq.map(x => p.bells[x].k).join('|') === sol.join('|')) setTimeout(() => solve(p), 900);
+        else setTimeout(() => { fail(L.bellwrong); seq = []; draw(); }, 700);
+      }
+    }));
+    $('#rs').addEventListener('click', () => { seq = []; draw(); $('#fb').textContent = ''; });
+  }
+  if (p.type === 'switches') {
+    const up = p.weights.map(() => false);
+    $$('.lever').forEach(b => b.addEventListener('click', () => { const i = +b.dataset.i; up[i] = !up[i]; b.classList.toggle('up', up[i]); b.setAttribute('aria-pressed', up[i]); $('small', b).textContent = up[i] ? 'upp' : 'ner'; tone(up[i] ? 500 : 350, .08, 'square', .04); }));
+    $('#go').addEventListener('click', () => { const sum = p.weights.reduce((a, w, i) => a + (up[i] ? w : 0), 0); if (String(sum) === D(p.ans)) solve(p); else fail(L.lever); });
+  }
+  if (p.type === 'map') {
+    $$('.map td button').forEach(b => b.addEventListener('click', () => { if (b.dataset.c === D(p.ans)) { b.textContent = p.found; setTimeout(() => solve(p), 500); } else { b.classList.add("miss"); if (!b.textContent) b.textContent = '✗'; fail(L.map, 30); } }));
+  }
+  if (p.type === 'wordle') {
+    const word = D(p.ans).toUpperCase(); let row = 0, guess = '', over = false;
+    const valid = p.kb === 'sv' ? /^[A-ZÅÄÖ]$/ : /^[A-Z]$/;
+    const paint = () => { for (let c = 0; c < 5; c++) $(`#c${row}${c}`).textContent = guess[c] || ''; };
+    const key = k => {
+      if (over) return;
+      if (k === 'Enter') {
+        if (guess.length < 5) { fb(L.notword, false); return; }
+        const res = Array(5).fill('n'), pool = {};
+        for (let i = 0; i < 5; i++) { if (guess[i] === word[i]) res[i] = 'g'; else pool[word[i]] = (pool[word[i]] || 0) + 1; }
+        for (let i = 0; i < 5; i++) if (res[i] !== 'g' && pool[guess[i]]) { res[i] = 'y'; pool[guess[i]]--; }
+        res.forEach((r, i) => { $(`#c${row}${i}`).classList.add(r); const kb = $(`#kb [data-k="${guess[i]}"]`); if (kb && !kb.classList.contains('g')) { if (r === 'g') { kb.classList.remove('y', 'n'); kb.classList.add('g'); } else if (r === 'y') { kb.classList.remove('n'); kb.classList.add('y'); } else if (!kb.classList.contains('y')) kb.classList.add('n'); } });
+        $('#fb').textContent = '';
+        if (guess === word) { over = true; setTimeout(() => solve(p), 700); return; }
+        row++; guess = '';
+        if (row === 6) { over = true; fail(L.fail6); setTimeout(() => { $$('#wd .c').forEach(c => { c.textContent = ''; c.className = 'c'; }); $$('#kb button').forEach(b => b.classList.remove('g', 'y', 'n')); row = 0; over = false; }, 2200); }
+        return;
+      }
+      if (k === 'Backspace') { guess = guess.slice(0, -1); paint(); return; }
+      const ch = k.toUpperCase();
+      if (valid.test(ch) && guess.length < 5) { guess += ch; tone(500, .03, 'square', .02); paint(); }
+    };
+    $$('#kb button').forEach(b => b.addEventListener('click', () => key(b.dataset.k)));
+    keyHandler = e => { if (e.ctrlKey || e.metaKey || e.altKey) return; if (e.key === 'Enter' || e.key === 'Backspace' || e.key.length === 1) { if (e.target.closest && e.target.closest('#kb') && e.key === 'Enter') return; key(e.key); e.preventDefault(); } };
+  }
+}
+
+/* ---------- slutdörr ---------- */
+function openDoor() {
+  const rm = cur, word = D(rm.exit);
+  const pieces = shuf(rm.puzzles.map(p => D(p.reward)).map((t, i) => ({ t, i })));
+  let placed = [];
+  openOv(`<button class="x" type="button" aria-label="Stäng">×</button><h2 id="ovT">🚪 Slutdörren</h2><p class="ptext">${esc(rm.riddle)}</p><div class="slots" id="slots"></div><div class="tray" id="tray"></div><p class="fb" id="fb" aria-live="polite"></p><div class="row"><button class="btn ghost" type="button" id="clr">${rm.lang === 'en' ? 'Clear' : 'Töm'}</button></div>`);
+  const draw = () => {
+    $('#slots').innerHTML = rm.puzzles.map((_, k) => placed[k] != null ? `<button class="slot f" type="button" data-k="${k}" aria-label="Ta bort ${esc(pieces[placed[k]].t)}">${esc(pieces[placed[k]].t)}</button>` : `<button class="slot" type="button" disabled aria-label="Tom plats"></button>`).join('');
+    $('#tray').innerHTML = pieces.map((pc, j) => `<button class="piece" type="button" data-j="${j}" ${placed.includes(j) ? 'disabled' : ''}>${esc(pc.t)}</button>`).join('');
+    $$('#tray .piece').forEach(b => b.addEventListener('click', () => { placed.push(+b.dataset.j); sfx.tick(); draw(); check(); }));
+    $$('#slots .slot.f').forEach(b => b.addEventListener('click', () => { placed.splice(+b.dataset.k, 1); draw(); }));
+  };
+  const check = () => {
+    if (placed.length !== pieces.length) return;
+    const w = placed.map(j => pieces[j].t).join('');
+    if (w === word) { setTimeout(() => finish(rm), 400); }
+    else { fail(rm.lang === 'en' ? `${w} – that is not it. Try another order!` : `${w} – det blev inte rätt. Prova en annan ordning!`); }
+  };
+  $('#clr').addEventListener('click', () => { placed = []; draw(); $('#fb').textContent = ''; });
+  draw();
+}
+function finish(rm) {
+  const r = R(rm.id); r.time = Math.round(elapsed(rm.id)); r.done = true; save();
+  sfx.win(); confetti(); showWin(rm);
+}
+function showWin(rm) {
+  const r = R(rm.id), h = hintsUsed(rm.id), en = rm.lang === 'en';
+  openOv(`<button class="x" type="button" aria-label="Stäng">×</button><div class="win"><div class="big" aria-hidden="true">${rm.icon}</div><h2 id="ovT" style="padding:0">${en ? 'You made it!' : 'Ni tog er ut!'}</h2><p>${en ? 'The password was' : 'Slutordet var'} <b>${esc(D(rm.exit))}</b>.</p><div class="stars" aria-label="${stars(h).split('★').length - 1} stjärnor">${stars(h)}</div><p><b>${en ? 'Time' : 'Tid'}: ${fmt(r.time)}</b> · ${en ? 'Hints used' : 'Ledtrådar'}: ${h}</p>${allDone() && !S.meta ? '<p><b>Alla fem rum är klara! Stjärnan över byn kan nu tändas. Gå tillbaka till kartan.</b></p>' : ''}<div class="row" style="justify-content:center"><button class="btn gold" type="button" id="dip">📜 Diplom</button><button class="btn" type="button" id="map">Till kartan</button></div></div>`);
+  $('#dip').addEventListener('click', () => diploma(rm.title, `${en ? 'Time' : 'Tid'}: ${fmt(r.time)} · Ledtrådar: ${h} · ${stars(h)}`));
+  $('#map').addEventListener('click', () => go(''));
+}
+function diploma(title, line) {
+  const d = new Date().toLocaleDateString('sv-SE', { day: 'numeric', month: 'long', year: 'numeric' });
+  openOv(`<button class="x noprint" type="button" aria-label="Stäng">×</button><div class="dip"><div style="font-size:50px" aria-hidden="true">🎄</div><h2 id="ovT">Diplom</h2><p>Det här laget har klarat escape roomet</p><h3 style="font-size:28px">${esc(title)}</h3><p>${esc(line)}</p><div class="line"></div><p>Lagets namn</p><p style="color:#5a6660">${d}</p></div><div class="row noprint"><button class="btn" type="button" id="pr">🖨️ Skriv ut</button><span style="color:var(--psoft);font-size:15px">Fungerar inte utskrift? Ta en skärmbild.</span></div>`, 'printme');
+  $('#pr').addEventListener('click', () => { try { window.print(); } catch (e) { toast('Utskrift stöds inte här. Ta en skärmbild i stället.'); } });
+}
+
+/* ---------- bonusrum ---------- */
+function openMeta() {
+  cur = null;
+  const open = allDone() || S.metaOpen;
+  if (!open) { openOv(`<button class="x" type="button" aria-label="Stäng">×</button><h2 id="ovT">⭐ Stjärnan i toppen</h2><p>Stjärnan över byn har slocknat. Den kan bara tändas när alla fem rum är klara.</p><p><b>${ROOMS.filter(rm => R(rm.id).done).length} av 5 rum klara.</b></p>`); return; }
+  const words = ROOMS.map(rm => R(rm.id).done ? D(rm.exit) : '?');
+  if (S.meta) { openOv(`<button class="x" type="button" aria-label="Stäng">×</button><div class="win"><div class="big" aria-hidden="true">⭐</div><h2 id="ovT" style="padding:0">Stjärnan lyser!</h2><p>Nissen vaktar stjärnan och julen är räddad. God jul!</p><div class="row" style="justify-content:center"><button class="btn gold" type="button" id="dip">📜 Diplom</button></div></div>`); $('#dip').addEventListener('click', () => diploma('Alla fem julrum och Stjärnan i toppen', 'Julen är räddad!')); return; }
+  openOv(`<button class="x" type="button" aria-label="Stäng">×</button><h2 id="ovT">⭐ Stjärnan i toppen</h2><p class="ptext">Över Nordpolen hänger den stora julstjärnan, men den har slocknat. Den tänds bara när någon säger namnet på stjärnans väktare. Ni har samlat fem slutord, i kartans ordning från vänster till höger:</p><div class="eqs" style="font-size:22px">${words.map(esc).join(' · ')}</div><p>Ta första bokstaven i varje ord. Vem vaktar stjärnan?</p><form class="ans" id="f"><input id="ai" autocomplete="off" aria-label="Svar" autofocus><button class="btn gold" type="submit">Tänd stjärnan</button></form><p class="fb" id="fb" aria-live="polite"></p>`);
+  $('#f').addEventListener('submit', e => { e.preventDefault(); if (D(META.ans).split('|').includes(norm($('#ai').value))) { S.meta = true; save(); sfx.win(); confetti(); closeOv(); renderHub(); setTimeout(() => { $('#bigstar').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' }); toast('⭐ Stjärnan lyser! Julen är räddad. God jul!'); }, 200); } else { sfx.bad(); fb('Inte rätt. Försök igen!', false); } });
+}
+
+/* ---------- lärarläge ---------- */
+let teacherOk = false;
+function facitAns(p) {
+  const a = p.ans ? D(p.ans) : '';
+  switch (p.type) {
+    case 'text': return a.split('|')[0];
+    case 'order': case 'bells': return a.split('|').join(' → ');
+    case 'match': return p.pairs.map(x => x[0] + ' = ' + x[1].split(' – ')[0]).join(' · ');
+    case 'lights': return 'Tryck på ' + p.presses.map(([r, c]) => `rad ${r + 1} kol ${c + 1}`).join(', ');
+    case 'switches': return a + ' (' + p.weights.filter((w, i) => (+a & w) && true).join(' + ') + ')';
+    default: return a;
+  }
+}
+function openTeacher() {
+  cur = null;
+  if (!teacherOk) {
+    openOv(`<button class="x" type="button" aria-label="Stäng">×</button><h2 id="ovT">Lärarläge</h2><p>Skriv lärarkoden för att se facit och inställningar.</p><form class="ans" id="f"><input id="ai" class="pin" inputmode="numeric" type="password" aria-label="Lärarkod" autofocus><button class="btn" type="submit">Öppna</button></form><p class="fb" id="fb" aria-live="polite"></p>`);
+    $('#f').addEventListener('submit', e => { e.preventDefault(); if ($('#ai').value.trim() === D(PIN)) { teacherOk = true; openTeacher(); } else fb('Fel kod.', false); });
+    return;
+  }
+  const opt = (v, cur, lab) => `<option value="${v}" ${+cur === v ? 'selected' : ''}>${lab}</option>`;
+  openOv(`<button class="x" type="button" aria-label="Stäng">×</button><h2 id="ovT">Lärarläge</h2>
+  <div class="tset">
+    <label>Tidsgräns per rum: <select id="sLim">${opt(0, S.set.limit, 'Ingen (klockan räknar uppåt)')}${[20, 30, 40, 45, 60].map(m => opt(m, S.set.limit, m + ' minuter')).join('')}</select></label>
+    <label>Tidstillägg per ledtråd: <select id="sPen">${opt(0, S.set.pen, 'Inget')}${opt(30, S.set.pen, '30 sekunder')}${opt(60, S.set.pen, '1 minut')}${opt(120, S.set.pen, '2 minuter')}</select></label>
+    <label><input type="checkbox" id="sSnd" ${S.set.sound ? 'checked' : ''}> Ljudeffekter</label>
+  </div>
+  <p style="color:var(--psoft);font-size:15px">Inställningarna och framstegen sparas bara i den här webbläsaren. Varje elevgrupp behöver alltså ställas in på sin egen dator, eller så kör ni med standardinställningarna.</p>
+  <h3 style="margin-top:16px">Facit</h3>
+  ${ROOMS.map(rm => `<details class="fac"><summary>${rm.icon} ${esc(rm.title)} – slutord: ${esc(D(rm.exit))}</summary><dl>${rm.puzzles.map(p => `<dt>${p.icon} ${esc(p.title)} → nyckelbit ${esc(D(p.reward))}</dt><dd>Svar: <span class="a">${esc(facitAns(p))}</span></dd><dd>${esc(D(p.why))}</dd>`).join('')}</dl><div class="row"><button class="btn ghost" type="button" data-reset="${rm.id}">Nollställ ${esc(rm.title)}</button></div></details>`).join('')}
+  <details class="fac"><summary>⭐ Stjärnan i toppen – svar: NISSE</summary><p>${esc(META.why)}</p></details>
+  <div class="row"><button class="btn ghost" type="button" id="unlock">Lås upp bonusrummet</button><button class="btn" type="button" id="resetAll">Nollställ allt</button></div>
+  <p class="fb" id="fb" aria-live="polite"></p>`);
+  $('#sLim').addEventListener('change', e => { S.set.limit = +e.target.value; save(); });
+  $('#sPen').addEventListener('change', e => { S.set.pen = +e.target.value; save(); });
+  $('#sSnd').addEventListener('change', e => { S.set.sound = e.target.checked; save(); });
+  $$('[data-reset]').forEach(b => b.addEventListener('click', () => { delete S.rooms[b.dataset.reset]; save(); timeUpShown = {}; fb('Rummet är nollställt.', true); }));
+  $('#unlock').addEventListener('click', () => { S.metaOpen = true; save(); fb('Bonusrummet är upplåst.', true); });
+  let armed = false;
+  $('#resetAll').addEventListener('click', e => { if (!armed) { armed = true; e.target.textContent = 'Klicka igen för att bekräfta'; return; } const set = S.set; S = fresh(); S.set = set; save(); timeUpShown = {}; fb('Allt är nollställt.', true); e.target.textContent = 'Nollställ allt'; armed = false; });
+}
+if (new URLSearchParams(location.search).has('larare')) setTimeout(openTeacher, 100);
+
+if (!reduce) initSnow();
+route();
+}
+</script>
+</body>
+</html>
