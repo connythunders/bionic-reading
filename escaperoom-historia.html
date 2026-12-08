@@ -81,6 +81,10 @@ input[type=text]{font:inherit;padding:8px 12px;border:2px solid var(--line);bord
 .cert h2{font-size:2rem;color:var(--accent)}
 .cert .name{font-size:2rem;font-weight:800;border-bottom:3px solid var(--gold);display:inline-block;padding:0 20px}
 canvas#fx{position:fixed;inset:0;pointer-events:none;z-index:99}
+.pause{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:20px}
+.pause[hidden]{display:none}
+.hint-t{flex:1 1 260px}
+h3:focus{outline:none}
 @media print{body{background:#fff}.no-print{display:none!important}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -90,12 +94,14 @@ canvas#fx{position:fixed;inset:0;pointer-events:none;z-index:99}
 <div class="wrap">
   <header class="top no-print">
     <h1>⏳ Tidsportalen <small style="font-weight:400;color:var(--soft)">· Historia 1a1</small></h1>
-    <span class="pill" id="tm" aria-label="Tid">⏱️ 00:00</span>
+    <span class="pill" id="tm" title="Tid inklusive tillägg för ledtrådar">⏱️ 00:00</span>
     <span class="pill" id="ky">🗝️ 0/5</span>
+    <button class="btn ghost" id="pauseBtn" aria-pressed="false">⏸ Paus</button>
     <button class="btn ghost" id="resetBtn">Börja om</button>
   </header>
   <main id="app"></main>
 </div>
+<div class="pause no-print" id="pauseScr" hidden><div class="card" style="text-align:center;max-width:420px"><div style="font-size:3rem">⏸</div><h2>Pausat</h2><p>Klockan står still. Pussel och läsning är dolda under pausen.</p><button class="btn" id="resumeBtn">▶ Fortsätt</button></div></div>
 <script>
 'use strict';
 const KEY='escaperoom-historia:v1';
@@ -109,7 +115,7 @@ const app=$('#app');
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]];}return a;};
 const fmt=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
-let FINISHED=false;
+let FINISHED=!!S.final, PAUSED=false;
 
 function confetti(){
   if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
@@ -125,7 +131,13 @@ function upd(){
   $('#ky').textContent='🗝️ '+keysN()+'/'+ROOMS.length;
 }
 const keysN=()=>ROOMS.filter(r=>S.rooms[r.id]&&S.rooms[r.id].lock).length;
-setInterval(()=>{ if(document.hidden||FINISHED)return; S.t++; upd(); if(S.t%5===0)save(); },1000);
+setInterval(()=>{ if(document.hidden||FINISHED||PAUSED)return; S.t++; upd(); if(S.t%5===0)save(); },1000);
+addEventListener('pagehide',save);
+document.addEventListener('visibilitychange',()=>{ if(document.hidden)save(); });
+function setPause(on){
+  PAUSED=on; $('#pauseScr').hidden=!on; $('#pauseBtn').setAttribute('aria-pressed',on);
+  if(on){save();$('#resumeBtn').focus();} else $('#pauseBtn').focus();
+}
 
 /* ---------- pusseltyper ---------- */
 const miss=()=>{S.miss++;save();};
@@ -136,9 +148,10 @@ function mc(box,P,done){
   const Q=shuffle(P.qs);let i=0;
   (function show(){
     const q=Q[i];
-    box.innerHTML=`<div class="bar"><i style="width:${i/Q.length*100}%"></i></div><p><b>Fråga ${i+1} av ${Q.length}</b></p><h3>${q.q}</h3>
+    box.innerHTML=`<div class="bar"><i style="width:${i/Q.length*100}%"></i></div><p><b>Fråga ${i+1} av ${Q.length}</b></p><h3 tabindex="-1">${q.q}</h3>
       <div class="opts">${shuffle(q.o.map((t,k)=>({t,k}))).map(o=>`<button class="opt" data-k="${o.k}">${o.t}</button>`).join('')}</div><div class="fb" aria-live="polite"></div><div class="nx"></div>`;
     const fb=$('.fb',box);
+    if(i>0)$('h3',box).focus();
     box.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
       if(+b.dataset.k===0){
         b.classList.add('right');box.querySelectorAll('.opt').forEach(x=>x.disabled=true);
@@ -199,15 +212,17 @@ function match(box,P,done){
 
 /* sort: P.cats [[namn,färg]], P.items [[text,kategori,förklaring]] */
 function sort(box,P,done){
-  const Q=shuffle(P.items);let i=0;
+  const Q=shuffle(P.items);let i=0,wrongHere=0;
   (function show(){
-    box.innerHTML=`<p>${P.prompt}</p><div class="bar"><i style="width:${i/Q.length*100}%"></i></div><h3>${Q[i][0]}</h3>
+    wrongHere=0;
+    box.innerHTML=`<p>${P.prompt}</p><div class="bar"><i style="width:${i/Q.length*100}%"></i></div><p><b>Last ${i+1} av ${Q.length}</b></p><h3 tabindex="-1">${Q[i][0]}</h3>
       <div class="cats">${P.cats.map(c=>`<button class="big-btn" style="background:${c[1]}">${c[0]}</button>`).join('')}</div><div class="fb" aria-live="polite"></div>`;
     box.querySelectorAll('.big-btn').forEach((b,k)=>b.onclick=()=>{
       if(P.cats[k][0]===Q[i][1]){
         if(++i===Q.length){box.innerHTML=`<div class="fb good">✅ Alla rätt!</div><div class="nx"></div>`;nextBtn(box,'Pusslet löst! 🎉',done);return;}
-        show();$('.fb',box).className='fb good';$('.fb',box).textContent='✅ Rätt! '+(Q[i-1][2]||'');
-      }else{miss();$('.fb',box).className='fb bad';$('.fb',box).textContent='❌ Fel – tänk efter. '+(Q[i][2]?'Ledning: '+Q[i][2]:'');}
+        show();$('h3',box).focus();$('.fb',box).className='fb good';$('.fb',box).textContent='✅ Rätt! '+(Q[i-1][2]||'');
+      }else{miss();wrongHere++;b.disabled=true;b.style.opacity=.4;$('.fb',box).className='fb bad';
+        $('.fb',box).textContent='❌ Fel – tänk efter. '+(wrongHere>1&&Q[i][2]?'Ledning: '+Q[i][2]:'Tänk på hur triangeln går runt.');}
     });
   })();
 }
@@ -223,7 +238,7 @@ function multi(box,P,done){
     const ok=O.every((o,n)=>!!o[1]===on.has(n));
     if(ok){box.querySelectorAll('.opt,#ck').forEach(b=>b.disabled=true);box.querySelectorAll('.opt').forEach((b,n)=>{if(O[n][1])b.classList.add('right');});
       fb.className='fb good';fb.textContent='✅ Rätt! '+(P.why||'');nextBtn(box,'Pusslet löst! 🎉',done);}
-    else{miss();fb.className='fb bad';fb.textContent='❌ Inte helt rätt – någon ruta är med eller saknas. Försök igen.';}
+    else{miss();const okN=O.filter((o,n)=>!!o[1]===on.has(n)).length;fb.className='fb bad';fb.textContent=`❌ Inte helt rätt – ${okN} av ${O.length} rutor stämmer. Någon är med som inte ska vara det, eller saknas. Försök igen.`;}
   };
 }
 const TYPES={mc,order,match,sort,multi};
@@ -239,7 +254,8 @@ const ROOMS=[
   'Kulturarvet från antiken fördes vidare av den katolska kyrkan och av det arabiska väldet (islam grundades av Muhammed år 610).',
   'På 800-talet tog handel och jordbruk fart igen. Under högmedeltiden (1000–1200-talet) samlade kyrkan och adeln större rikedomar. Bönderna var ofta livegna: de fick inte flytta.',
   'Under 1100- och 1200-talen genomfördes korståg mot det arabiska väldet. Initiativet kom från kyrkan.',
-  'På 1300-talet drabbades Europa av digerdöden. Befolkningen minskade med över en tredjedel. Arbetskraft blev bristvara och bönderna kunde kräva bättre villkor.'],
+  'På 1300-talet drabbades Europa av digerdöden. Befolkningen minskade med över en tredjedel. Arbetskraft blev bristvara och bönderna kunde kräva bättre villkor.',
+  'Bayeuxtapeten (bilden på sid 44) är en cirka 70 meter lång broderad bonad som skildrar slaget vid Hastings i England.'],
  puzzles:[
   {ico:'📜',name:'Tidslinjen på väggen',sub:'Sätt händelserna i ordning',type:'order',
    prompt:'Stenplattorna har ramlat ner från väggen. Sätt tillbaka dem i rätt tidsordning – <b>äldst först</b>.',
@@ -257,7 +273,7 @@ const ROOMS=[
     ch('Vem tog initiativet till korstågen?','Kyrkan',['Bönderna','Det arabiska väldet','De europeiska köpmännen'],'Kyrkan ville att Europas krigare skulle sluta slåss inbördes och istället erövra Jerusalem.'),
     ch('Hur kunde digerdöden leda till att böndernas liv förbättrades?','Arbetskraft blev bristvara, så bönderna kunde kräva bättre villkor',['Kungen avskaffade adeln','Kyrkan gav bort sin jord','Sjukdomen försvann på en gång och skördarna blev större'],'Det blev ont om arbetskraft på godsen, och mat fanns det så det räckte till alla.')],
    hint:'Tänk på vad som händer med lönen och villkoren när många arbetare dör och de som finns kvar behövs.'}],
- lock:{q:'Dörren har ett kodlås med ett årtal. På bonaden på sid 44 skildras slaget vid Hastings. Vilket år stod det? <small>(fyra siffror)</small>',ok:s=>/\b1066\b/.test(s),ans:'1066',key:'Klosternyckeln',after:'Låset klickar. Från trädgården hör du kyrkklockorna tystna – och ett skepp som lägger ut…'}},
+ lock:{q:'Dörren har ett kodlås med ett årtal. På bonaden på sid 44 skildras slaget vid Hastings. Vilket år stod det? <small>(fyra siffror)</small>',num:1,ok:s=>/\b1066\b/.test(s),ans:'1066',key:'Klosternyckeln',after:'Låset klickar. Från trädgården hör du kyrkklockorna tystna – och ett skepp som lägger ut…'}},
 
 {id:'r2',ico:'⛵',title:'Skeppet Victoria',era:'Upptäcktsfärderna',pages:'Historien epok för epok, s. 46–47',c:['#0b4a6f','#2b8ab8'],
  art:'⛵🧭🗺️🌊',
@@ -283,7 +299,7 @@ const ROOMS=[
     ch('Vad var den viktigaste orsaken till att befolkningen i Amerika minskade efter 1492?','Sjukdomar som européerna förde med sig',['Hungersnöd efter dåliga skördar','Att alla flyttade till Europa','Ett inbördeskrig mellan ursprungsfolken'],'Invånarna saknade motståndskraft.'),
     ch('Med hur mycket minskade folkmängden i Amerika under drygt 100 år?','Cirka 90 procent',['Cirka en tredjedel','Cirka hälften','Ungefär 10 procent'],'En tredjedel är digerdöden i Europa – katastrofen i Amerika var mycket värre.')],
    hint:'Digerdöden minskade befolkningen med över en tredjedel. Jämför – katastrofen i Amerika var större.'}],
- lock:{q:'Roderhuset har ett kodlås. Vilket år nådde Columbus Amerika? <small>(fyra siffror)</small>',ok:s=>/\b1492\b/.test(s),ans:'1492',key:'Kompassnyckeln',after:'Skeppet gungar till och landstiger vid en stor katedral där nya tankar sprids…'}},
+ lock:{q:'Roderhuset har ett kodlås. Vilket år nådde Columbus Amerika? <small>(fyra siffror)</small>',num:1,ok:s=>/\b1492\b/.test(s),ans:'1492',key:'Kompassnyckeln',after:'Skeppet gungar till och landstiger vid en stor katedral där nya tankar sprids…'}},
 
 {id:'r3',ico:'🔭',title:'Observatoriet',era:'Nya tankar och reformationen',pages:'Historien epok för epok, s. 46–47',c:['#2b2a5c','#6a4fa8'],
  art:'🔭🌍☀️✝️',
@@ -310,7 +326,7 @@ const ROOMS=[
     ch('Vad hände i de protestantiska länderna i norra Europa?','Statskyrkor underordnade kungen bildades',['Kyrkan blev starkare än kungen','Alla kloster byggdes ut','Påven blev kung'],'Kyrkan kom att lyda under kungen.'),
     ch('Vilken tanke i Newtons tyngdlag var ny?','Samma krafter styr både i himlen och på jorden',['Att jorden är platt','Att solen kretsar kring jorden','Att kungen har gudomlig makt'],'Universum framstod som ett jättelikt maskineri.')],
    hint:'Luther fick stöd av kungar – vad hade de att vinna?'}],
- lock:{q:'Observatoriets portar har ett kodlås: året då Luther inledde reformationen. <small>(fyra siffror)</small>',ok:s=>/\b1517\b/.test(s),ans:'1517',key:'Reformationsnyckeln',after:'Ett skepp lastat med människor och varor lägger till i en hamn långt borta…'}},
+ lock:{q:'Observatoriets portar har ett kodlås: året då Luther inledde reformationen. <small>(fyra siffror)</small>',num:1,ok:s=>/\b1517\b/.test(s),ans:'1517',key:'Reformationsnyckeln',after:'Ett skepp lastat med människor och varor lägger till i en hamn långt borta…'}},
 
 {id:'r4',ico:'⚖️',title:'Hamnen i Charleston',era:'Slavhandeln och plantagerna',pages:'Det moderna samhällets framväxt, s. 60–63',c:['#3a1f1a','#7d4b3a'],
  art:'📜⚓🌾🔗',
@@ -343,7 +359,7 @@ const ROOMS=[
     ch('Vilken begränsning har annonsen som källa?','Vi får bara säljarnas perspektiv – inte de förslavades egna röster',['Den är för ny för att vara tillförlitlig','Den har inga datum','Den är skriven på latin'],'Man behöver fler källor för att få en helhetsbild.'),
     ch('Annonsen visar människor som svarta siluetter. Är det troligt att bilden visar hur de verkliga människorna såg ut?','Nej – det är en stiliserad schablonbild som säljarna valde, inte ett porträtt',['Ja, den är en exakt avbildning','Ja, den är ett fotografi','Det går inte att veta något om bilder'],'Bilden säger mer om säljarnas syn än om människorna.')],
    hint:'Fråga dig: Vem har skrivit annonsen? Varför? Vems röst saknas?'}],
- lock:{q:'Annonsen erbjöd människor till försäljning: <b>39 män, 15 pojkar, 24 kvinnor och 16 flickor</b>. Hur många människor bjöds ut sammanlagt?',ok:s=>/\b94\b/.test(s),ans:'94',key:'Arkivnyckeln',after:'Låset klickar. Vi går vidare till en handelsplats på andra sidan jorden…'}},
+ lock:{q:'Annonsen erbjöd människor till försäljning: <b>39 män, 15 pojkar, 24 kvinnor och 16 flickor</b>. Hur många människor bjöds ut sammanlagt?',num:1,ok:s=>/\b94\b/.test(s),ans:'94',key:'Arkivnyckeln',after:'Låset klickar. Vi går vidare till en handelsplats på andra sidan jorden…'}},
 
 {id:'r5',ico:'🏮',title:'Handelskontoret i Kanton',era:'Asien – den gamla världens centrum',pages:'Det moderna samhällets framväxt, s. 64',c:['#7a1f1f','#c8741f'],
  art:'🏮🍵📦🐉',
@@ -385,28 +401,28 @@ const FINAL={ico:'🌀',title:'Tidsportalen',
    prompt:'Para ihop orsak med verkan.',
    pairs:[['Araber och turkar kontrollerade handelsvägarna','Européerna sökte nya handelsleder'],['Digerdöden','Bönderna kunde kräva bättre villkor'],['Sjukdomar fördes från Europa till Amerika','Folkmängden minskade med cirka 90 %'],['Plantager med krävande grödor','Efterfrågan på slavar från Afrika'],['Silver från Amerika','Européerna kunde köpa varor i Kina'],['Skatter och tullar till kungarna','Större arméer och fler krig']],
    hint:'Varje rum i spelet har gett dig något av detta.'}],
- lock:{q:'Sista låset! Texten säger att Västeuropa etablerade sig som <b>världens ___</b>. Vilket ord fattas?',ok:s=>/\bnav\b/.test(s),ans:'nav'}};
+ lock:{q:'Sista låset! Texten säger att Västeuropa etablerade sig som <b>världens ___</b>. Vilket ord fattas?',ok:s=>/\bnav(et)?\b/.test(s),ans:'nav'}};
 
 /* ---------- vyer ---------- */
 function roomState(id){ return S.rooms[id]||(S.rooms[id]={p:[],lock:false}); }
 
 function hall(){
-  upd();FINISHED=false;
+  upd();
   const k=keysN(),all=k===ROOMS.length;
   app.innerHTML=`<div class="card">
     <h2>Välkommen till tidsportalen ⏳</h2>
     <p>Du har fastnat i tiden! För att ta dig tillbaka måste du ta dig igenom <b>${ROOMS.length} rum</b>, samla alla <b>nycklar</b> och till sist öppna <b>tidsportalen</b>. Varje rum har tre pussel och ett kodlås. Svaren finns i läroboken – så ha den nära.</p>
-    <div class="tip">💡 <b>Regler:</b> Du får göra fel hur många gånger du vill, men felsvar räknas. En ledtråd kostar <b>2 minuter</b> i tidstillägg. Målet är att komma ut på under <b>60 minuter</b>. Rummen kan tas i valfri ordning. Spelet sparas automatiskt.</div>
+    <div class="tip">💡 <b>Regler:</b> Du får göra fel hur många gånger du vill, men felsvar räknas. En ledtråd kostar <b>2 minuter</b> i tidstillägg. Målet är att komma ut på under <b>60 minuter</b>. Rummen kan tas i valfri ordning. Spelet sparas automatiskt. Behöver du gå ifrån? Tryck på <b>⏸ Paus</b>.</div>
     <p class="keys" aria-label="${k} av ${ROOMS.length} nycklar">${ROOMS.map(r=>S.rooms[r.id]&&S.rooms[r.id].lock?'🗝️':'▫️').join('')}</p>
     <div class="bar"><i style="width:${k/ROOMS.length*100}%"></i></div>
   </div>
   <div class="hall">
     ${ROOMS.map(r=>{const st=S.rooms[r.id]||{p:[]},n=st.p.filter(Boolean).length;
       return `<button class="door ${st.lock?'open':''}" data-id="${r.id}"><div class="ico">${st.lock?'🔓':r.ico}</div><h4>${r.title}</h4><p>${r.era}</p><p>${st.lock?'✅ Klarat':`${n} av ${r.puzzles.length} pussel`}</p></button>`;}).join('')}
-    <button class="door ${S.final?'open':''}" id="fin" ${all?'':'disabled'}><div class="ico">${all?'🌀':'🔒'}</div><h4>${FINAL.title}</h4><p>${all?'Alla nycklar samlade – gå in!':'Kräver alla '+ROOMS.length+' nycklar'}</p></button>
+    <button class="door ${S.final?'open':''}" id="fin" ${all?'':'disabled'}><div class="ico">${all?'🌀':'🔒'}</div><h4>${FINAL.title}</h4><p>${S.final?'✅ Klarat – visa resultat':all?'Alla nycklar samlade – gå in!':'Kräver alla '+ROOMS.length+' nycklar'}</p></button>
   </div>`;
   app.querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>room(ROOMS.find(r=>r.id===b.dataset.id)));
-  const f=$('#fin');if(all)f.onclick=finalRoom;
+  const f=$('#fin');if(all)f.onclick=S.final?escaped:finalRoom;
 }
 
 function hintBtn(box,key,P){
@@ -415,7 +431,13 @@ function hintBtn(box,key,P){
   const t=$('.hint-t',wrap);
   const show=()=>{t.innerHTML=`<i>Ledtråd:</i> ${P.hint}`;};
   if(S.hinted[key])show();
-  $('button',wrap).onclick=()=>{ if(!S.hinted[key]){S.hinted[key]=1;S.hints++;S.pen+=HINT_COST;save();upd();} show(); };
+  const hb=$('button',wrap);let armed=0,tmo;
+  if(S.hinted[key])hb.textContent='💡 Ledtråd (redan köpt)';
+  hb.onclick=()=>{
+    if(S.hinted[key]){show();return;}
+    if(!armed){armed=1;hb.textContent='💡 Säker? Klicka igen (+2 min)';clearTimeout(tmo);tmo=setTimeout(()=>{armed=0;hb.textContent='💡 Ledtråd (+2 min)';},4000);return;}
+    clearTimeout(tmo);S.hinted[key]=1;S.hints++;S.pen+=HINT_COST;save();upd();hb.textContent='💡 Ledtråd (redan köpt)';show();
+  };
   box.parentNode.insertBefore(wrap,box.nextSibling);
 }
 
@@ -425,7 +447,7 @@ function openPuzzle(R,idx,back,isFinal){
     <div class="card"><h2>${P.ico} ${P.name}</h2><div id="pz"></div></div>`;
   $('#bk').onclick=back;scrollTo(0,0);
   const box=$('#pz');
-  TYPES[P.type](box,P,()=>{ st.p[idx]=true;save();confetti();back(); });
+  TYPES[P.type](box,P,()=>{ st.p[idx]=true;save();if(!R.serious)confetti();back(); });
   hintBtn(box,key,P);
 }
 const finalState=()=>S.rooms.final||(S.rooms.final={p:[],lock:false});
@@ -450,7 +472,7 @@ function lockHTML(R,st,solved){
   const L=R.lock;
   if(st.lock)return `<h3>🔓 Dörren är öppen</h3><p>Du har tagit <b>🗝️ ${L.key||'nyckeln'}</b>.</p>${L.after?`<p><i>${L.after}</i></p>`:''}<button class="btn" id="go">Till korridoren →</button>`;
   if(!solved)return `<h3>🔒 Kodlås</h3><p>Lös alla pussel i rummet för att få tillgång till kodlåset.</p>`;
-  return `<h3>🔒 Kodlås</h3><p>${L.q}</p><div class="row"><input type="text" id="cd" autocomplete="off" aria-label="Svar på kodlåset"><button class="btn" id="try">Öppna</button></div><div class="fb" aria-live="polite"></div>`;
+  return `<h3>🔒 Kodlås</h3><p>${L.q}</p><div class="row"><input type="text" id="cd" autocomplete="off" ${L.num?'inputmode="numeric"':''} aria-label="Svar på kodlåset"><button class="btn" id="try">Öppna</button></div><div class="fb" aria-live="polite"></div>`;
 }
 function bindLock(R,st,solved,box,after){
   if(st.lock){ $('#go',box).onclick=after; return; }
@@ -458,9 +480,10 @@ function bindLock(R,st,solved,box,after){
   const inp=$('#cd',box),fb=$('.fb',box);
   const go=()=>{
     const s=inp.value.trim().toLowerCase();
-    if(R.lock.ok(s)){ st.lock=true;save();upd();confetti();box.innerHTML=lockHTML(R,st,true);bindLock(R,st,true,box,after); }
-    else{ miss();fb.className='fb bad';fb.textContent='❌ Låset rör sig inte. Kolla boken och försök igen.'; }
+    if(R.lock.ok(s)){ st.lock=true;save();upd();if(!R.serious)confetti();box.innerHTML=lockHTML(R,st,true);bindLock(R,st,true,box,after); }
+    else{ miss();lockMiss++;fb.className='fb bad';fb.textContent='❌ Låset rör sig inte. '+(lockMiss>1?'Tips: läs i anteckningsblocket eller i boken ('+R.pages+').':'Kolla boken och försök igen.'); }
   };
+  let lockMiss=0;
   $('#try',box).onclick=go;inp.onkeydown=e=>{if(e.key==='Enter')go();};inp.focus();
 }
 
@@ -487,12 +510,12 @@ function rank(total){
 }
 function escaped(){
   const total=S.t+S.pen;
-  app.innerHTML=`<div class="card" style="text-align:center"><div style="font-size:4rem">🎉</div><h2>Ni tog er ut!</h2>
+  app.innerHTML=`<div class="card" style="text-align:center"><div style="font-size:4rem">🎉</div><h2>Du tog dig ut!</h2>
     <p>Tid: <b>${fmt(S.t)}</b> + <b>${fmt(S.pen)}</b> i tillägg för ${S.hints} ledtråd${S.hints===1?'':'ar'} = <b>${fmt(total)}</b><br>Felsvar: <b>${S.miss}</b></p><h3>${rank(total)}</h3>
     ${S.name?'':'<p>Skriv ditt namn till diplomet:</p><div class="row" style="justify-content:center"><input type="text" id="nm" placeholder="Förnamn Efternamn" aria-label="Ditt namn"><button class="btn" id="ok">Visa diplom</button></div>'}
     ${S.name?'<button class="btn" id="dp">🏆 Visa diplom</button>':''}
     <p><button class="btn ghost" id="hl">Till korridoren</button></p></div>`;
-  const ok=$('#ok');if(ok)ok.onclick=()=>{const v=$('#nm').value.trim();if(v){S.name=v;save();diploma();}};
+  const ok=$('#ok');if(ok){const nm=$('#nm');ok.onclick=()=>{const v=nm.value.trim();if(v){S.name=v.slice(0,60);save();diploma();}else nm.focus();};nm.onkeydown=e=>{if(e.key==='Enter')ok.click();};}
   const dp=$('#dp');if(dp)dp.onclick=diploma;
   $('#hl').onclick=hall;
 }
@@ -507,6 +530,9 @@ function diploma(){
 }
 
 $('#resetBtn').onclick=()=>{ if(confirm('Börja om och nollställa alla rum, tid och nycklar?')){ S={name:'',t:0,pen:0,miss:0,hints:0,hinted:{},rooms:{},final:false};FINISHED=false;save();hall(); } };
+$('#pauseBtn').onclick=()=>setPause(!PAUSED);
+$('#resumeBtn').onclick=()=>setPause(false);
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&PAUSED)setPause(false); });
 hall();
 </script>
 </body>
