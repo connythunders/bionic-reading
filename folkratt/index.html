@@ -1,0 +1,1519 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gränsen vid Ödesöarna – ett spel om folkrätt</title>
+<meta name="description" content="Ett berättelsedrivet beslutsspel om folkrätt för gymnasiet och åk 9.">
+<!--
+=============================================================================
+  GRÄNSEN VID ÖDESÖARNA – ett beslutsspel om folkrätt
+=============================================================================
+  En enda fristående fil: HTML + CSS + JS. Inga externa anrop, inga typsnitt
+  utifrån, inga konton. Framsteg sparas bara i webbläsarens localStorage.
+
+  SÅ FUNGERAR DATASTRUKTUREN
+  --------------------------
+  Allt berättelseinnehåll ligger i objektet STORY i det första <script>-blocket
+  längre ner (sök efter "BERÄTTELSEDATA"). Spelmotorn ligger i ett eget block
+  ("SPELMOTOR") och behöver normalt inte röras.
+
+  STORY innehåller:
+    meters      – de tre mätarna (id, namn, startvärde, om högt är bra/dåligt)
+    principles  – folkrättsliga principer som val kan följa eller bryta mot
+    glossary    – begreppsbanken. Ett begrepp låses upp när spelaren ser det.
+    chapters    – kapitlen (titel, roll, startscen, historiskt fall,
+                  reflektionsfrågor och lärarstöd)
+    scenes      – alla scener, nycklade på ett unikt id
+    endings     – möjliga slut; det första vars villkor uppfylls visas
+
+  EN SCEN ser ut så här:
+    "k1_exempel": {
+      chapter: 1,
+      title: "Rubrik",
+      place: "Plats (valfritt)",
+      text: [
+        "Ett stycke. [[traktat|Länk till begreppet traktat]] blir klickbart.",
+        { if: "flaggnamn", text: "Visas bara om flaggan är satt." },
+        { if: "!flaggnamn", text: "Visas bara om flaggan INTE är satt." }
+      ],
+      choices: [
+        {
+          text: "Det spelaren klickar på",
+          requires: "flagga",            // valfritt: valet syns bara om villkoret uppfylls
+          effects: { legitimitet: 5, stod: -3, kostnad: 2 },
+          setFlags: ["min_flagga"],       // sparas och kan användas i senare kapitel
+          principles: { followed: ["fredlig-tvistlosning"], broken: [] },
+          result: ["Vad som händer direkt efter valet."],
+          law: { title: "Rubrik", text: "Vad säger folkrätten? 2–4 meningar.",
+                 source: "Artikel/konvention" },
+          next: "k1_nasta_scen"           // eller [{ if: "flagga", to: "a" }, { to: "b" }]
+        }
+      ]
+    }
+
+  VILLKOR kan skrivas som:
+    "flagga"                       flaggan är satt
+    "!flagga"                      flaggan är inte satt
+    { meter: "kostnad", min: 40 }  mätarvärde (min och/eller max)
+    { all: [ ... ] }  { any: [ ... ] }  { not: ... }
+
+  SPECIALSCENER:
+    type: "chapterEnd"  – kapitelavslut med sammanfattning, historiskt fall och
+                          reflektion. Ange next: startscenen i nästa kapitel.
+    next: "SLUT"        – spelet utvärderar STORY.endings och visar slutskärmen.
+
+  LÄGGA TILL EN NY SCEN
+    1. Kopiera en befintlig scen i STORY.scenes och ge den ett nytt unikt id.
+    2. Ändra texter, val, effekter och flaggor.
+    3. Låt minst ett val i en annan scen peka på det nya id:t med next.
+    4. Nya begrepp: lägg till dem i STORY.glossary och skriv [[id|text]] i texten.
+    5. Ladda om sidan. Spara-nyckeln (SAVE_KEY) behöver bara bytas om du
+       ändrar scen-id:n som elever redan kan ha sparat.
+
+  KONTROLLERA: kommentarer markerade så pekar ut folkrättsliga detaljer som
+  bör dubbelkollas innan spelet används skarpt.
+=============================================================================
+-->
+<style>
+:root{
+  --bg:#f5f3ee; --paper:#ffffff; --ink:#1c2230; --muted:#4a5466; --line:#d9dde4;
+  --accent:#1f4e79; --accent-ink:#ffffff; --accent-soft:#e6eef7;
+  --legit:#2458a6; --stod:#2c7a4b; --kostnad:#b03434;
+  --good:#1f6b3f; --bad:#a32c2c; --law:#fff8e6; --law-line:#c99a2e;
+  --focus:#ffbf47; --radius:14px; --shadow:0 2px 10px rgba(20,30,50,.08);
+  --fs:1.125rem;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#12161f; --paper:#1b212d; --ink:#eef1f6; --muted:#b5bdcc; --line:#323b4c;
+    --accent:#8db8e8; --accent-ink:#0d1420; --accent-soft:#223249;
+    --legit:#6f9be0; --stod:#5cbf85; --kostnad:#e07272;
+    --good:#73d39b; --bad:#f08c8c; --law:#2a2618; --law-line:#c9a24a;
+    --shadow:0 2px 10px rgba(0,0,0,.35);
+  }
+}
+*{box-sizing:border-box}
+html{font-size:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-size:var(--fs);line-height:1.65}
+body.fs-1{--fs:1.25rem} body.fs-2{--fs:1.4rem}
+h1,h2,h3{font-family:Georgia,"Iowan Old Style","Times New Roman",serif;line-height:1.25;font-weight:700}
+a{color:var(--accent)}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.skip{position:absolute;left:-999px;top:0;background:var(--paper);padding:.5rem 1rem;z-index:50}
+.skip:focus{left:.5rem}
+
+/* Topp */
+header.top{position:sticky;top:0;z-index:20;background:var(--paper);border-bottom:1px solid var(--line);box-shadow:var(--shadow)}
+.bar{max-width:62rem;margin:0 auto;padding:.5rem 1rem;display:flex;gap:.5rem;align-items:center;flex-wrap:wrap}
+.brand{font-family:Georgia,serif;font-weight:700;font-size:1.05rem;margin-right:auto;color:var(--ink)}
+.tool{border:1px solid var(--line);background:var(--paper);border-radius:999px;padding:.4rem .9rem;cursor:pointer;font-size:.95rem;min-height:2.5rem}
+.tool:hover{background:var(--accent-soft)}
+.tool[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.meters{max-width:62rem;margin:0 auto;padding:.25rem 1rem .7rem;display:grid;grid-template-columns:repeat(3,1fr);gap:.75rem}
+.meter{position:relative}
+.meter-head{display:flex;justify-content:space-between;align-items:baseline;font-size:.85rem;font-weight:600;gap:.4rem}
+.meter-head .val{font-variant-numeric:tabular-nums;font-size:1rem}
+.track{height:.7rem;background:var(--line);border-radius:999px;overflow:hidden;margin-top:.2rem}
+.fill{height:100%;border-radius:999px;width:0;transition:width .9s cubic-bezier(.2,.8,.2,1)}
+.meter[data-id="legitimitet"] .fill{background:var(--legit)}
+.meter[data-id="stod"] .fill{background:var(--stod)}
+.meter[data-id="kostnad"] .fill{background:var(--kostnad)}
+.meter .hint{font-size:.72rem;color:var(--muted);font-weight:400}
+.delta{position:absolute;right:0;top:-1.3rem;font-weight:700;font-size:.95rem;padding:0 .4rem;border-radius:6px;background:var(--paper);animation:pop 2.4s ease forwards;pointer-events:none}
+.delta.good{color:var(--good)} .delta.bad{color:var(--bad)}
+@keyframes pop{0%{opacity:0;transform:translateY(6px)}12%{opacity:1;transform:translateY(0)}75%{opacity:1}100%{opacity:0;transform:translateY(-8px)}}
+.meter.flash .track{box-shadow:0 0 0 3px var(--focus)}
+@media (max-width:560px){.bar{gap:.35rem;padding:.4rem .6rem}.brand{display:none}.tool{padding:.3rem .55rem;font-size:.85rem;min-height:2.3rem;flex:1 1 auto;white-space:nowrap}.meters{gap:.5rem;padding:.1rem .6rem .5rem}.meter-head{flex-direction:column;align-items:flex-start;gap:0;font-size:.75rem;line-height:1.25}.meter-head .val{font-size:.9rem}.meter .hint{display:none}}
+
+/* Huvudyta */
+main{max-width:46rem;margin:0 auto;padding:1.5rem 1rem 4rem}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:1.5rem 1.4rem;margin-bottom:1.25rem}
+@media (min-width:700px){.card{padding:2rem 2.2rem}}
+.kicker{margin:0 0 .3rem;font-size:.9rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.scene h2{margin:.1rem 0 .4rem;font-size:1.75rem}
+.scene h2:focus{outline:none}
+.place{margin:0 0 1.2rem;color:var(--muted);font-style:italic}
+.text p{margin:0 0 1rem;max-width:40em}
+.term{background:none;border:none;padding:0;color:var(--accent);text-decoration:underline dotted;text-underline-offset:.2em;cursor:pointer;font:inherit;font-weight:600}
+.choices{display:grid;gap:.75rem;margin-top:1.5rem}
+.choice{display:flex;gap:.9rem;align-items:flex-start;text-align:left;width:100%;padding:1rem 1.1rem;min-height:3.5rem;border:2px solid var(--line);border-radius:12px;background:var(--paper);cursor:pointer;line-height:1.45;transition:border-color .15s,background .15s,transform .1s}
+.choice:hover{border-color:var(--accent);background:var(--accent-soft)}
+.choice:active{transform:scale(.995)}
+.num{flex:none;display:inline-grid;place-items:center;width:2rem;height:2rem;border-radius:50%;background:var(--accent);color:var(--accent-ink);font-weight:700;font-size:.95rem}
+.your-choice{border-left:4px solid var(--accent);padding:.6rem 1rem;background:var(--accent-soft);border-radius:0 10px 10px 0;margin:0 0 1.2rem}
+.your-choice b{display:block;font-size:.85rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:.5rem;margin:.5rem 0 1.2rem;padding:0;list-style:none}
+.chip{font-size:.9rem;font-weight:600;padding:.25rem .7rem;border-radius:999px;border:1px solid var(--line)}
+.chip.good{color:var(--good);border-color:currentColor}.chip.bad{color:var(--bad);border-color:currentColor}.chip.neutral{color:var(--muted)}
+.law{background:var(--law);border:1px solid var(--law-line);border-left-width:6px;border-radius:10px;padding:1rem 1.2rem;margin:1rem 0 1.4rem}
+.law h3{margin:0 0 .4rem;font-size:1.15rem;font-family:inherit}
+.law .label{display:block;font-size:.8rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.law p{margin:.3rem 0}
+.law .src{font-size:.9rem;color:var(--muted)}
+.row{display:flex;flex-wrap:wrap;gap:.75rem;align-items:center;margin-top:1rem}
+.btn{border:2px solid var(--accent);background:var(--accent);color:var(--accent-ink);border-radius:12px;padding:.85rem 1.4rem;font-weight:700;cursor:pointer;min-height:3.2rem}
+.btn:hover{filter:brightness(1.08)}
+.btn.ghost{background:transparent;color:var(--accent)}
+.btn.small{padding:.5rem 1rem;min-height:2.6rem;font-weight:600}
+.speak{margin-left:auto}
+.case{border-top:1px solid var(--line);margin-top:1.4rem;padding-top:1rem}
+.case h3,.card h3{margin:.2rem 0 .5rem}
+.reflect li{margin-bottom:.8rem}
+.reflect .lvl{display:inline-block;font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;background:var(--accent-soft);color:var(--accent);border-radius:6px;padding:.05rem .45rem;margin-right:.35rem}
+.summary li{margin-bottom:.5rem}
+.plist{columns:1}
+@media (min-width:700px){.plist{columns:2}}
+.plist li{break-inside:avoid;margin-bottom:.5rem}
+.plist small{color:var(--muted);display:block}
+.hero h1{font-size:2.1rem;margin:.2rem 0 .6rem}
+.hero .lead{font-size:1.2rem}
+.note{font-size:.95rem;color:var(--muted)}
+.endbars{display:grid;gap:.9rem;margin:1rem 0}
+.endbars .meter-head{font-size:1rem}
+.endbars .track{height:1rem}
+
+/* Dialoger */
+dialog{border:none;border-radius:var(--radius);padding:0;max-width:44rem;width:calc(100% - 1.5rem);max-height:88vh;background:var(--paper);color:var(--ink);box-shadow:0 10px 40px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(10,15,25,.55)}
+.dhead{position:sticky;top:0;background:var(--paper);display:flex;align-items:center;justify-content:space-between;padding:1rem 1.25rem;border-bottom:1px solid var(--line);z-index:1}
+.dhead h2{margin:0;font-size:1.4rem}
+.dbody{padding:1rem 1.25rem 1.5rem}
+.close{border:1px solid var(--line);background:var(--paper);border-radius:10px;padding:.4rem .8rem;cursor:pointer;min-height:2.5rem}
+.search{width:100%;font:inherit;padding:.6rem .8rem;border:2px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink);margin-bottom:1rem}
+.gl dt{font-weight:700;margin-top:1rem;font-size:1.1rem}
+.gl dd{margin:.2rem 0 0}
+.gl dd small{color:var(--muted)}
+.gl .hl{background:var(--accent-soft);border-radius:8px;padding:.3rem .5rem;margin-left:-.5rem}
+.chapmap{list-style:none;padding:0;margin:0;display:grid;gap:.6rem}
+.chapmap li{display:flex;gap:.9rem;align-items:flex-start;border:1px solid var(--line);border-radius:12px;padding:.8rem 1rem}
+.chapmap .cn{flex:none;width:2.3rem;height:2.3rem;border-radius:50%;display:grid;place-items:center;font-weight:700;border:2px solid var(--line)}
+.chapmap li.done .cn{background:var(--good);border-color:var(--good);color:#fff}
+.chapmap li.current{border-color:var(--accent);border-width:2px;background:var(--accent-soft)}
+.chapmap li.current .cn{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.chapmap li.locked{opacity:.7}
+.chapmap .st{font-size:.85rem;font-weight:700;color:var(--muted)}
+.chapmap .ct{font-weight:700}
+.progress{height:.6rem;background:var(--line);border-radius:999px;overflow:hidden;margin:.3rem 0 1rem}
+.progress span{display:block;height:100%;background:var(--accent);transition:width .6s}
+.kbd{display:inline-block;border:1px solid var(--line);border-bottom-width:3px;border-radius:6px;padding:0 .4rem;font-family:ui-monospace,Menlo,monospace;font-size:.9rem}
+.toast{position:fixed;left:50%;bottom:1.2rem;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:.7rem 1.1rem;border-radius:12px;box-shadow:var(--shadow);z-index:60;max-width:calc(100% - 2rem);font-size:.95rem;opacity:0;transition:opacity .3s;pointer-events:none}
+.toast.show{opacity:1}
+table.t{border-collapse:collapse;width:100%;font-size:.95rem;margin:.5rem 0 1rem}
+table.t th,table.t td{border:1px solid var(--line);padding:.4rem .5rem;text-align:left;vertical-align:top}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}.delta{opacity:1}}
+@media print{header.top,.row,.speak{display:none}.card{box-shadow:none}}
+</style>
+</head>
+<body>
+<a class="skip" href="#game">Hoppa till spelet</a>
+
+<header class="top" id="top" hidden>
+  <div class="bar">
+    <span class="brand">Gränsen vid Ödesöarna</span>
+    <button class="tool" id="btnMap" type="button" aria-haspopup="dialog">Karta <span class="sr-only">(K)</span></button>
+    <button class="tool" id="btnGlossary" type="button" aria-haspopup="dialog">Begrepp <span id="glCount"></span></button>
+    <button class="tool" id="btnTts" type="button" aria-pressed="false">Uppläsning</button>
+    <button class="tool" id="btnMore" type="button" aria-haspopup="dialog">Mer</button>
+  </div>
+  <div class="meters" id="meters" aria-label="Mätare"></div>
+</header>
+
+<main id="game" tabindex="-1"></main>
+
+<div class="sr-only" aria-live="polite" id="live"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<dialog id="dlgGlossary" aria-labelledby="glTitle">
+  <div class="dhead"><h2 id="glTitle">Begreppsbank</h2><button class="close" type="button" data-close>Stäng</button></div>
+  <div class="dbody">
+    <label class="sr-only" for="glSearch">Sök begrepp</label>
+    <input class="search" id="glSearch" type="search" placeholder="Sök bland dina begrepp …" autocomplete="off">
+    <p class="note" id="glInfo"></p>
+    <dl class="gl" id="glList"></dl>
+  </div>
+</dialog>
+
+<dialog id="dlgMap" aria-labelledby="mapTitle">
+  <div class="dhead"><h2 id="mapTitle">Kapitelkarta</h2><button class="close" type="button" data-close>Stäng</button></div>
+  <div class="dbody" id="mapBody"></div>
+</dialog>
+
+<dialog id="dlgMore" aria-labelledby="moreTitle">
+  <div class="dhead"><h2 id="moreTitle">Mer</h2><button class="close" type="button" data-close>Stäng</button></div>
+  <div class="dbody" id="moreBody"></div>
+</dialog>
+
+<dialog id="dlgTeacher" aria-labelledby="tTitle">
+  <div class="dhead"><h2 id="tTitle">Lärarsida</h2><button class="close" type="button" data-close>Stäng</button></div>
+  <div class="dbody" id="teacherBody"></div>
+</dialog>
+
+<script>
+/* =========================================================================
+   BERÄTTELSEDATA
+   Redigera här. Se förklaringen högst upp i filen.
+   ========================================================================= */
+const STORY = {
+  title: "Gränsen vid Ödesöarna",
+  subtitle: "Ett beslutsspel om folkrätt",
+  start: "k1_start",
+
+  meters: [
+    { id: "legitimitet", name: "Rättslig legitimitet", start: 50, goodWhen: "high",
+      hint: "Hur väl Teyras agerande står sig enligt folkrätten" },
+    { id: "stod", name: "Internationellt stöd", start: 50, goodWhen: "high",
+      hint: "Hur många stater som står på Teyras sida" },
+    { id: "kostnad", name: "Mänsklig kostnad", start: 10, goodWhen: "low",
+      hint: "Lidande, skadade och förlorade levebröd – lågt är bra" }
+  ],
+
+  /* Principer som val kan följa (followed) eller bryta mot (broken).
+     Visas på slutskärmen. */
+  principles: {
+    "fredlig-tvistlosning": { name: "Fredlig lösning av tvister", source: "FN-stadgan art. 2.3 och 33" },
+    "pacta-sunt-servanda":  { name: "Avtal ska hållas (pacta sunt servanda)", source: "Wienkonventionen om traktaträtten art. 26" },
+    "konsular-ratt":        { name: "Rätt till konsulär kontakt för gripna utlänningar", source: "Wienkonventionen om konsulära förbindelser art. 36" },
+    "icke-intervention":    { name: "Icke-intervention i andra staters inre angelägenheter", source: "Sedvanerätt; ICJ, Nicaraguamålet 1986" },
+    "valdsforbudet":        { name: "Våldsförbudet", source: "FN-stadgan art. 2.4" },
+    "minoritetsskydd":      { name: "Skydd för minoriteters rättigheter", source: "Konventionen om medborgerliga och politiska rättigheter art. 27" }
+  },
+
+  /* Begreppsbank. Låses upp när [[id]] förekommer i en text spelaren ser,
+     eller när en scen listar id:t i terms: [...]. */
+  glossary: {
+    folkratt: { term: "Folkrätt", def: "De regler som gäller mellan stater, och i vissa fall för internationella organisationer och enskilda människor. Folkrätten skapas främst av staterna själva genom avtal och sedvana. Det finns ingen världsregering eller världspolis som tvingar fram den." },
+    suveranitet: { term: "Suveränitet", def: "Att en stat själv bestämmer över sitt territorium och sina angelägenheter, utan att någon annan stat står över den. Alla stater är formellt jämlika, stora som små.", source: "FN-stadgan art. 2.1" },
+    kallor: { term: "Folkrättens källor", def: "Det som folkrätten ”består av”: traktater, internationell sedvanerätt och allmänna rättsprinciper. Domar och rättsvetenskap används som hjälpmedel för att ta reda på vad som gäller.", source: "Internationella domstolens stadga art. 38.1" },
+    traktat: { term: "Traktat", def: "Ett skriftligt avtal mellan stater, även kallat konvention, fördrag eller överenskommelse. Ett traktat binder bara de stater som har gått med i det.", source: "Wienkonventionen om traktaträtten (1969)" },
+    sedvaneratt: { term: "Sedvanerätt", def: "Oskrivna regler som uppstår när stater under lång tid handlar på samma sätt (statspraxis) och gör det för att de anser sig rättsligt skyldiga (opinio juris). Allmän sedvanerätt binder alla stater, även dem som inte skrivit på något avtal.", source: "ICJ-stadgan art. 38.1 b" },
+    opinio: { term: "Opinio juris", def: "Latin för ungefär ”uppfattning om vad som är rätt”. Staters övertygelse om att de är rättsligt skyldiga att handla på ett visst sätt. Det krävs, tillsammans med statspraxis, för att sedvanerätt ska uppstå." },
+    pacta: { term: "Pacta sunt servanda", def: "Latin för ”avtal ska hållas”. Ett avtal som har trätt i kraft binder parterna och ska fullgöras i god tro. En av folkrättens mest grundläggande principer.", source: "Wienkonventionen om traktaträtten art. 26" },
+    wien: { term: "Wienkonventionen om traktaträtten", def: "Konventionen från 1969 som innehåller reglerna om hur avtal mellan stater ingås, tolkas, ändras och upphör. Många av reglerna gäller också som sedvanerätt." },
+    rebus: { term: "Rebus sic stantibus", def: "Latin för ”så länge förhållandena är oförändrade”. Regeln att en stat i undantagsfall kan lämna ett avtal om omständigheterna har förändrats i grunden. Den tolkas mycket snävt.", source: "Wienkonventionen om traktaträtten art. 62" },
+    fredligt: { term: "Fredlig tvistlösning", def: "Stater ska lösa sina tvister med fredliga medel: förhandling, medling, skiljedom, domstol och liknande. De får själva välja medel.", source: "FN-stadgan art. 2.3 och 33" },
+    godtagande: { term: "Godtagande genom tystnad", def: "Om en stat under lång tid låter bli att protestera när en annan stat agerar som om den har en viss rätt, kan tystnaden tolkas som att staten godtar det (på engelska ”acquiescence”). Därför protesterar stater ofta formellt även mot små kränkningar." },
+    territorialhav: { term: "Territorialhav", def: "Havet närmast en stats kust, högst 12 sjömil (cirka 22 km) ut från baslinjen. Där har kuststaten suveränitet, men andra staters fartyg har rätt till oskadlig genomfart. Mer om havsrätt kommer i kapitel 7.", source: "FN:s havsrättskonvention art. 2, 3 och 17" },
+    konsular: { term: "Konsulär rätt", def: "En utländsk medborgare som grips ska utan dröjsmål få veta att hen har rätt att kontakta sitt lands konsulat, och konsulatet ska få besöka hen.", source: "Wienkonventionen om konsulära förbindelser (1963) art. 36" },
+    icj: { term: "Internationella domstolen (ICJ)", def: "FN:s främsta domstol, som ligger i Haag. Den dömer i tvister mellan stater, men bara om staterna har godtagit domstolens behörighet. Den ger också rådgivande yttranden. Förväxla den inte med ICC, som dömer enskilda personer.", source: "FN-stadgan kap. XIV; ICJ-stadgan art. 36" },
+    erkannande: { term: "Erkännande av stat", def: "Att en stat förklarar att den betraktar en annan enhet som en stat. Enligt den vanligaste uppfattningen skapar erkännandet inte staten, utan konstaterar att den finns. Ett för tidigt erkännande kan vara otillåten inblandning." },
+    montevideo: { term: "Montevideokriterierna", def: "De fyra kännetecknen på en stat: en permanent befolkning, ett avgränsat territorium, en regering med faktisk kontroll och förmåga att ha förbindelser med andra stater.", source: "Montevideokonventionen (1933) art. 1" },
+    sjalvbestammande: { term: "Självbestämmanderätt", def: "Alla folks rätt att själva bestämma sin politiska ställning och sin ekonomiska, sociala och kulturella utveckling. Utanför kolonialt styre och ockupation handlar det främst om inflytande och självstyre inom en befintlig stat (”inre” självbestämmande).", source: "FN-stadgan art. 1.2; de två MR-konventionerna 1966, art. 1" },
+    integritet: { term: "Territoriell integritet", def: "En stats rätt att behålla sitt territorium intakt. Andra stater får inte använda våld eller hot om våld mot den.", source: "FN-stadgan art. 2.4" },
+    intervention: { term: "Icke-intervention", def: "Förbudet för stater att blanda sig i andra staters inre angelägenheter, till exempel genom att stödja upprorsrörelser eller tvinga fram ett regeringsbyte. Principen är sedvanerätt.", source: "ICJ, Nicaraguamålet 1986; FN:s generalförsamling res. 2625 (1970)" },
+    minoritet: { term: "Minoritetsskydd", def: "Personer som tillhör en etnisk, religiös eller språklig minoritet får inte förvägras rätten att tillsammans med andra utöva sin kultur, sin religion och använda sitt språk.", source: "Konventionen om medborgerliga och politiska rättigheter (1966) art. 27" },
+    forvaltning: { term: "Effektiv förvaltning", def: "När stater tvistar om ett territorium väger domstolar ofta in vilken stat som faktiskt, fredligt och under lång tid har utövat statsmakt där, till exempel genom fyrar, polis, skatter och register.", source: "Palmasmålet (skiljedom 1928)" },
+    traditionelltfiske: { term: "Traditionellt fiske", def: "Fiske som lokala fiskare har bedrivit under mycket lång tid. Domstolar har ibland låtit sådant fiske fortsätta även efter att en gräns har dragits.", source: "Skiljedomen Eritrea–Jemen 1998" },
+    fnstadgan: { term: "FN-stadgan", def: "FN:s grundläggande avtal från 1945. Den innehåller bland annat våldsförbudet, reglerna om självförsvar och säkerhetsrådets befogenheter. Nästan alla världens stater är bundna av den. Mer om stadgan kommer i kapitel 2." },
+    valdsforbud: { term: "Våldsförbudet", def: "Stater får inte använda våld eller hota med våld mot andra staters territoriella integritet eller politiska oberoende. Undantagen är självförsvar och våld som säkerhetsrådet har godkänt. Mer om det i kapitel 2.", source: "FN-stadgan art. 2.4" },
+    /* Fiktiva begrepp från spelvärlden */
+    odesoarna: { term: "Ödesöarna (i spelet)", def: "Tre klippiga öar mellan Teyra och Norvalia, med en fyr och några fiskestugor. Teyra har förvaltat dem i hundra år, men Norvalia gör anspråk på dem. Runt öarna finns rikt fiske och, sedan två år, ett gasfynd.", fictional: true },
+    fiskeavtalet: { term: "1998 års fiskeavtal (i spelet)", def: "Avtalet mellan Teyra och Norvalia om fisket kring Ödesöarna. Bara teyranska båtar får fiska närmare än 12 sjömil från öarna. Tvister ska tas upp i en gemensam fiskekommission. Avtalet ”påverkar inte parternas ståndpunkter i suveränitetsfrågan”.", fictional: true },
+    lokvar: { term: "Lokvarfolket (i spelet)", def: "En minoritet med eget språk i Norvalias nordliga Esk-provins. Lokvarerna har länge klagat på att deras språk är förbjudet i skolan och att deras ledare grips.", fictional: true }
+  },
+
+  /* Kapitel. start: null betyder att kapitlet inte är byggt än. */
+  chapters: [
+    {
+      n: 1, title: "Ett hav av anspråk",
+      theme: "Vad är folkrätt? Stater, suveränitet och folkrättens källor",
+      role: "Rättsrådgivare åt Teyras regering",
+      start: "k1_start",
+      case: {
+        title: "Verkligt fall: Ålandsfrågan 1917–1921",
+        text: [
+          "När Finland blev självständigt 1917 ville de flesta på Åland, som talade svenska, i stället tillhöra Sverige. Sverige stödde ålänningarna, men Finland ville inte lämna ifrån sig öarna.",
+          "Frågan hamnade hos Nationernas förbund, FN:s föregångare. En juristkommission konstaterade att det inte fanns någon allmän folkrättslig regel som gav en folkgrupp rätt att bryta sig loss från en stat bara för att den ville det.",
+          "I juni 1921 beslutade förbundets råd att Åland skulle tillhöra Finland. I gengäld garanterades ålänningarna självstyre och skydd för det svenska språket och sin kultur. Samma år slöts en konvention om att öarna skulle vara demilitariserade och neutraliserade.",
+          "Lösningen gäller än i dag. Den brukar lyftas fram som ett exempel på hur en minoritet kan skyddas utan att gränser ändras och utan krig."
+        ]
+      },
+      reflection: [
+        { level: "Beskriv", q: "Vilka av folkrättens källor – traktater, sedvanerätt och allmänna rättsprinciper – fick betydelse för dina beslut i kapitlet? Ge ett exempel." },
+        { level: "Förklara", q: "Varför kan ett för tidigt erkännande av en ny stat få följder för fler än de inblandade staterna? Använd begreppen suveränitet och icke-intervention." },
+        { level: "Resonera och värdera", q: "Ålandslösningen gav en minoritet skydd utan att gränsen ändrades. Skulle en liknande lösning kunna fungera för lokvarfolket? Väg för- och nackdelar för lokvarerna, Norvalia och Teyra." }
+      ],
+      teacher: {
+        aim: "Eleverna ska förstå att folkrätten bygger på staternas samtycke, känna till folkrättens källor (traktater, sedvanerätt, allmänna rättsprinciper) och kunna resonera om suveränitet, erkännande av stater och icke-intervention.",
+        gy25: [
+          "Samhällskunskap nivå 1a1 och 1b: ”Folkrättens samt utrikes- och säkerhetspolitikens roll för mellanstatliga förbindelser …”",
+          "Samhällskunskap nivå 3: ”Internationell politik, internationell rätt, freds- och säkerhetssträvanden …”",
+          "Alla nivåer: ”För innehållet relevanta samhällsvetenskapliga begrepp …”",
+          "Lgr22 åk 7–9: ”Lokala, nationella och globala samhällsfrågor och olika perspektiv på dessa.”"
+        ],
+        discussion: [
+          "Varför följer stater oftast folkrätten när det inte finns någon världspolis? (Tänk på ömsesidighet, rykte och egenintresse.)",
+          "Är det rimligt att en stat kan vägra att ställas inför Internationella domstolen? Jämför med svensk domstol.",
+          "När blir det inblandning att stödja en minoritet i ett annat land, och när är det tillåtet?"
+        ],
+        criteria: "Reflektionsfrågorna går från beskrivning till värdering. Fråga 1 tränar kunskaper om begrepp (betygskriterium 1), fråga 2 resonemang om orsaker och konsekvenser (kriterium 2) och fråga 3 analys och diskussion med underbyggnad (kriterium 3).",
+        tips: "Låt gärna eleverna spela i par och motivera varje val muntligt innan de klickar. Jämför i helklass vilka vägar olika par tog och varför. Kapitel 1 tar cirka 10–12 minuter."
+      }
+    },
+    { n: 2, title: "Röda linjer", theme: "FN-stadgan: våldsförbudet, självförsvar, säkerhetsrådet och veto", role: "Teyras FN-ambassadör", start: null },
+    { n: 3, title: "Även krig har regler", theme: "Internationell humanitär rätt och Genèvekonventionerna", role: "ICRC-delegat", start: null },
+    { n: 4, title: "Bilderna från Esk", theme: "Mänskliga rättigheter och källkritik", role: "Journalist", start: null },
+    { n: 5, title: "Vid gränsen", theme: "Flyktingrätt och non-refoulement", role: "Flyktinghandläggare i Velmark", start: null },
+    { n: 6, title: "Ingen står över lagen", theme: "ICJ och ICC: staters och individers ansvar", role: "Biträdande åklagare vid ICC", start: null },
+    { n: 7, title: "Linjer i havet", theme: "Havsrätt: territorialhav, ekonomisk zon och öar", role: "Teyras chefsförhandlare", start: null },
+    { n: 8, title: "Allt hänger ihop", theme: "Slutkris: R2P, korridorer och ansvar", role: "Rådgivare åt FN:s generalsekreterare", start: null }
+  ],
+
+  scenes: {
+    /* ---------------------------------------------------------------------
+       KAPITEL 1 – Ett hav av anspråk
+       Flaggor som sätts här och som senare kapitel kan använda:
+         forb_traktat | forb_sedvana | forb_politik  (förberedelse)
+         protestnot | bordning | visade_styrka | tyst_om_fisket
+         avtalet_forsvarat | erbjod_forhandling | hot_uppsagning
+         slappte_besattning | atalade_kaptenen | isolerade_besattning
+         avvisade_sedvana | traditionellt_fiske | foreslog_icj
+         erkande_esk | erkande_star_fast | vapen_till_esk | erkande_aterkallat
+         kravde_minoritetsratt | stod_norvalia
+         lokvar_i_fn | tyst_diplomati | teg_om_lokvar
+         prio_allianser | prio_ratt | prio_forsvar
+       --------------------------------------------------------------------- */
+    k1_start: {
+      chapter: 1,
+      title: "Första dagen",
+      place: "Utrikesministeriet i Port Lysa, Teyras huvudstad",
+      text: [
+        "Du heter Alex Lind och har just börjat som rättsrådgivare åt Kustförbundet Teyras regering. Teyra är en liten kuststat med fyra miljoner invånare. Grannlandet, Republiken Norvalia, är fem gånger så stort.",
+        "Mellan länderna ligger [[odesoarna|Ödesöarna]]: tre klippiga öar med en fyr och några fiskestugor. Teyra har förvaltat öarna i hundra år, men Norvalia gör också anspråk på dem. För två år sedan hittades gas under havsbotten. Sedan dess har tonen hårdnat.",
+        "Utrikesminister Ines Varga hälsar kort.",
+        "– I världspolitiken finns ingen polis och ingen världsregering. Ändå följer stater för det mesta reglerna. Ditt jobb är att hålla reda på dem – [[folkratt|folkrätten]]. Förbered dig. I eftermiddag kan det bli kris."
+      ],
+      choices: [
+        {
+          text: "Läs igenom Teyras samling av avtal med Norvalia.",
+          effects: { legitimitet: 3 },
+          setFlags: ["forb_traktat"],
+          result: ["Du bläddrar igenom pärm efter pärm. Ett avtal fastnar du för: [[fiskeavtalet|1998 års fiskeavtal]] om fisket runt Ödesöarna. Det kan bli viktigt."],
+          law: {
+            title: "Var finns folkrätten?",
+            text: "Folkrätten har ingen samlad lagbok. Internationella domstolens stadga räknar upp vad domstolen ska använda: [[traktat|traktater]] (avtal mellan stater), [[sedvaneratt|internationell sedvanerätt]] och allmänna rättsprinciper. Domar och forskning används som hjälpmedel för att ta reda på vad som gäller.",
+            source: "Internationella domstolens stadga art. 38.1"
+          },
+          next: "k1_tralaren"
+        },
+        {
+          text: "Ta en kaffe med den erfarne diplomaten Jonas Ekre.",
+          effects: { stod: 3 },
+          setFlags: ["forb_sedvana"],
+          result: [
+            "Ekre har arbetat på ministeriet i trettio år.",
+            "– Allt står inte i avtal, säger han. Om stater länge gör på ett visst sätt, och gör det för att de tycker att de måste, blir det till slut en regel. Det kallas sedvanerätt. Och glöm inte att du behöver vänner i andra huvudstäder."
+          ],
+          law: {
+            title: "Sedvanerätt – oskrivna regler",
+            text: "[[sedvaneratt|Sedvanerätt]] uppstår när två saker finns samtidigt: stater handlar på samma sätt under lång tid (statspraxis), och de gör det för att de anser sig rättsligt skyldiga ([[opinio|opinio juris]]). Allmän sedvanerätt binder alla stater, även dem som inte har skrivit på något avtal.",
+            source: "ICJ-stadgan art. 38.1 b; ICJ, Nordsjömålen 1969"
+          },
+          next: "k1_tralaren"
+        },
+        {
+          text: "Gå direkt till ministern och fråga vad regeringen vill uppnå.",
+          effects: { stod: 1, legitimitet: 1 },
+          setFlags: ["forb_politik"],
+          result: ["– Vi vill behålla öarna, säger Varga. Utan krig. Och utan att världen ser oss som bråkstakar."],
+          law: {
+            title: "Suveränitet",
+            text: "Alla stater är [[suveranitet|suveräna]] och formellt jämlika, stora som små. Det betyder att en stat själv bestämmer över sitt territorium. Men suveränitet betyder inte att staten får göra vad den vill: den är bunden av de avtal den har gått med på och av sedvanerätten.",
+            source: "FN-stadgan art. 2.1"
+          },
+          next: "k1_tralaren"
+        }
+      ]
+    },
+
+    k1_tralaren: {
+      chapter: 1,
+      title: "Larmet från fyren",
+      place: "Kustbevakningens ledningscentral",
+      text: [
+        "Klockan 14.10 ringer fyrvaktaren på Ödesöarna. En stor norvalisk trålare, Grålöja, fiskar nio sjömil från öarna.",
+        "Enligt [[fiskeavtalet|1998 års fiskeavtal]] får bara teyranska båtar fiska närmare än tolv sjömil från öarna. Avtalet säger också att det ”inte påverkar parternas ståndpunkter i suveränitetsfrågan”. Länderna lade alltså striden om vem som äger öarna åt sidan för att kunna komma överens om fisket.",
+        { if: "forb_traktat", text: "Du har avtalet framför dig. Artikel 9 säger att tvister om avtalet ska tas upp i den gemensamma fiskekommissionen." },
+        { if: "!forb_traktat", text: "Någon nämner att avtalet har en egen ordning för tvister: en gemensam fiskekommission." },
+        "Kommendörkapten Lea Moss på kustbevakningen väntar på besked.",
+        "– Vi kan vara där om fyrtio minuter. Ska vi borda?"
+      ],
+      choices: [
+        {
+          text: "Skicka en diplomatisk protestnot till Norvalia och hänvisa till avtalet.",
+          effects: { legitimitet: 8, stod: 4, kostnad: 2 },
+          setFlags: ["protestnot"],
+          principles: { followed: ["fredlig-tvistlosning"] },
+          result: [
+            "Noten skickas inom en timme. Grålöja fortsätter fiska hela natten, och teyranska fiskare är rasande över att regeringen ”bara skriver brev”.",
+            "Men i Norvalias huvudstad Haldrin vet man nu att Teyra står på avtalets grund."
+          ],
+          law: {
+            title: "Avtal ska hållas",
+            text: "Ett avtal som har trätt i kraft är bindande och ska fullgöras i god tro – på latin [[pacta|pacta sunt servanda]]. När Teyra pekar på avtalet i stället för att använda våld följer landet också principen om [[fredligt|fredlig lösning av tvister]].",
+            source: "Wienkonventionen om traktaträtten art. 26; FN-stadgan art. 2.3"
+          },
+          next: "k1_svaret"
+        },
+        {
+          text: "Låt kustbevakningen borda trålaren och ta in den till hamn.",
+          effects: { legitimitet: -4, stod: -5, kostnad: 5 },
+          setFlags: ["bordning", "visade_styrka"],
+          result: [
+            "Kustbevakningen bordar Grålöja i skymningen. Kaptenen vägrar först släppa ombord dem, och i tumultet bryter en norvalisk matros armen.",
+            "Trålaren bogseras till Port Lysa. I teyranska medier hyllas kustbevakningen."
+          ],
+          law: {
+            title: "Våld vid ingripanden till sjöss",
+            text: "En kuststat får ingripa mot fartyg som bryter mot dess regler till sjöss. Men våld får bara användas om det är oundvikligt, och då inte mer än vad som är rimligt och nödvändigt. I ett område som två stater gör anspråk på blir en bordning dessutom lätt en upptrappning av konflikten. Avtalet hade också en egen väg för tvister: fiskekommissionen.",
+            source: "Internationella havsrättsdomstolen, M/V Saiga (nr 2) 1999"
+          },
+          next: "k1_arresten"
+        },
+        {
+          text: "Gör ingenting – en trålare är inte värd en kris.",
+          effects: { legitimitet: -6, kostnad: 3 },
+          setFlags: ["tyst_om_fisket"],
+          result: ["Ingenting händer den kvällen. Två dagar senare fiskar fyra norvaliska trålare vid öarna."],
+          law: {
+            title: "Tystnad kan räknas som ett ja",
+            text: "Om en stat gång på gång låter bli att protestera när en annan stat agerar som om den hade rätt, kan tystnaden tolkas som att staten [[godtagande|godtar]] det. Internationella domstolen resonerade så i målet om Preah Vihear-templet, där Thailand under lång tid inte hade protesterat mot en karta som placerade templet i Kambodja. Därför protesterar stater ofta formellt även mot små kränkningar.",
+            source: "ICJ, Preah Vihear-templet (Kambodja mot Thailand) 1962"
+          },
+          next: "k1_svaret"
+        }
+      ]
+    },
+
+    /* Förgrening A1: den diplomatiska vägen (även när spelaren var tyst) */
+    k1_svaret: {
+      chapter: 1,
+      title: "Svaret från Haldrin",
+      place: "Utrikesministeriet, sammanträdesrum 3",
+      text: [
+        { if: "protestnot", text: "Två dagar senare kommer Norvalias svar på din protestnot. Ambassadören vill framföra det personligen." },
+        { if: "tyst_om_fisket", text: "Efter en vecka med allt fler trålare vid öarna begär Norvalias ambassadör ett möte. Ministern skickar dig." },
+        "Ambassadör Dorian Kessel lägger fram Norvalias linje.",
+        "– Avtalet från 1998 skrevs innan gasen hittades. Omständigheterna har förändrats i grunden. Därför är Norvalia inte längre bundet av det.",
+        "Du känner igen argumentet. Det kallas [[rebus|rebus sic stantibus]] – ”så länge förhållandena är oförändrade”."
+      ],
+      choices: [
+        {
+          text: "Svara att avtalet gäller: gasfyndet har inget med fisket att göra, och regeln om ändrade förhållanden tolkas mycket snävt.",
+          effects: { legitimitet: 6, stod: 2 },
+          setFlags: ["avtalet_forsvarat"],
+          principles: { followed: ["pacta-sunt-servanda"] },
+          result: ["Kessel ler stelt. – Vi får se vad andra stater tycker, säger han. Senare samma vecka säger två grannländer offentligt att avtal ska hållas."],
+          law: {
+            title: "Ändrade förhållanden – ett snävt undantag",
+            text: "En stat kan bara i undantagsfall lämna ett avtal för att omständigheterna har ändrats i grunden. Förändringen ska ha varit oförutsedd, och de gamla förhållandena ska ha varit en väsentlig grund för att parterna ingick avtalet. Internationella domstolen har mycket sällan godtagit argumentet. Det gjorde den inte heller i Gabčíkovo–Nagymaros-målet om ett dammbygge i Donau.",
+            source: "Wienkonventionen om traktaträtten art. 62; ICJ, Gabčíkovo–Nagymaros (Ungern/Slovakien) 1997"
+          },
+          next: "k1_sedvana"
+        },
+        {
+          text: "Erbjud att omförhandla fiskekvoterna i fiskekommissionen, om Norvalia följer avtalet under tiden.",
+          effects: { legitimitet: 4, stod: 6 },
+          setFlags: ["erbjod_forhandling"],
+          principles: { followed: ["fredlig-tvistlosning"] },
+          result: ["Kessel blir tyst en stund. – Det kan jag ta med mig hem, säger han till slut. Trålarna drar sig tillbaka bortom tolvmilsgränsen, i alla fall för tillfället."],
+          law: {
+            title: "Avtal kan ändras – på rätt sätt",
+            text: "Parterna kan alltid komma överens om att ändra eller avsluta ett avtal. Det som inte är tillåtet är att en part ensidigt slutar följa det. Förhandling är det första fredliga medlet som räknas upp i FN-stadgan.",
+            source: "Wienkonventionen om traktaträtten art. 39 och 54; FN-stadgan art. 33"
+          },
+          next: "k1_sedvana"
+        },
+        {
+          text: "Hota med att Teyra säger upp hela avtalet och stänger alla fiskezoner för norvaliska båtar.",
+          effects: { legitimitet: -3, stod: -4, kostnad: 3 },
+          setFlags: ["hot_uppsagning"],
+          result: ["Hotet läcker till pressen. I Norvalia talar politiker om ”teyransk utpressning”, och norvaliska fiskelag demonstrerar i hamnarna."],
+          law: {
+            title: "Att säga upp ett avtal",
+            text: "Ett avtal kan sägas upp enligt de regler som står i avtalet självt. Saknas sådana regler är det svårare. Om motparten gör sig skyldig till ett väsentligt avtalsbrott får en stat åberopa det för att helt eller delvis avbryta avtalet, men ett enstaka fartyg räcker knappast. Ett hot är inte förbjudet i sig, men det kan få andra stater att se Teyra som den som trappar upp.",
+            source: "Wienkonventionen om traktaträtten art. 54, 56 och 60"
+          },
+          next: "k1_sedvana"
+        }
+      ]
+    },
+
+    /* Förgrening A2: efter bordningen */
+    k1_arresten: {
+      chapter: 1,
+      title: "Kaptenen i arresten",
+      place: "Polishuset i Port Lysa",
+      text: [
+        "Grålöjas kapten, Mattis Rov, och tolv besättningsmän sitter i arresten i Port Lysa. Den skadade matrosen vårdas på sjukhus.",
+        "Norvalias regering kallar bordningen ”sjöröveri” och kräver att alla släpps omedelbart. Flera stater uppmanar båda länderna att lugna ner sig.",
+        "Lea Moss ringer.",
+        "– Polisen vill hålla besättningen isolerad i några dagar utan kontakt med omvärlden. Då blir de mer pratsamma, säger de."
+      ],
+      choices: [
+        {
+          text: "Släpp besättningen, behåll fångsten som bevis och för ärendet till fiskekommissionen.",
+          effects: { legitimitet: 6, stod: 5, kostnad: -2 },
+          setFlags: ["slappte_besattning"],
+          principles: { followed: ["fredlig-tvistlosning"] },
+          result: ["Besättningen flygs hem samma kväll. Norvalia protesterar fortfarande, men går med på att ta upp fångsten i fiskekommissionen."],
+          law: {
+            title: "Använd avtalets egen väg",
+            text: "När ett avtal har en ordning för tvister, som en gemensam kommission, är det oftast den väg som stärker en stats rättsliga position mest. FN-stadgan kräver att stater löser tvister med [[fredligt|fredliga medel]], och de får själva välja vilka.",
+            source: "FN-stadgan art. 2.3 och 33"
+          },
+          next: "k1_sedvana"
+        },
+        {
+          text: "Åtala kaptenen för olagligt fiske, men se till att han genast får kontakta Norvalias konsulat.",
+          effects: { legitimitet: 3, stod: -2 },
+          setFlags: ["atalade_kaptenen"],
+          principles: { followed: ["konsular-ratt"] },
+          result: ["Norvalias konsul besöker kaptenen redan samma kväll. Rättegången blir en stor nyhet i båda länderna. Ingen kan säga att Teyra har brutit mot reglerna – men relationen är kall."],
+          law: {
+            title: "Rätten att kontakta sitt konsulat",
+            text: "En utländsk medborgare som grips ska utan dröjsmål få veta att hen har rätt att kontakta sitt lands [[konsular|konsulat]], och konsulatet ska få besöka hen. Internationella domstolen har flera gånger konstaterat att stater har brutit mot regeln, till exempel i LaGrand-målet, där två tyska medborgare hade dömts i USA utan att få konsulär kontakt.",
+            source: "Wienkonventionen om konsulära förbindelser (1963) art. 36; ICJ, LaGrand (Tyskland mot USA) 2001"
+          },
+          next: "k1_sedvana"
+        },
+        {
+          text: "Låt polisen hålla besättningen isolerad, utan kontakt med konsulatet.",
+          effects: { legitimitet: -10, stod: -8, kostnad: 5 },
+          setFlags: ["isolerade_besattning"],
+          principles: { broken: ["konsular-ratt"] },
+          result: ["Efter fyra dagar läcker det ut att besättningen hålls isolerad. Norvalia vänder sig till flera internationella organisationer, och Teyra framstår plötsligt som den stat som bryter mot reglerna."],
+          law: {
+            title: "Isolering bryter mot konsulär rätt",
+            text: "Gripna utlänningar har rätt att utan dröjsmål få kontakta sitt lands [[konsular|konsulat]]. Att hålla människor isolerade från omvärlden för att pressa dem väcker också allvarliga frågor om mänskliga rättigheter, som du kommer att möta i kapitel 4.",
+            source: "Wienkonventionen om konsulära förbindelser (1963) art. 36"
+          },
+          next: "k1_sedvana"
+        }
+      ]
+    },
+
+    k1_sedvana: {
+      chapter: 1,
+      title: "Det historiska fisket",
+      place: "Fiskekommissionens möte i Port Lysa",
+      text: [
+        { if: { any: ["erbjod_forhandling", "slappte_besattning"] }, text: "Tack vare ditt förslag möts fiskekommissionen för första gången på tre år." },
+        { if: { not: { any: ["erbjod_forhandling", "slappte_besattning"] } }, text: "Efter veckor av spänning går Norvalia till slut med på ett möte i fiskekommissionen." },
+        "Norvalias delegation kommer med ett nytt argument. Fiskare från byn Saltvik i Norvalia har fiskat vid Ödesöarna med små båtar i över tvåhundra år, långt innan någon gräns drogs.",
+        "– Det är en sedvanerättslig rätt, säger ambassadör Kessel. Den kan inget avtal ta bort.",
+        "Teyras fiskeriorganisation kräver att du avvisar alla sådana anspråk."
+      ],
+      choices: [
+        {
+          text: "Avvisa anspråket: det finns ingen regel som ger utländska fiskare rätt att fiska i Teyras vatten.",
+          effects: { legitimitet: 2, stod: -3, kostnad: 2 },
+          setFlags: ["avvisade_sedvana"],
+          result: ["Teyras fiskare jublar. I Saltvik står trettio familjer utan sina gamla fiskeplatser, och norvalisk tv visar intervjuer med gråtande fiskare."],
+          law: {
+            title: "Allmän och lokal sedvanerätt",
+            text: "Det finns ingen allmän sedvanerätt som ger utländska fiskare rätt att fiska nära en annan stats kust. Men sedvanerätt kan också gälla lokalt, mellan några få stater. Internationella domstolen godtog till exempel att Portugal genom lång praxis hade fått rätt att passera genom indiskt territorium. Norvalias argument är alltså inte helt grundlöst.",
+            source: "ICJ, Rätt till genomfart över indiskt territorium (Portugal mot Indien) 1960"
+          },
+          next: "k1_esk"
+        },
+        {
+          text: "Gå med på att småskaligt traditionellt fiske får fortsätta – men inte industriella trålare som Grålöja.",
+          effects: { legitimitet: 6, stod: 6, kostnad: -3 },
+          setFlags: ["traditionellt_fiske"],
+          result: ["Kessel blir överraskad. Saltviks fiskare får fortsätta som förut, medan trålarna hålls borta. Teyras fiskare muttrar, men de flesta förstår kompromissen."],
+          law: {
+            title: "Traditionellt fiske kan skyddas",
+            text: "I tvisten mellan Eritrea och Jemen om några öar i Röda havet fick Jemen suveräniteten. Skiljedomstolen slog samtidigt fast att det [[traditionelltfiske|traditionella fisket]] skulle bestå, så att fiskare från båda länderna kunde fortsätta fiska där. Folkrätten kan alltså skydda människors levebröd även när gränser dras.",
+            source: "Skiljedomen Eritrea–Jemen, första fasen 1998"
+          },
+          next: "k1_esk"
+        },
+        {
+          text: "Föreslå att både öarna och fisket prövas av Internationella domstolen.",
+          effects: { legitimitet: 5, stod: 2 },
+          setFlags: ["foreslog_icj"],
+          principles: { followed: ["fredlig-tvistlosning"] },
+          result: ["Norvalia tackar nej. Men förslaget noteras av andra stater, och flera säger att Teyra verkar ha ett starkt rättsligt fall eftersom landet vågar gå till domstol."],
+          law: {
+            title: "Domstolen kräver samtycke",
+            text: "[[icj|Internationella domstolen]] kan bara döma i en tvist om båda staterna har godtagit domstolens behörighet: genom ett särskilt avtal, en klausul i ett traktat eller en allmän förklaring. Norvalia kan alltså säga nej. Det är en stor skillnad mot svensk rätt, där man inte kan vägra att ställas inför domstol.",
+            source: "ICJ-stadgan art. 36"
+          },
+          next: "k1_esk"
+        }
+      ]
+    },
+
+    k1_esk: {
+      chapter: 1,
+      title: "Ett brev från Esk",
+      place: "Ditt arbetsrum, sent på kvällen",
+      text: [
+        "Ett krypterat meddelande når ministeriet. Det kommer från Aren Tamsi, ledare för Eskiska rådet. Rådet företräder [[lokvar|lokvarfolket]], en minoritet i Norvalias nordliga Esk-provins.",
+        "I går utropade rådet ”Republiken Esk” som en självständig stat. Tamsi ber Teyra att bli det första landet som erkänner den.",
+        "Underrättelserapporten är tydlig: rådet kontrollerar tre småstäder. Provinshuvudstaden och nästan hela gränsen kontrolleras av Norvalias armé. Rådet har ingen fungerande förvaltning.",
+        { if: { any: ["bordning", "hot_uppsagning"] }, text: "Relationen till Norvalia är redan frostig efter fiskebråket." }
+      ],
+      choices: [
+        {
+          text: "Erkänn Republiken Esk – lokvarfolket har rätt till självbestämmande.",
+          effects: { legitimitet: -8, stod: -6, kostnad: 4 },
+          setFlags: ["erkande_esk"],
+          principles: { broken: ["icke-intervention"] },
+          result: ["Teyra blir första och enda stat att erkänna Esk. Nyheten slår ner som en bomb i Haldrin."],
+          law: {
+            title: "När är något en stat?",
+            text: "En stat ska ha en permanent befolkning, ett avgränsat territorium, en regering med faktisk kontroll och förmåga att ha förbindelser med andra stater – de så kallade [[montevideo|Montevideokriterierna]]. Esk saknar både fast kontroll och en fungerande regering. Att [[erkannande|erkänna]] en utbrytarrörelse för tidigt anses allmänt vara otillåten inblandning i en annan stats inre angelägenheter.",
+            source: "Montevideokonventionen (1933) art. 1"
+          },
+          next: "k1_vrede"
+        },
+        {
+          text: "Vänta med att erkänna, men kräv offentligt att Norvalia respekterar lokvarfolkets rättigheter.",
+          effects: { legitimitet: 6, stod: 3 },
+          setFlags: ["kravde_minoritetsratt"],
+          principles: { followed: ["icke-intervention", "minoritetsskydd"] },
+          result: ["Ditt uttalande citeras i flera länder. Norvalia kallar det ”oönskat”, men kan inte påstå att Teyra har brutit mot några regler."],
+          law: {
+            title: "Inre eller yttre självbestämmande?",
+            text: "Alla folk har rätt till [[sjalvbestammande|självbestämmande]]. Utanför kolonialt styre och ockupation tolkas rätten främst som ”inre” självbestämmande: inflytande, eget språk och självstyre inom en befintlig stat. Om ett folk som utsätts för mycket grovt förtryck har rätt att bryta sig loss är omstritt bland folkrättsexperter.",
+            source: "FN-stadgan art. 1.2; MR-konventionerna 1966, art. 1"
+          },
+          next: "k1_minoritet"
+        },
+        {
+          text: "Avvisa begäran och uttala stöd för Norvalias territoriella integritet.",
+          effects: { legitimitet: 3, stod: 5, kostnad: 3 },
+          setFlags: ["stod_norvalia"],
+          principles: { followed: ["icke-intervention"] },
+          result: ["Norvalia tackar Teyra offentligt, och stämningen mellan länderna blir varmare. I Esk bränner demonstranter en teyransk flagga."],
+          law: {
+            title: "Territoriell integritet",
+            text: "FN-stadgan skyddar staters [[integritet|territoriella integritet]]. FN:s deklaration om vänskapliga förbindelser från 1970 säger att självbestämmanderätten inte ska tolkas som en rätt att splittra stater som respekterar alla folks lika rättigheter. Men att stödja en stats gränser betyder inte att man godtar hur den behandlar sina minoriteter.",
+            source: "FN-stadgan art. 2.4; FN:s generalförsamling res. 2625 (1970)"
+          },
+          next: "k1_minoritet"
+        }
+      ]
+    },
+
+    /* Förgrening B1: efter erkännandet */
+    k1_vrede: {
+      chapter: 1,
+      title: "Norvalias vrede",
+      place: "Utrikesministeriet, krismöte",
+      text: [
+        "Norvalia kallar hem sin ambassadör från Port Lysa. Regeringen i Haldrin kallar erkännandet ”en fientlig handling” och stänger gränsen för teyranska lastbilar.",
+        "Flera stater som stött Teyra i fiskefrågan tar nu avstånd. Samtidigt firar lokvarer i Esk och viftar med teyranska flaggor.",
+        "Aren Tamsi hör av sig igen. Han ber om något mer: vapen."
+      ],
+      choices: [
+        {
+          text: "Stå fast vid erkännandet, men förklara att Teyra inte kommer att ge militärt stöd.",
+          effects: { legitimitet: 2, stod: 1, kostnad: 1 },
+          setFlags: ["erkande_star_fast"],
+          principles: { followed: ["icke-intervention"] },
+          result: ["Tamsi blir besviken. Norvalia är fortfarande arg, men några stater uppskattar att Teyra drar en tydlig gräns."],
+          law: {
+            title: "Icke-intervention",
+            text: "Stater får inte blanda sig i andra staters inre angelägenheter, till exempel genom att stödja upprorsrörelser. Principen om [[intervention|icke-intervention]] är sedvanerätt och bekräftades av Internationella domstolen i Nicaraguamålet 1986.",
+            source: "ICJ, Nicaragua mot USA 1986; FN:s generalförsamling res. 2625 (1970)"
+          },
+          next: "k1_rapport"
+        },
+        {
+          text: "Skicka i hemlighet vapen till Eskiska rådet.",
+          effects: { legitimitet: -15, stod: -8, kostnad: 10 },
+          setFlags: ["vapen_till_esk"],
+          principles: { broken: ["icke-intervention", "valdsforbudet"] },
+          result: ["Lådorna körs över gränsen en mörk natt. Ingen utanför regeringen vet om det – än. En vecka senare rapporteras de första striderna mellan rådets milis och norvalisk polis i Esk."],
+          law: {
+            title: "Att beväpna rebeller",
+            text: "I Nicaraguamålet kom Internationella domstolen fram till att USA bröt mot folkrätten genom att beväpna och utbilda Contras-rebellerna i Nicaragua. Det var både otillåten intervention och ett brott mot [[valdsforbud|våldsförbudet]]. Domstolen ansåg däremot att enbart vapenleveranser inte är ett ”väpnat angrepp” som ger den drabbade staten rätt till självförsvar.",
+            source: "ICJ, Nicaragua mot USA 1986; FN-stadgan art. 2.4"
+          },
+          next: "k1_rapport"
+        },
+        {
+          text: "Dra tillbaka erkännandet och erbjud Norvalia samtal om lokvarfolkets situation.",
+          effects: { legitimitet: 3, stod: 4, kostnad: 2 },
+          setFlags: ["erkande_aterkallat"],
+          result: ["Norvalia går motvilligt med på samtal. I Esk känner sig många lokvarer svikna, och Tamsi kallar Teyra ”en vän för en vecka”."],
+          /* KONTROLLERA: Om ett erkännande av en stat kan återkallas är omstritt
+             i doktrinen. Statspraxis finns (t.ex. stater som "frusit" eller dragit
+             tillbaka erkännanden), därför formuleras texten försiktigt. */
+          law: {
+            title: "Kan man ta tillbaka ett erkännande?",
+            text: "Folkrättsexperter är oense om huruvida ett [[erkannande|erkännande]] av en stat kan dras tillbaka. I praktiken har stater ibland gjort det. Eftersom Esk inte uppfyller kraven för att vara en stat hade erkännandet ändå liten rättslig betydelse. Den politiska signalen går däremot inte att göra ogjord.",
+            source: "Doktrin och statspraxis – ingen samlad regel"
+          },
+          next: "k1_rapport"
+        }
+      ]
+    },
+
+    /* Förgrening B2: utan erkännande */
+    k1_minoritet: {
+      chapter: 1,
+      title: "Lokvarfolkets röst",
+      place: "Utrikesministeriet",
+      text: [
+        "Två veckor senare kommer bilder från Esk: polis som slår sönder inredningen i en lokvarisk skola. Flera lärare har gripits.",
+        { if: "stod_norvalia", text: "Norvalia tackade för Teyras stöd. Nu verkar regeringen i Haldrin känna sig friare att slå till." },
+        { if: "kravde_minoritetsratt", text: "Ditt uttalande räckte inte för att stoppa Norvalia, men lokvariska grupper ser nu Teyra som en möjlig röst för dem." },
+        "FN:s råd för mänskliga rättigheter sammanträder nästa vecka. Lokvariska organisationer vädjar till Teyra att ta upp frågan där."
+      ],
+      choices: [
+        {
+          text: "Ta upp lokvarfolkets situation öppet i FN:s råd för mänskliga rättigheter.",
+          effects: { legitimitet: 6, stod: 2, kostnad: -3 },
+          setFlags: ["lokvar_i_fn"],
+          principles: { followed: ["minoritetsskydd"] },
+          result: ["Ditt tal sänds i flera länder. Norvalia kallar det inblandning, men rådet beslutar att skicka en särskild rapportör till Esk. Två av lärarna släpps."],
+          law: {
+            title: "Minoriteters rättigheter",
+            text: "Personer som tillhör en [[minoritet|minoritet]] får inte förvägras rätten att använda sitt språk och utöva sin kultur tillsammans med andra. Mänskliga rättigheter anses i dag vara en angelägenhet för hela världssamfundet. Att kritisera en annan stat i FN är därför inte otillåten intervention.",
+            source: "Konventionen om medborgerliga och politiska rättigheter (1966) art. 27"
+          },
+          next: "k1_rapport"
+        },
+        {
+          text: "Använd tyst diplomati: be Norvalia i förtroende att släppa lärarna.",
+          effects: { legitimitet: 3, stod: 4, kostnad: -1 },
+          setFlags: ["tyst_diplomati"],
+          result: ["Norvalia släpper en av lärarna, utan att någon får veta varför. Lokvariska grupper undrar varför Teyra inte säger något offentligt."],
+          law: {
+            title: "Två vägar för mänskliga rättigheter",
+            text: "Både öppen kritik och tyst diplomati är tillåtna sätt för en stat att verka för mänskliga rättigheter i ett annat land. Öppen kritik kan sätta press och väcka uppmärksamhet. Tyst diplomati kan ibland ge snabbare resultat för enskilda människor, men gör det svårare för omvärlden att se vad som händer.",
+            source: "FN-stadgan art. 1.3 och 55–56"
+          },
+          next: "k1_rapport"
+        },
+        {
+          text: "Avstå – Teyra behöver Norvalias samarbete om fisket.",
+          effects: { legitimitet: -4, stod: 2, kostnad: 6 },
+          setFlags: ["teg_om_lokvar"],
+          result: ["Fiskesamtalen går smidigt. I Esk griper polisen ytterligare tolv lärare."],
+          law: {
+            title: "Måste man reagera?",
+            text: "Stater har ingen allmän skyldighet att reagera när en annan stat kränker mänskliga rättigheter. Men vid de allra grövsta brotten, som folkmord, har alla stater som anslutit sig till folkmordskonventionen en skyldighet att förebygga brottet. Det lär du dig mer om i kapitel 6.",
+            source: "Konventionen om medborgerliga och politiska rättigheter art. 27; folkmordskonventionen (1948) art. 1"
+          },
+          next: "k1_rapport"
+        }
+      ]
+    },
+
+    k1_rapport: {
+      chapter: 1,
+      title: "Rapporten till ministern",
+      place: "Utrikesministerns tjänsterum",
+      text: [
+        "En månad har gått sedan larmet från fyren. Ines Varga ber dig sammanfatta läget och föreslå vad Teyra ska satsa på framöver.",
+        { if: "protestnot", text: "– Din protestnot har citerats av flera länder, säger hon." },
+        { if: "bordning", text: "– Bordningen gav oss respekt här hemma, säger hon. Men utomlands kallas vi bråkstakar." },
+        { if: "tyst_om_fisket", text: "– Vi har varit för tysta, säger hon. Norvaliska trålare fiskar nu vid öarna varje dag." },
+        { if: "erkande_esk", text: "– Erkännandet av Esk har gjort Norvalia till vår fiende." },
+        { if: "vapen_till_esk", text: "Hon sänker rösten. – Och ingen får någonsin veta om lådorna som gick till Esk." },
+        { if: "lokvar_i_fn", text: "– Ditt tal i Genève gav oss vänner, men Haldrin glömmer inte." },
+        "Samtidigt kommer en ny rapport från underrättelsetjänsten: Norvalia har börjat flytta trupper närmare kusten."
+      ],
+      choices: [
+        {
+          text: "Bygg allianser: res runt till grannländerna och förklara Teyras sak.",
+          effects: { stod: 8 },
+          setFlags: ["prio_allianser"],
+          result: ["Du tillbringar tre veckor på resande fot. Fyra regeringar lovar att följa utvecklingen ”med stor uppmärksamhet”."],
+          law: {
+            title: "Varför spelar stöd roll?",
+            text: "Folkrätten har ingen polis. Den upprätthålls i stället till stor del av att stater reagerar på varandras handlingar: med protester, sanktioner eller beslut i FN. En stat som många andra stödjer har därför lättare att få sin rätt respekterad. Detta blir viktigt i nästa kapitel, där [[fnstadgan|FN-stadgan]] står i centrum.",
+            source: "FN-stadgan art. 1 och kap. VI–VII"
+          },
+          next: "k1_slut"
+        },
+        {
+          text: "Stärk de rättsliga argumenten: samla bevis för hur Teyra har förvaltat Ödesöarna i hundra år.",
+          effects: { legitimitet: 8 },
+          setFlags: ["prio_ratt"],
+          result: ["Arkivarier gräver fram fyrjournaler från 1920-talet, fiskelicenser och väderrapporter. Det blir en tjock pärm – och ett starkt rättsligt fall."],
+          law: {
+            title: "Effektiv förvaltning",
+            text: "När två stater tvistar om ett territorium väger domstolar ofta in vilken stat som faktiskt har utövat statsmakt där, fredligt och under lång tid. I Palmasmålet 1928 fick Nederländerna ön Palmas, eftersom landet hade förvaltat den fortlöpande. USA:s anspråk byggde på att ön hade upptäckts av Spanien. Detta kallas [[forvaltning|effektiv förvaltning]].",
+            source: "Palmasmålet (Nederländerna/USA), skiljedom 1928"
+          },
+          next: "k1_slut"
+        },
+        {
+          text: "Förbered försvaret: be regeringen förstärka kustbevakningen och marinen vid öarna.",
+          effects: { stod: -3, kostnad: 2 },
+          setFlags: ["prio_forsvar"],
+          result: ["Två marinfartyg skickas till Ödesöarna. I Norvalia beskrivs det som en provokation, men många teyraner känner sig tryggare."],
+          law: {
+            title: "Försvar eller hot?",
+            text: "Varje stat får ha ett försvar och skydda sitt territorium. Men FN-stadgan förbjuder inte bara våld mellan stater utan också hot om våld. Var gränsen går mellan försvar och hot är en central fråga i nästa kapitel, om [[valdsforbud|våldsförbudet]].",
+            source: "FN-stadgan art. 2.4 och 51"
+          },
+          next: "k1_slut"
+        }
+      ]
+    },
+
+    k1_slut: { chapter: 1, type: "chapterEnd", next: "k2_start" }
+
+    /* KAPITEL 2–8 läggs till här. */
+  },
+
+  /* Slut – det första vars villkor uppfylls visas. Ordningen spelar roll.
+     Fler villkor (t.ex. flaggor från senare kapitel) läggs till när kapitlen byggs. */
+  endings: [
+    {
+      id: "sammanbrott",
+      title: "Sammanbrott",
+      when: { all: [{ meter: "legitimitet", max: 39 }, { meter: "kostnad", min: 60 }] },
+      text: [
+        "Konflikten har kostat många människoliv, och Teyras egna regelbrott har gjort det svårt för andra stater att ta ställning för landet.",
+        "När striderna till slut ebbar ut finns ingen hållbar överenskommelse – bara trötthet och misstro. Det här slutet visar hur snabbt folkrättens skydd försvagas när även den som har rätt på sin sida slutar följa reglerna."
+      ]
+    },
+    {
+      id: "rattvis_fred",
+      title: "En rättvis fred",
+      when: { all: [{ meter: "legitimitet", min: 65 }, { meter: "stod", min: 60 }, { meter: "kostnad", max: 35 }] },
+      text: [
+        "Teyra höll fast vid folkrätten även när det var svårt, och fick många stater med sig.",
+        "Freden är inte perfekt, men den vilar på avtal som båda sidor kan leva med, och de ansvariga för de värsta övergreppen har ställts inför rätta. Det här slutet visar att folkrätten kan fungera, men bara när stater både följer reglerna och har stöd för dem."
+      ]
+    },
+    {
+      id: "principfast",
+      title: "Principfast men ensam",
+      when: { meter: "legitimitet", min: 60 },
+      text: [
+        "Teyra följde reglerna nästan hela vägen, och få kan anklaga landet för folkrättsbrott.",
+        "Men stödet från andra stater räckte inte, och freden blev bräcklig. Det här slutet visar folkrättens svaghet: att ha rätt är inte alltid detsamma som att få rätt."
+      ]
+    },
+    {
+      id: "pragmatisk",
+      title: "Den pragmatiska freden",
+      when: { meter: "stod", min: 60 },
+      text: [
+        "Teyra fick brett stöd, men ibland till priset av kompromisser med folkrätten.",
+        "Vapnen tystnar, men flera av dem som begick övergrepp går fria. Fred och rättvisa drog åt olika håll. Det här slutet väcker frågan om fred utan rättvisa kan bli varaktig."
+      ]
+    },
+    {
+      id: "frusen",
+      title: "Den frusna konflikten",
+      when: null,
+      text: [
+        "Ingen sida vann och ingen förlorade. Ödesöarna är fortfarande omstridda, gränsen är stängd och tusentals människor lever i ovisshet.",
+        "Många konflikter i världen ser ut så här: de är inte heta krig, men inte heller fred. Det här slutet visar hur svårt det är att lösa en tvist när ingen part har tillräckligt med legitimitet eller stöd för att få till en lösning."
+      ]
+    }
+  ],
+
+  /* Lärarsidans allmänna text (per kapitel finns lärarstöd i chapters[].teacher). */
+  teacherIntro: [
+    "Spelet är en fiktiv berättelse men bygger på verkliga folkrättsliga regler och verkliga fall. Länderna Teyra, Norvalia, Velmark och lokvarfolket är påhittade. FN, Internationella domstolen, ICC och ICRC är verkliga institutioner.",
+    "Mätarna drar avsiktligt åt olika håll. Det finns sällan ett val som är bäst för alla tre. Använd gärna det i diskussionen: vad är viktigast – att följa reglerna, att få stöd eller att minska lidandet just nu?",
+    "Spelet sparar framsteg i webbläsarens lokala minne (localStorage) på den enhet eleven använder. Inga uppgifter skickas någonstans, och ingen inloggning behövs. Rensar eleven webbläsardata försvinner sparningen."
+  ]
+};
+</script>
+
+<script>
+/* =========================================================================
+   SPELMOTOR
+   Normalt behöver du inte ändra något här.
+   ========================================================================= */
+(function () {
+  "use strict";
+
+  const SAVE_KEY = "folkratt-odesoarna-v1";
+  const SETTINGS_KEY = "folkratt-odesoarna-installningar";
+  const $ = (s, r) => (r || document).querySelector(s);
+  const main = $("#game");
+  let state = null;
+  let settings = { tts: false, fs: 0, rate: 1 };
+
+  /* ---------- Hjälpfunktioner ---------- */
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const clamp = v => Math.max(0, Math.min(100, v));
+  const meterDef = id => STORY.meters.find(m => m.id === id);
+  const chapterDef = n => STORY.chapters.find(c => c.n === n);
+
+  function markup(str) {
+    let h = esc(str);
+    h = h.replace(/\[\[([a-z0-9_]+)(?:\|([^\]]+))?\]\]/gi, (m, id, label) => {
+      const g = STORY.glossary[id];
+      unlockTerm(id);
+      return '<button type="button" class="term" data-term="' + id + '">' + (label || (g ? esc(g.term) : id)) + "</button>";
+    });
+    h = h.replace(/\*([^*]+)\*/g, "<em>$1</em>");
+    return h;
+  }
+  const plain = str => String(str).replace(/\[\[[a-z0-9_]+\|([^\]]+)\]\]/gi, "$1").replace(/\[\[([a-z0-9_]+)\]\]/gi, (m, id) => (STORY.glossary[id] ? STORY.glossary[id].term : id)).replace(/\*/g, "");
+
+  function check(cond) {
+    if (cond == null) return true;
+    if (typeof cond === "string") return cond[0] === "!" ? !state.flags[cond.slice(1)] : !!state.flags[cond];
+    if (Array.isArray(cond)) return cond.every(check);
+    if (cond.all) return cond.all.every(check);
+    if (cond.any) return cond.any.some(check);
+    if (cond.not) return !check(cond.not);
+    if (cond.flag) return !!state.flags[cond.flag];
+    if (cond.notFlag) return !state.flags[cond.notFlag];
+    if (cond.meter) {
+      const v = state.meters[cond.meter];
+      if (cond.min != null && v < cond.min) return false;
+      if (cond.max != null && v > cond.max) return false;
+      return true;
+    }
+    return true;
+  }
+  function paras(arr) {
+    return (arr || []).filter(p => typeof p === "string" || check(p.if)).map(p => (typeof p === "string" ? p : p.text));
+  }
+  function resolveNext(next) {
+    if (Array.isArray(next)) {
+      for (const n of next) if (check(n.if)) return n.to;
+      return null;
+    }
+    return next;
+  }
+
+  /* ---------- Sparning ---------- */
+  function newState() {
+    const meters = {};
+    STORY.meters.forEach(m => (meters[m.id] = m.start));
+    return { v: 1, scene: STORY.start, meters, flags: {}, log: [], terms: [], chaptersDone: [], phase: "choose", pending: null, ending: null };
+  }
+  function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) { /* t.ex. privat läge */ } }
+  function load() {
+    try {
+      const s = JSON.parse(localStorage.getItem(SAVE_KEY));
+      if (s && s.v === 1 && s.scene && s.meters) return s;
+    } catch (e) {}
+    return null;
+  }
+  function clearSave() { try { localStorage.removeItem(SAVE_KEY); } catch (e) {} }
+  function saveSettings() { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (e) {} }
+  function loadSettings() { try { Object.assign(settings, JSON.parse(localStorage.getItem(SETTINGS_KEY)) || {}); } catch (e) {} }
+
+  /* ---------- Begrepp ---------- */
+  let newTerms = [];
+  function unlockTerm(id) {
+    if (!state || !STORY.glossary[id] || state.terms.includes(id)) return;
+    state.terms.push(id);
+    newTerms.push(STORY.glossary[id].term);
+  }
+  function flushNewTerms() {
+    if (!newTerms.length) return;
+    const t = newTerms.length === 1 ? "Nytt begrepp i begreppsbanken: " + newTerms[0] : newTerms.length + " nya begrepp i begreppsbanken: " + newTerms.join(", ");
+    newTerms = [];
+    save();
+    toast(t);
+    updateGlCount();
+  }
+  function updateGlCount() { $("#glCount").textContent = state ? "(" + state.terms.length + ")" : ""; }
+
+  /* ---------- Mätare ---------- */
+  function buildMeters() {
+    $("#meters").innerHTML = STORY.meters.map(m =>
+      '<div class="meter" data-id="' + m.id + '" role="meter" aria-valuemin="0" aria-valuemax="100" aria-label="' + esc(m.name) + '">' +
+      '<div class="meter-head"><span>' + esc(m.name) + ' <span class="hint">' + (m.goodWhen === "low" ? "(lågt är bra)" : "") + '</span></span><span class="val">0</span></div>' +
+      '<div class="track"><div class="fill"></div></div></div>').join("");
+  }
+  function drawMeters(deltas) {
+    STORY.meters.forEach(m => {
+      const el = $('.meter[data-id="' + m.id + '"]');
+      if (!el) return;
+      const v = state.meters[m.id];
+      el.setAttribute("aria-valuenow", v);
+      el.setAttribute("aria-valuetext", v + " av 100");
+      $(".fill", el).style.width = v + "%";
+      const valEl = $(".val", el);
+      const from = parseInt(valEl.textContent, 10) || 0;
+      animateNumber(valEl, from, v);
+      const d = deltas && deltas[m.id];
+      if (d) {
+        const good = (d > 0) === (m.goodWhen === "high");
+        const b = document.createElement("span");
+        b.className = "delta " + (good ? "good" : "bad");
+        b.textContent = (d > 0 ? "+" : "") + d;
+        b.setAttribute("aria-hidden", "true");
+        el.appendChild(b);
+        el.classList.add("flash");
+        setTimeout(() => { b.remove(); el.classList.remove("flash"); }, 2500);
+      }
+    });
+  }
+  function animateNumber(el, from, to) {
+    if (from === to || matchMedia("(prefers-reduced-motion: reduce)").matches) { el.textContent = to; return; }
+    const t0 = performance.now(), dur = 900;
+    const step = t => {
+      const p = Math.min(1, (t - t0) / dur);
+      el.textContent = Math.round(from + (to - from) * (1 - Math.pow(1 - p, 3)));
+      if (p < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+  function chipHtml(deltas) {
+    const items = STORY.meters.filter(m => deltas[m.id]).map(m => {
+      const d = deltas[m.id], good = (d > 0) === (m.goodWhen === "high");
+      return '<li class="chip ' + (good ? "good" : "bad") + '">' + esc(m.name) + " " + (d > 0 ? "+" : "−") + Math.abs(d) + "</li>";
+    });
+    if (!items.length) items.push('<li class="chip neutral">Mätarna påverkades inte</li>');
+    return '<ul class="chips" aria-label="Följder för mätarna">' + items.join("") + "</ul>";
+  }
+
+  /* ---------- Rendering ---------- */
+  function show(html, opts) {
+    stopSpeech();
+    main.innerHTML = html;
+    window.scrollTo(0, 0);
+    const h = $("h1,h2", main);
+    if (h) { h.setAttribute("tabindex", "-1"); h.focus({ preventScroll: true }); }
+    flushNewTerms();
+    if (settings.tts && !(opts && opts.noAutoRead)) setTimeout(readCurrent, 350);
+  }
+
+  function renderStart() {
+    $("#top").hidden = true;
+    const saved = load();
+    const where = saved ? describeSave(saved) : "";
+    show(
+      '<section class="card hero">' +
+      '<p class="kicker">' + esc(STORY.subtitle) + "</p>" +
+      "<h1>" + esc(STORY.title) + "</h1>" +
+      '<p class="lead">Du är Alex Lind. Under en kris mellan två fiktiva länder tar du dig an olika roller: rådgivare, diplomat, hjälparbetare, journalist, handläggare, åklagare och förhandlare.</p>' +
+      "<p>Dina val styr berättelsen. Tre mätare visar hur det går – och de drar ofta åt olika håll. Efter varje viktigt val får du veta vad folkrätten säger.</p>" +
+      '<div class="row">' +
+      (saved ? '<button class="btn" id="bContinue" type="button">Fortsätt</button><button class="btn ghost" id="bRestart" type="button">Börja om</button>'
+             : '<button class="btn" id="bNew" type="button">Starta spelet</button>') +
+      "</div>" +
+      (saved ? '<p class="note">Sparat: ' + esc(where) + "</p>" : "") +
+      '<p class="note">Spelet sparas automatiskt, men bara i den här webbläsaren. Inga uppgifter om dig skickas någonstans, och du behöver inget konto.</p>' +
+      '<div class="row"><button class="btn ghost small" id="bTeacherStart" type="button">Lärarsida</button><button class="btn ghost small" id="bAboutStart" type="button">Om spelet och kortkommandon</button></div>' +
+      "</section>"
+    , { noAutoRead: true });
+    if (saved) {
+      $("#bContinue").onclick = () => { state = saved; enterGame(); };
+      $("#bRestart").onclick = () => {
+        if (confirm("Vill du börja om från början? Ditt sparade spel försvinner.")) { clearSave(); state = newState(); save(); enterGame(); }
+      };
+    } else {
+      $("#bNew").onclick = () => { state = newState(); save(); enterGame(); };
+    }
+    $("#bTeacherStart").onclick = openTeacher;
+    $("#bAboutStart").onclick = openAbout;
+  }
+  function describeSave(s) {
+    if (s.ending) return "spelet är avslutat";
+    const sc = STORY.scenes[s.scene];
+    const n = sc ? sc.chapter : (chapterForMissing(s.scene) || "?");
+    const c = chapterDef(n);
+    return "kapitel " + n + (c ? " – " + c.title : "") + (sc && sc.title ? ", ”" + sc.title + "”" : "");
+  }
+  function chapterForMissing(id) { const m = /^k(\d+)_/.exec(id || ""); return m ? +m[1] : null; }
+
+  function enterGame() {
+    $("#top").hidden = false;
+    buildMeters();
+    // Rita mätarna direkt utan animation från 0 vid inläsning
+    STORY.meters.forEach(m => { const el = $('.meter[data-id="' + m.id + '"] .val'); if (el) el.textContent = state.meters[m.id]; });
+    drawMeters();
+    updateGlCount();
+    render();
+  }
+
+  function render() {
+    if (state.ending) return renderEnding();
+    if (state.scene === "SLUT") return finishGame();
+    const sc = STORY.scenes[state.scene];
+    if (!sc) return renderComingSoon();
+    if (sc.type === "chapterEnd") return renderChapterEnd(sc);
+    (sc.terms || []).forEach(unlockTerm);
+    if (state.phase === "result" && state.pending) return renderResult(sc);
+    renderScene(sc);
+  }
+
+  function kicker(sc) {
+    const c = chapterDef(sc.chapter);
+    return '<p class="kicker">Kapitel ' + sc.chapter + (c ? " · " + esc(c.role) : "") + "</p>";
+  }
+  function speakBtn() {
+    return tts.supported ? '<button class="btn ghost small speak" type="button" data-speak>Läs upp</button>' : "";
+  }
+
+  function availableChoices(sc) {
+    return (sc.choices || []).map((c, i) => ({ c, i })).filter(o => check(o.c.requires));
+  }
+
+  function renderScene(sc) {
+    const choices = availableChoices(sc);
+    show(
+      '<article class="card scene">' + kicker(sc) +
+      "<h2>" + esc(sc.title) + "</h2>" +
+      (sc.place ? '<p class="place">' + esc(sc.place) + "</p>" : "") +
+      '<div class="text readable">' + paras(sc.text).map(p => "<p>" + markup(p) + "</p>").join("") + "</div>" +
+      '<div class="row" style="margin-top:0">' + speakBtn() + "</div>" +
+      '<div class="choices" role="group" aria-label="Vad gör du?">' +
+      choices.map((o, k) =>
+        '<button class="choice" type="button" data-choice="' + o.i + '"><span class="num" aria-hidden="true">' + (k + 1) + "</span><span>" + markup(o.c.text) + "</span></button>"
+      ).join("") +
+      "</div></article>"
+    );
+    main.querySelectorAll("[data-choice]").forEach(b => (b.onclick = () => choose(+b.dataset.choice)));
+  }
+
+  function choose(i) {
+    const sc = STORY.scenes[state.scene];
+    const c = sc.choices[i];
+    if (!c || !check(c.requires)) return;
+    const deltas = {};
+    Object.entries(c.effects || {}).forEach(([k, d]) => {
+      if (!(k in state.meters)) return;
+      const before = state.meters[k];
+      state.meters[k] = clamp(before + d);
+      deltas[k] = state.meters[k] - before;
+    });
+    (c.setFlags || []).forEach(f => (state.flags[f] = true));
+    (c.clearFlags || []).forEach(f => delete state.flags[f]);
+    (c.terms || []).forEach(unlockTerm);
+    state.log.push({
+      chapter: sc.chapter, scene: state.scene, title: sc.title, choice: plain(c.text),
+      followed: (c.principles && c.principles.followed) || [], broken: (c.principles && c.principles.broken) || [], deltas
+    });
+    const next = resolveNext(c.next);
+    if (!c.result && !c.law) {
+      state.scene = next; state.phase = "choose"; state.pending = null;
+      save(); drawMeters(deltas); announce(deltas); render(); return;
+    }
+    state.phase = "result";
+    state.pending = { choice: i, deltas, next };
+    save();
+    drawMeters(deltas);
+    announce(deltas);
+    render();
+  }
+
+  function announce(deltas) {
+    const parts = STORY.meters.filter(m => deltas[m.id]).map(m => m.name + " " + (deltas[m.id] > 0 ? "plus " : "minus ") + Math.abs(deltas[m.id]) + ", nu " + state.meters[m.id]);
+    $("#live").textContent = parts.length ? parts.join(". ") + "." : "";
+  }
+
+  function renderResult(sc) {
+    const p = state.pending, c = sc.choices[p.choice];
+    const law = c.law;
+    show(
+      '<article class="card scene">' + kicker(sc) +
+      "<h2>" + esc(sc.title) + "</h2>" +
+      '<p class="your-choice readable"><b>Ditt val</b>' + markup(c.text) + "</p>" +
+      '<div class="text readable">' + paras(c.result).map(t => "<p>" + markup(t) + "</p>").join("") + "</div>" +
+      chipHtml(p.deltas) +
+      (law ? '<aside class="law readable" aria-labelledby="lawT"><span class="label">Vad säger folkrätten?</span><h3 id="lawT">' + esc(law.title) + "</h3><p>" + markup(law.text) + "</p>" +
+             (law.source ? '<p class="src">Källa: ' + esc(law.source) + "</p>" : "") + "</aside>" : "") +
+      '<div class="row"><button class="btn" type="button" id="bNext">Fortsätt</button>' + speakBtn() + "</div>" +
+      "</article>"
+    );
+    $("#bNext").onclick = advance;
+  }
+
+  function advance() {
+    const p = state.pending;
+    if (!p) return;
+    state.scene = p.next;
+    state.phase = "choose";
+    state.pending = null;
+    save();
+    render();
+  }
+
+  function renderChapterEnd(sc) {
+    const c = chapterDef(sc.chapter);
+    if (!state.chaptersDone.includes(sc.chapter)) { state.chaptersDone.push(sc.chapter); save(); }
+    const entries = state.log.filter(e => e.chapter === sc.chapter);
+    const followed = uniq(entries.flatMap(e => e.followed)), broken = uniq(entries.flatMap(e => e.broken));
+    const nextId = resolveNext(sc.next);
+    const nextCh = STORY.scenes[nextId] ? chapterDef(STORY.scenes[nextId].chapter) : chapterDef(chapterForMissing(nextId));
+    show(
+      '<article class="card">' +
+      '<p class="kicker">Kapitel ' + sc.chapter + " avslutat</p>" +
+      "<h2>" + esc(c.title) + "</h2>" +
+      "<h3>Dina val</h3><ol class=\"summary readable\">" + entries.map(e => "<li><b>" + esc(e.title) + ":</b> " + esc(e.choice) + "</li>").join("") + "</ol>" +
+      (followed.length ? "<h3>Principer du följde</h3><ul>" + followed.map(pr => "<li>" + principleHtml(pr) + "</li>").join("") + "</ul>" : "") +
+      (broken.length ? "<h3>Principer du bröt mot</h3><ul>" + broken.map(pr => "<li>" + principleHtml(pr) + "</li>").join("") + "</ul>" : "") +
+      (c.case ? '<section class="case readable"><h3>' + esc(c.case.title) + "</h3>" + c.case.text.map(t => "<p>" + markup(t) + "</p>").join("") + "</section>" : "") +
+      (c.reflection ? '<section class="case"><h3>Reflektera</h3><p class="note">Diskutera med en kamrat eller skriv ner dina svar.</p><ol class="reflect readable">' +
+        c.reflection.map(r => '<li><span class="lvl">' + esc(r.level) + "</span>" + esc(r.q) + "</li>").join("") + "</ol></section>" : "") +
+      '<div class="row"><button class="btn" type="button" id="bNextCh">' + (nextCh ? "Vidare till kapitel " + nextCh.n + ": " + esc(nextCh.title) : "Fortsätt") + "</button>" + speakBtn() + "</div>" +
+      "</article>"
+    );
+    $("#bNextCh").onclick = () => { state.scene = nextId; state.phase = "choose"; state.pending = null; save(); render(); };
+  }
+  function principleHtml(id) {
+    const p = STORY.principles[id];
+    return p ? esc(p.name) + ' <small class="note">(' + esc(p.source) + ")</small>" : esc(id);
+  }
+  const uniq = a => [...new Set(a)];
+
+  function renderComingSoon() {
+    const n = chapterForMissing(state.scene);
+    const c = chapterDef(n);
+    show(
+      '<article class="card">' +
+      '<p class="kicker">Fortsättning följer</p>' +
+      "<h2>" + (c ? "Kapitel " + n + ": " + esc(c.title) : "Nästa kapitel") + "</h2>" +
+      "<p>Det här kapitlet håller på att skrivas. Ditt spel är sparat – när kapitlet finns kan du fortsätta precis härifrån med knappen <b>Fortsätt</b> på startsidan.</p>" +
+      (c ? '<p class="note">Kommande tema: ' + esc(c.theme) + ". Din roll: " + esc(c.role) + ".</p>" : "") +
+      '<div class="row"><button class="btn" type="button" id="bPreview">Visa ett provisoriskt slut</button>' +
+      '<button class="btn ghost" type="button" id="bHome">Till startsidan</button></div>' +
+      '<p class="note">Det provisoriska slutet bygger bara på kapitlen du har spelat hittills och påverkar inte ditt sparade spel.</p>' +
+      "</article>"
+    , { noAutoRead: true });
+    $("#bPreview").onclick = () => renderEnding(evaluateEnding(), true);
+    $("#bHome").onclick = renderStart;
+  }
+
+  function evaluateEnding() {
+    return STORY.endings.find(e => check(e.when)) || STORY.endings[STORY.endings.length - 1];
+  }
+  function finishGame() {
+    state.ending = evaluateEnding().id;
+    save();
+    renderEnding();
+  }
+  function renderEnding(endObj, preview) {
+    const e = endObj || STORY.endings.find(x => x.id === state.ending) || evaluateEnding();
+    const tally = (key) => {
+      const m = {};
+      state.log.forEach(l => l[key].forEach(id => (m[id] = (m[id] || 0) + 1)));
+      return Object.entries(m).sort((a, b) => b[1] - a[1]);
+    };
+    const fol = tally("followed"), bro = tally("broken");
+    const list = arr => arr.length ? '<ul class="plist">' + arr.map(([id, n]) => {
+      const p = STORY.principles[id];
+      return "<li><b>" + esc(p ? p.name : id) + "</b>" + (n > 1 ? " (" + n + " gånger)" : "") + (p ? "<small>" + esc(p.source) + "</small>" : "") + "</li>";
+    }).join("") + "</ul>" : '<p class="note">Inga.</p>';
+    show(
+      '<article class="card">' +
+      '<p class="kicker">' + (preview ? "Provisoriskt slut" : "Slut") + "</p>" +
+      "<h2>" + esc(e.title) + "</h2>" +
+      '<div class="readable">' + e.text.map(t => "<p>" + markup(t) + "</p>").join("") + "</div>" +
+      "<h3>Mätarnas slutvärden</h3><div class=\"endbars\">" + STORY.meters.map(m =>
+        '<div class="meter" data-id="' + m.id + '"><div class="meter-head"><span>' + esc(m.name) + (m.goodWhen === "low" ? " (lågt är bra)" : "") + '</span><span class="val">' + state.meters[m.id] + '</span></div><div class="track"><div class="fill" style="width:' + state.meters[m.id] + '%"></div></div></div>'
+      ).join("") + "</div>" +
+      "<h3>Principer du följde</h3>" + list(fol) +
+      "<h3>Principer du bröt mot</h3>" + list(bro) +
+      '<div class="row">' + (preview ? '<button class="btn" type="button" id="bBack">Tillbaka</button>' : '<button class="btn" type="button" id="bAgain">Spela igen</button>') +
+      '<button class="btn ghost" type="button" id="bGl">Öppna begreppsbanken</button>' + speakBtn() + "</div>" +
+      "</article>"
+    , { noAutoRead: !!preview });
+    $("#bGl").onclick = () => openGlossary();
+    if (preview) $("#bBack").onclick = render;
+    else $("#bAgain").onclick = () => { if (confirm("Starta ett nytt spel från början?")) { clearSave(); state = newState(); save(); enterGame(); } };
+  }
+
+  /* ---------- Dialoger ---------- */
+  function openDialog(d) { stopSpeech(); if (!d.open) d.showModal(); }
+  document.querySelectorAll("dialog").forEach(d => {
+    d.addEventListener("click", ev => { if (ev.target === d || ev.target.hasAttribute("data-close")) d.close(); });
+  });
+
+  function openGlossary(focusId) {
+    const d = $("#dlgGlossary");
+    const input = $("#glSearch");
+    input.value = "";
+    drawGlossary("", focusId);
+    openDialog(d);
+    if (focusId) {
+      const el = document.getElementById("gl-" + focusId);
+      if (el) { el.scrollIntoView({ block: "center" }); }
+      $(".close", d).focus();
+    } else input.focus();
+  }
+  function drawGlossary(q, hl) {
+    const ids = (state ? state.terms : []).slice().sort((a, b) => STORY.glossary[a].term.localeCompare(STORY.glossary[b].term, "sv"));
+    const ql = q.trim().toLowerCase();
+    const shown = ids.filter(id => !ql || (STORY.glossary[id].term + " " + STORY.glossary[id].def).toLowerCase().includes(ql));
+    const total = Object.keys(STORY.glossary).length;
+    $("#glInfo").textContent = "Du har upptäckt " + ids.length + " av " + total + " begrepp. Nya begrepp läggs till när du stöter på dem i spelet.";
+    $("#glList").innerHTML = shown.length ? shown.map(id => {
+      const g = STORY.glossary[id];
+      return '<div id="gl-' + id + '"' + (id === hl ? ' class="hl"' : "") + "><dt>" + esc(g.term) + "</dt><dd>" + esc(g.def) +
+        (g.source ? "<br><small>Källa: " + esc(g.source) + "</small>" : "") + (g.fictional ? "<br><small>Påhittat för spelet.</small>" : "") + "</dd></div>";
+    }).join("") : '<p class="note">' + (ids.length ? "Inga träffar." : "Begreppsbanken är tom än så länge.") + "</p>";
+  }
+  $("#glSearch").addEventListener("input", e => drawGlossary(e.target.value));
+
+  function openMap() {
+    const cur = currentChapter();
+    const built = STORY.chapters.filter(c => c.start).length;
+    const done = state ? state.chaptersDone.length : 0;
+    $("#mapBody").innerHTML =
+      '<p class="note">Du har avslutat ' + done + " av " + STORY.chapters.length + " kapitel.</p>" +
+      '<div class="progress" aria-hidden="true"><span style="width:' + Math.round((done / STORY.chapters.length) * 100) + '%"></span></div>' +
+      '<ol class="chapmap">' + STORY.chapters.map(c => {
+        const isDone = state && state.chaptersDone.includes(c.n);
+        const isCur = c.n === cur && !isDone;
+        const cls = isDone ? "done" : isCur ? "current" : "locked";
+        const st = isDone ? "Avslutat" : isCur ? "Pågår" : c.start ? "Låst" : "Kommer snart";
+        return '<li class="' + cls + '"><span class="cn" aria-hidden="true">' + (isDone ? "✓" : c.n) + '</span><div><div class="st">' + st + '</div><div class="ct">Kapitel ' + c.n + ": " + esc(c.title) + "</div><div>" + esc(c.theme) + '</div><div class="note">Roll: ' + esc(c.role) + "</div></div></li>";
+      }).join("") + "</ol>" +
+      '<p class="note">' + built + " av " + STORY.chapters.length + " kapitel är färdiga i den här versionen.</p>";
+    openDialog($("#dlgMap"));
+    $("#dlgMap .close").focus();
+  }
+  function currentChapter() {
+    if (!state) return 1;
+    const sc = STORY.scenes[state.scene];
+    return sc ? sc.chapter : chapterForMissing(state.scene) || 1;
+  }
+
+  function openAbout() {
+    $("#moreBody").innerHTML =
+      (state && !$("#top").hidden ? '<div class="row" style="margin-top:0"><button class="btn small" type="button" id="mTeacher">Lärarsida</button><button class="btn small ghost" type="button" id="mHome">Till startsidan</button><button class="btn small ghost" type="button" id="mFs">Textstorlek: ' + ["normal", "stor", "störst"][settings.fs] + "</button></div>" : "") +
+      "<h3>Kortkommandon</h3><table class=\"t\"><tbody>" +
+      "<tr><td><span class=\"kbd\">1</span>–<span class=\"kbd\">4</span></td><td>Välj alternativ</td></tr>" +
+      "<tr><td><span class=\"kbd\">Enter</span></td><td>Fortsätt (efter ett val)</td></tr>" +
+      "<tr><td><span class=\"kbd\">Tab</span></td><td>Flytta mellan knappar och begrepp</td></tr>" +
+      "<tr><td><span class=\"kbd\">B</span></td><td>Öppna begreppsbanken</td></tr>" +
+      "<tr><td><span class=\"kbd\">K</span></td><td>Öppna kapitelkartan</td></tr>" +
+      "<tr><td><span class=\"kbd\">L</span></td><td>Läs upp / stoppa uppläsning</td></tr>" +
+      "<tr><td><span class=\"kbd\">Esc</span></td><td>Stäng en ruta</td></tr></tbody></table>" +
+      "<h3>Uppläsning</h3><p>Spelet kan läsa upp texten med webbläsarens inbyggda talsyntes på svenska. Slå på <b>Uppläsning</b> i menyn så läses varje ny scen upp automatiskt, eller tryck på <b>Läs upp</b> i en scen.</p>" +
+      '<p class="note">' + ttsStatusText() + "</p>" +
+      "<h3>Integritet</h3><p>Spelet har ingen inloggning och samlar inte in några uppgifter. Ditt spel sparas bara i den här webbläsarens lokala minne. Spelet hämtar ingenting från internet när det väl har laddats.</p>" +
+      '<p class="note">Länder, personer och händelser i spelet är påhittade. Folkrättsliga regler, konventioner och historiska fall är verkliga.</p>';
+    openDialog($("#dlgMore"));
+    const t = $("#mTeacher"); if (t) t.onclick = () => { $("#dlgMore").close(); openTeacher(); };
+    const h = $("#mHome"); if (h) h.onclick = () => { $("#dlgMore").close(); renderStart(); };
+    const f = $("#mFs"); if (f) f.onclick = () => { settings.fs = (settings.fs + 1) % 3; applyFs(); saveSettings(); f.textContent = "Textstorlek: " + ["normal", "stor", "störst"][settings.fs]; };
+    $("#dlgMore .close").focus();
+  }
+  function applyFs() { document.body.classList.remove("fs-1", "fs-2"); if (settings.fs) document.body.classList.add("fs-" + settings.fs); }
+
+  function openTeacher() {
+    const built = STORY.chapters.filter(c => c.teacher);
+    $("#teacherBody").innerHTML =
+      STORY.teacherIntro.map(t => "<p>" + esc(t) + "</p>").join("") +
+      "<h3>Kapitelöversikt</h3><table class=\"t\"><thead><tr><th>Kap.</th><th>Tema</th><th>Roll</th></tr></thead><tbody>" +
+      STORY.chapters.map(c => "<tr><td>" + c.n + "</td><td>" + esc(c.title) + ": " + esc(c.theme) + (c.start ? "" : " <i>(kommer)</i>") + "</td><td>" + esc(c.role) + "</td></tr>").join("") + "</tbody></table>" +
+      built.map(c => {
+        const t = c.teacher;
+        return "<h3>Kapitel " + c.n + ": " + esc(c.title) + "</h3>" +
+          "<p><b>Syfte:</b> " + esc(t.aim) + "</p>" +
+          "<p><b>Koppling till ämnesplan och kursplan:</b></p><ul>" + t.gy25.map(g => "<li>" + esc(g) + "</li>").join("") + "</ul>" +
+          "<p><b>Diskussionsfrågor:</b></p><ul>" + t.discussion.map(g => "<li>" + esc(g) + "</li>").join("") + "</ul>" +
+          "<p><b>Reflektionsfrågor och betygskriterier:</b> " + esc(t.criteria) + "</p>" +
+          "<p><b>Tips:</b> " + esc(t.tips) + "</p>";
+      }).join("") +
+      "<h3>Redigera spelet</h3><p>Allt innehåll ligger i objektet <code>STORY</code> i filen. Öppna filen i en textredigerare. Högst upp finns en förklaring av hur du ändrar texter och lägger till scener.</p>";
+    openDialog($("#dlgTeacher"));
+    $("#dlgTeacher .close").focus();
+  }
+
+  /* ---------- Talsyntes ---------- */
+  const tts = { supported: "speechSynthesis" in window && "SpeechSynthesisUtterance" in window, voice: null, speaking: false };
+  function pickVoice() {
+    if (!tts.supported) return;
+    const vs = speechSynthesis.getVoices().filter(v => /^sv(-|_|$)/i.test(v.lang));
+    // Föredra en lokal röst: då lämnar texten aldrig enheten.
+    tts.voice = vs.find(v => v.localService) || vs[0] || null;
+  }
+  if (tts.supported) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+  function ttsStatusText() {
+    if (!tts.supported) return "Din webbläsare stöder inte uppläsning.";
+    if (!tts.voice) return "Ingen svensk röst hittades i webbläsaren än. Uppläsningen försöker ändå med svenska inställningar. Installera gärna en svensk röst i enhetens inställningar.";
+    if (!tts.voice.localService) return "Obs: Den svenska rösten i din webbläsare (" + tts.voice.name + ") verkar vara molnbaserad. Då skickas texten som läses upp – alltså spelets berättelse, inga uppgifter om dig – till webbläsartillverkarens server. Vill du undvika det kan du installera en lokal svensk röst i enhetens inställningar.";
+    return "Rösten " + tts.voice.name + " körs lokalt på din enhet.";
+  }
+  function readCurrent() {
+    if (!tts.supported) return;
+    const parts = [...main.querySelectorAll("h2, .readable, .choice")].map(el => {
+      if (el.classList.contains("choice")) return "Alternativ " + el.querySelector(".num").textContent + ": " + el.innerText.replace(/^\d+\s*/, "");
+      return el.innerText;
+    });
+    speakChunks(parts.join("\n").split(/\n+|(?<=[.!?])\s+/).map(s => s.trim()).filter(Boolean));
+  }
+  function speakChunks(chunks) {
+    stopSpeech();
+    if (!chunks.length) return;
+    tts.speaking = true;
+    chunks.forEach((t, i) => {
+      const u = new SpeechSynthesisUtterance(t);
+      u.lang = "sv-SE";
+      if (tts.voice) u.voice = tts.voice;
+      u.rate = settings.rate || 1;
+      if (i === chunks.length - 1) u.onend = () => (tts.speaking = false);
+      speechSynthesis.speak(u);
+    });
+  }
+  function stopSpeech() { if (tts.supported) { speechSynthesis.cancel(); tts.speaking = false; } }
+  function toggleSpeechNow() { if (tts.speaking || (tts.supported && speechSynthesis.speaking)) stopSpeech(); else readCurrent(); }
+  function setTtsButton() {
+    const b = $("#btnTts");
+    if (!tts.supported) { b.hidden = true; return; }
+    b.setAttribute("aria-pressed", settings.tts ? "true" : "false");
+    b.textContent = "Uppläsning: " + (settings.tts ? "på" : "av");
+  }
+
+  /* ---------- Toast ---------- */
+  let toastTimer;
+  function toast(msg) {
+    const t = $("#toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove("show"), 4200);
+  }
+
+  /* ---------- Händelser ---------- */
+  main.addEventListener("click", e => {
+    const term = e.target.closest(".term");
+    if (term) { openGlossary(term.dataset.term); return; }
+    if (e.target.closest("[data-speak]")) toggleSpeechNow();
+  });
+  $("#btnGlossary").onclick = () => openGlossary();
+  $("#btnMap").onclick = openMap;
+  $("#btnMore").onclick = openAbout;
+  $("#btnTts").onclick = () => {
+    settings.tts = !settings.tts; saveSettings(); setTtsButton();
+    if (settings.tts) { if (tts.voice && !tts.voice.localService) toast("Uppläsning på. Obs: rösten verkar vara molnbaserad – se ”Mer” för information."); readCurrent(); }
+    else stopSpeech();
+  };
+
+  document.addEventListener("keydown", e => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (document.querySelector("dialog[open]")) return;            // dialogen hanterar Esc själv
+    if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+    if ($("#top").hidden) return;                                   // startsidan
+    const k = e.key.toLowerCase();
+    if (/^[1-9]$/.test(k)) {
+      const btns = main.querySelectorAll("[data-choice]");
+      const b = btns[+k - 1];
+      if (b) { e.preventDefault(); b.click(); }
+    } else if (k === "enter") {
+      const tag = document.activeElement && document.activeElement.tagName;
+      if (tag === "BUTTON" || tag === "A") return;                   // låt knappen själv hantera Enter
+      const n = $("#bNext") || $("#bNextCh");
+      if (n) { e.preventDefault(); n.click(); }
+    } else if (k === "b") { e.preventDefault(); openGlossary(); }
+    else if (k === "k") { e.preventDefault(); openMap(); }
+    else if (k === "l") { e.preventDefault(); toggleSpeechNow(); }
+  });
+
+  /* ---------- Start ---------- */
+  loadSettings();
+  applyFs();
+  setTtsButton();
+  renderStart();
+})();
+</script>
+</body>
+</html>
