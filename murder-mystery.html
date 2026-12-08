@@ -939,6 +939,16 @@
             color: var(--text-warm);
         }
 
+        .lesson-box {
+            background: rgba(226, 183, 20, 0.08);
+            border: 1px solid var(--border-subtle);
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-top: 1.5rem;
+        }
+        .lesson-box ul { list-style: none; }
+        .lesson-box li { padding: 0.4rem 0; color: var(--text-warm); }
+
         .discussion ol { padding-left: 1.4rem; color: var(--text-warm); }
         .discussion li { margin-bottom: 0.5rem; }
 
@@ -1816,6 +1826,13 @@ function makeAccusation() {
     goToPhase('reveal');
 }
 
+const DEFAULT_DISCUSSION = [
+    'Vilken ledtråd tycker ni var mest avgörande? Varför?',
+    'Vilka ledtrådar var villospår – alltså pekade åt fel håll?',
+    'Vem ljög i förhöret, och hur kunde man avslöja det?',
+    'Vad är skillnaden mellan att ha ett <em>motiv</em> och att ha ett <em>bevis</em>?'
+];
+
 function escapeHtml(str) {
     return str.replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 }
@@ -1869,14 +1886,15 @@ function renderReveal() {
             ).join('')}
         </ul>
 
+        ${m.lesson ? `
+        <div class="lesson-box">
+            <h4>${m.lesson.title}</h4>
+            <ul>${m.lesson.points.map(pt => `<li><strong>${pt.title}:</strong> ${pt.text}</li>`).join('')}</ul>
+        </div>` : ''}
+
         <div class="discussion" style="margin-top:1.5rem;">
             <h4>&#128172; Diskutera</h4>
-            <ol>
-                <li>Vilken ledtråd tycker ni var mest avgörande? Varför?</li>
-                <li>Vilka ledtrådar var villospår – alltså pekade åt fel håll?</li>
-                <li>Vem ljög i förhöret, och hur kunde man avslöja det?</li>
-                <li>Vad är skillnaden mellan att ha ett <em>motiv</em> och att ha ett <em>bevis</em>?</li>
-            </ol>
+            <ol>${(m.discussion || DEFAULT_DISCUSSION).map(q => `<li>${q}</li>`).join('')}</ol>
         </div>
     `;
 }
@@ -1978,9 +1996,17 @@ function restartGame() {
     });
     document.getElementById('startGameBtn').disabled = true;
     document.querySelectorAll('textarea').forEach(t => t.value = '');
+    autoSelectSingleMystery();
 
     window.scrollTo({ top: 0 });
 }
+
+// Finns bara ett mysterium väljs det automatiskt
+function autoSelectSingleMystery() {
+    const ids = Object.keys(mysteries);
+    if (ids.length === 1) selectMystery(ids[0]);
+}
+autoSelectSingleMystery();
 
 // Stäng regelrutan vid klick utanför eller Escape
 document.getElementById('rulesModal').addEventListener('click', function (e) {
