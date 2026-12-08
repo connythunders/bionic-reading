@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mysteriet på Stiernhöök – tre murder mysteries på Stiernhööksgymnasiet</title>
+<link rel="stylesheet" href="stil.css">
+</head>
+<body>
+<canvas id="snow" aria-hidden="true"></canvas>
+<div class="wrap hub">
+  <p class="series">Ett detektivspel i tre fall · Stiernhööksgymnasiet, Rättvik</p>
+  <h1>Mysteriet på<br>Stiernhöök</h1>
+  <p class="tagline" style="color:var(--muted);font-size:1.15rem;max-width:680px;margin-top:.8rem">
+    Snöovädret har stängt riksväg 70. Polisen kommer inte fram. Kriminalinspektör Vera Siljegren sitter fast i Falun och behöver ett utredningsteam på plats – er.
+  </p>
+
+  <div class="cases" id="cases"><p class="empty">Laddar fallen …</p></div>
+
+  <div class="setup">
+    <h2>Så spelar ni</h2>
+    <div class="howto">
+      <div><b>👥 Grupper om 2–4</b>En dator eller platta per grupp. Läs högt för varandra och diskutera.</div>
+      <div><b>⏳ 30–40 minuter</b>Välj tid när ni startar. När tiden är slut måste ni anklaga någon.</div>
+      <div><b>🔍 Utred</b>Besök platser på campuskartan, förhör misstänkta och för anteckningar.</div>
+      <div><b>⚖️ Anklaga</b>Vem? Varför? Tre bevis. Två försök – fel gissning kostar poäng.</div>
+    </div>
+    <p style="color:var(--muted);font-size:.9rem">Alla personer och händelser i spelet är påhittade. Platserna och skolans historia är verkliga.
+      Spelet skickar inga uppgifter någonstans – framsteg sparas bara i den här webbläsaren.</p>
+  </div>
+
+  <details class="teacher" id="teacher">
+    <summary>🧑‍🏫 Lärarhandledning och facit</summary>
+    <div>
+      <h3>Upplägg för en lektion (ca 50 min)</h3>
+      <ol style="margin-left:1.2rem">
+        <li><b>5 min:</b> Dela in i grupper. Låt grupperna välja fall, eller ge olika fall till olika grupper så att de inte kan tjuvlyssna.</li>
+        <li><b>30–40 min:</b> Spela. Gå runt och fråga: ”Vem misstänker ni nu, och varför?”</li>
+        <li><b>5–10 min:</b> Avrundning. Grupperna berättar sin teori och sina tre bevis. Diskutera: vad är ett starkt bevis? Vad är ett villospår?</li>
+      </ol>
+      <p style="margin-top:.6rem"><b>Svårighet:</b> Börja med det lätta fallet om klassen är ovan. Det svåra fallet har fler pussel och kräver att man kopplar ihop ledtrådar.
+        <b>Poäng:</b> rätt person 50, rätt motiv 20, upp till 30 för bevis. Tips kostar 5 poäng och fel anklagelse 15.</p>
+      <p><b>Tips:</b> Om en grupp kör fast helt, hänvisa till 💡 Tips i spelet innan ni hjälper till själv.</p>
+      <div class="facit" id="facit"><button class="btn small" id="showfacit">Visa facit (inte för elever!)</button></div>
+    </div>
+  </details>
+  <p style="margin-top:2rem"><a href="../start.html">← Till startsidan</a></p>
+</div>
+<script>
+(function () {
+  const CASES = ['aulan', 'ladugarden', 'sigillet'];
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const loaded = [];
+  let done = {}; try { done = JSON.parse(localStorage.getItem('mm-stiernhook-done') || '{}'); } catch (e) {}
+
+  function loadNext(i) {
+    if (i >= CASES.length) return render();
+    const s = document.createElement('script');
+    s.src = 'fall-' + CASES[i] + '.js';
+    s.onload = () => { if (window.MM_CASE) loaded.push(window.MM_CASE); window.MM_CASE = null; loadNext(i + 1); };
+    s.onerror = () => loadNext(i + 1);
+    document.head.appendChild(s);
+  }
+  function render() {
+    document.getElementById('cases').innerHTML = loaded.map((c, i) => {
+      const n = Object.values(c.locations).reduce((a, l) => a + l.spots.filter(s => s.clue).length, 0) + c.suspects.reduce((a, p) => a + p.questions.filter(q => q.clue).length, 0);
+      return `<a class="case" href="spel.html?fall=${esc(c.id)}" style="--c:${esc(c.accent)}">
+        ${done[c.id] != null ? `<span class="done">✓ ${done[c.id]} p</span>` : ''}
+        <div class="ci">${esc(c.icon)}</div>
+        <p class="series">Fall ${i + 1}</p>
+        <h2>${esc(c.title)}</h2>
+        <p>${esc(c.tagline)}</p>
+        <div class="tags"><span>${esc(c.difficulty)}</span><span>${Object.keys(c.locations).length} platser</span><span>${c.suspects.length} misstänkta</span><span>${n} ledtrådar</span></div>
+        <span class="go">Öppna fallet →</span></a>`;
+    }).join('') || '<p class="empty">Inga fall hittades.</p>';
+    document.getElementById('showfacit').onclick = function () {
+      if (!confirm('Facit visas nu. Se till att inga elever tittar på skärmen.')) return;
+      this.parentNode.innerHTML = loaded.map(c => {
+        const S = c.solution, p = c.suspects.find(x => x.id === S.culprit);
+        const clue = id => { for (const l of Object.values(c.locations)) for (const s of l.spots) if (s.clue && s.clue.id === id) return s.clue.title; for (const q of c.suspects.flatMap(x => x.questions)) if (q.clue && q.clue.id === id) return q.clue.title; return id; };
+        const puzzles = Object.values(c.locations).flatMap(l => l.spots).filter(s => s.puzzle);
+        return `<h3>${esc(c.icon)} ${esc(c.title)}</h3>
+          <p><b>Gärningsperson:</b> ${esc(p.name)} (${esc(p.role)})<br><b>Motiv:</b> ${esc(S.motives.find(m => m.correct).text)}</p>
+          <p><b>Nyckelbevis:</b></p><ul>${S.keyEvidence.map(k => `<li>${esc(clue(k))}</li>`).join('')}</ul>
+          <p><b>Pussel:</b></p><ul>${puzzles.map(s => `<li>${esc(s.label)}: <b>${esc(s.puzzle.answers[0])}</b></li>`).join('')}</ul>
+          <p><b>Varför de andra är oskyldiga:</b></p><ul>${Object.entries(S.innocent).map(([id, t]) => `<li><b>${esc((c.suspects.find(x => x.id === id) || {}).name)}:</b> ${esc(t)}</li>`).join('')}</ul>
+          <p><b>Hela förloppet:</b> ${S.reveal.map(esc).join(' ')}</p>`;
+      }).join('');
+    };
+  }
+  loadNext(0);
+
+  // snö
+  const cv = document.getElementById('snow');
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const ctx = cv.getContext('2d'); let W, H; const f = [];
+    const size = () => { W = cv.width = innerWidth; H = cv.height = innerHeight; }; size(); addEventListener('resize', size);
+    for (let i = 0; i < 80; i++) f.push({ x: Math.random() * W, y: Math.random() * H, r: Math.random() * 2 + .6, s: Math.random() * .6 + .25, d: Math.random() * 6 });
+    (function fr() { ctx.clearRect(0, 0, W, H); ctx.fillStyle = 'rgba(255,255,255,.55)';
+      f.forEach(p => { p.y += p.s; p.d += .01; p.x += Math.sin(p.d) * .3; if (p.y > H) { p.y = -5; p.x = Math.random() * W; } ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.283); ctx.fill(); });
+      requestAnimationFrame(fr); })();
+  }
+})();
+</script>
+</body>
+</html>
