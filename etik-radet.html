@@ -1,0 +1,861 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rådet – ett rollspel om etik, regler och samhälle | Religionskunskap 1</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bla: #1f3a5f;
+    --bla-mork: #142740;
+    --turkos: #2a7f86;
+    --guld: #e3b23c;
+    --bg: #f4f1ea;
+    --kort: #ffffff;
+    --text: #1d2430;
+    --dampad: #5a6474;
+    --kant: #dcd6c8;
+    --gron: #2e7d32;
+    --gron-bg: #e7f4e8;
+    --rod: #b3261e;
+    --radie: 14px;
+  }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg); color: var(--text); line-height: 1.6; min-height: 100vh;
+  }
+  a { color: var(--turkos); }
+  button, input, textarea, select { font: inherit; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--guld); outline-offset: 2px; }
+
+  header {
+    background: linear-gradient(135deg, var(--bla-mork), var(--bla) 55%, var(--turkos));
+    color: #fff; padding: 18px 20px 0;
+  }
+  .topp { max-width: 1150px; margin: 0 auto; }
+  .tillbaka { color: #fff; opacity: .9; text-decoration: none; font-size: .95rem; }
+  .tillbaka:hover { text-decoration: underline; }
+  h1 { font-size: clamp(1.6rem, 4vw, 2.4rem); margin: 6px 0 2px; }
+  .undertitel { opacity: .92; max-width: 760px; }
+
+  nav.flikar { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 16px; }
+  nav.flikar button {
+    background: rgba(255,255,255,.14); color: #fff; border: none;
+    border-radius: 12px 12px 0 0; padding: 10px 16px; font-weight: 600;
+  }
+  nav.flikar button[aria-selected="true"] { background: var(--bg); color: var(--bla); }
+
+  main { max-width: 1150px; margin: 0 auto; padding: 24px 20px 60px; }
+  section.vy { display: none; }
+  section.vy.aktiv { display: block; }
+
+  h2 { color: var(--bla); font-size: 1.6rem; margin-bottom: 8px; }
+  h3 { color: var(--bla); font-size: 1.15rem; margin: 18px 0 6px; }
+  p + p { margin-top: 8px; }
+  .ingress { font-size: 1.08rem; color: var(--dampad); max-width: 820px; margin-bottom: 18px; }
+
+  .kort {
+    background: var(--kort); border: 1px solid var(--kant); border-radius: var(--radie);
+    padding: 20px 22px; margin-bottom: 18px; box-shadow: 0 2px 6px rgba(0,0,0,.04);
+  }
+  .rutnat { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+  ul.lista, ol.lista { padding-left: 1.3em; }
+  ul.lista li, ol.lista li { margin: 4px 0; }
+
+  .steg { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+  .steg .kort { margin: 0; border-top: 5px solid var(--turkos); }
+  .steg .nr { font-size: .8rem; font-weight: 700; color: var(--turkos); text-transform: uppercase; letter-spacing: .05em; }
+
+  .knapp {
+    background: var(--bla); color: #fff; border: none; border-radius: 10px;
+    padding: 10px 16px; font-weight: 600;
+  }
+  .knapp:hover { background: var(--bla-mork); }
+  .knapp.sek { background: #fff; color: var(--bla); border: 2px solid var(--bla); }
+  .knapp.sek:hover { background: #eef3f9; }
+  .knapp.fara { background: #fff; color: var(--rod); border: 2px solid var(--rod); }
+  .knapprad { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; align-items: center; }
+
+  .notis {
+    background: #fff8e1; border-left: 5px solid var(--guld); border-radius: 8px;
+    padding: 12px 16px; margin: 12px 0; font-size: .95rem;
+  }
+
+  /* Grundlagen */
+  .grupp-kort { border-top: 6px solid var(--grupp, var(--turkos)); }
+  .grupp-kort .namnrad { display: flex; gap: 10px; align-items: center; }
+  .grupp-kort input.namn { font-size: 1.2rem; font-weight: 700; color: var(--bla); flex: 1; }
+  .grupp-kort input, .grupp-kort textarea, .falt {
+    width: 100%; border: 1px solid var(--kant); border-radius: 8px; padding: 7px 10px; background: #fcfbf8;
+  }
+  .grupp-kort ol { padding-left: 1.6em; }
+  .grupp-kort ol li { margin: 5px 0; }
+  .grupp-kort ol li::marker { color: var(--dampad); font-weight: 600; }
+  .tva-kol { display: grid; gap: 18px; grid-template-columns: 3fr 2fr; }
+  @media (max-width: 760px) { .tva-kol { grid-template-columns: 1fr; } }
+  .liten { font-size: .88rem; color: var(--dampad); }
+
+  /* Berättelsen */
+  .kapitel-val { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+  .kapitel-val button {
+    background: #fff; border: 2px solid var(--kant); border-radius: 99px; padding: 6px 14px;
+    font-weight: 600; color: var(--bla);
+  }
+  .kapitel-val button.vald { background: var(--bla); color: #fff; border-color: var(--bla); }
+  .kapitel-val button .bock { color: var(--gron); }
+  .kapitel-val button.vald .bock { color: #b9f6ca; }
+
+  .scen { display: grid; gap: 18px; grid-template-columns: 3fr 2fr; align-items: start; }
+  @media (max-width: 900px) { .scen { grid-template-columns: 1fr; } }
+  .berattelse {
+    background: linear-gradient(180deg, #fffdf7, #fff); border: 1px solid var(--kant);
+    border-radius: var(--radie); padding: 26px 28px; box-shadow: 0 4px 14px rgba(20,39,64,.08);
+  }
+  .berattelse .kap { color: var(--turkos); font-weight: 700; text-transform: uppercase; letter-spacing: .06em; font-size: .85rem; }
+  .berattelse h2 { font-size: clamp(1.6rem, 3vw, 2.1rem); margin: 4px 0 12px; }
+  .berattelse .text { font-size: 1.18rem; }
+  .berattelse .text p + p { margin-top: 12px; }
+  .fragor { background: #eef5f6; border-radius: 10px; padding: 14px 18px; margin-top: 18px; }
+  .fragor h3 { margin-top: 0; }
+
+  details {
+    background: #fff; border: 1px solid var(--kant); border-radius: 10px;
+    margin-top: 12px; padding: 0 16px;
+  }
+  details[open] { padding-bottom: 14px; }
+  summary { cursor: pointer; font-weight: 700; color: var(--bla); padding: 12px 0; }
+  details.twist { border-left: 5px solid var(--guld); }
+  details.verklighet { border-left: 5px solid var(--turkos); }
+  details.lararstod { border-left: 5px solid var(--bla); background: #f7f9fc; }
+
+  .radspanel .regler { font-size: .95rem; }
+  .radspanel .regler ol { padding-left: 1.5em; }
+  .dygd { display: inline-block; background: #fdf3d8; border: 1px solid #f1d98e; color: #6b4e00;
+    border-radius: 99px; padding: 2px 10px; margin: 3px 4px 0 0; font-size: .9rem; font-weight: 600; }
+  .tom { color: var(--dampad); font-style: italic; }
+  .sparat { color: var(--gron); font-weight: 600; font-size: .9rem; }
+
+  .linser { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); margin-top: 8px; }
+  .lins { background: #fff; border: 1px solid var(--kant); border-radius: 10px; padding: 10px 12px; font-size: .93rem; }
+  .lins b { color: var(--bla); }
+
+  table { border-collapse: collapse; width: 100%; font-size: .95rem; }
+  th, td { border: 1px solid var(--kant); padding: 8px 10px; text-align: left; vertical-align: top; }
+  th { background: #eef3f9; color: var(--bla); }
+  .tabell-wrap { overflow-x: auto; }
+
+  .logg-grupp { margin-bottom: 14px; }
+  .logg-grupp h3 { margin-top: 0; }
+  .logg-rad { border-left: 4px solid var(--kant); padding: 6px 12px; margin: 8px 0; }
+  .logg-rad b { color: var(--bla); }
+
+  footer { text-align: center; color: var(--dampad); font-size: .85rem; padding: 20px; }
+
+  /* Utskrift */
+  #arbetsblad { display: none; }
+  @media print {
+    header, nav, main, footer { display: none !important; }
+    body { background: #fff; }
+    #arbetsblad { display: block; padding: 0 10mm; font-size: 12pt; }
+    #arbetsblad h1 { color: #000; font-size: 20pt; margin-bottom: 4mm; }
+    #arbetsblad h2 { color: #000; font-size: 14pt; margin: 6mm 0 2mm; }
+    #arbetsblad .linje { border-bottom: 1px solid #888; height: 9mm; }
+    #arbetsblad .linje span { font-weight: 700; margin-right: 3mm; }
+    body.skriv-logg #arbetsblad { display: none; }
+    body.skriv-logg #utskrift-logg { display: block; }
+  }
+  #utskrift-logg { display: none; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="topp">
+    <a class="tillbaka" href="start.html#religion">← Till samlingssidan</a>
+    <h1>Rådet</h1>
+    <p class="undertitel">Ett rollspel om etik, regler och samhälle. Eleverna är rådet som ska stifta lagarna i ett nytt samhälle och möter sedan verklighetsnära dilemman. Religionskunskap 1, efter avsnitten om etik och världsreligionerna.</p>
+    <nav class="flikar" role="tablist" aria-label="Delar av rollspelet">
+      <button role="tab" data-vy="handledning" aria-selected="true">Lärarhandledning</button>
+      <button role="tab" data-vy="grundlag" aria-selected="false">1. Grundlagen</button>
+      <button role="tab" data-vy="berattelse" aria-selected="false">2. Berättelsen</button>
+      <button role="tab" data-vy="religion" aria-selected="false">Religionerna och reglerna</button>
+      <button role="tab" data-vy="utvardering" aria-selected="false">3. Utvärdering</button>
+    </nav>
+  </div>
+</header>
+
+<main>
+
+  <!-- ============ LÄRARHANDLEDNING ============ -->
+  <section class="vy aktiv" id="vy-handledning" role="tabpanel">
+    <h2>Lärarhandledning</h2>
+    <p class="ingress">Momentet återbesöker etiken efter att klassen har läst om världsreligionerna. Eleverna ska upptäcka hur svårt det är att skapa regler för ett samhälle, hur regler och dygder krockar med varandra i verkliga situationer och att det ofta är <em>tolkningen</em> av en regel, och inte regeln själv, som avgör.</p>
+
+    <div class="steg">
+      <div class="kort">
+        <div class="nr">Steg 1 · ca 40 min</div>
+        <h3>Grundlagen</h3>
+        <p>Klassen delas in i råd om 3–5 elever. Varje råd ger sitt samhälle ett namn och skriver <b>tio regler eller lagar</b> och <b>högst fem dygder</b>, alltså egenskaper som rådet vill odla hos medborgarna. Ramarna är medvetet få.</p>
+      </div>
+      <div class="kort">
+        <div class="nr">Steg 2 · 1–2 lektioner</div>
+        <h3>Berättelsen</h3>
+        <p>Läraren läser kapitel för kapitel ur berättelsen om samhällena. I varje kapitel ställs råden inför ett dilemma och måste fatta ett beslut. De andra råden lyssnar och <b>granskar</b>: följer beslutet rådets egna regler och dygder?</p>
+      </div>
+      <div class="kort">
+        <div class="nr">Fördjupning · valfritt</div>
+        <h3>Religionerna och reglerna</h3>
+        <p>Tydliga regler eller riktlinjer att tolka? Här jämförs hur religionerna hanterar rätt och fel och att religion, kultur och politik kan flätas samman utan att vara samma sak.</p>
+      </div>
+      <div class="kort">
+        <div class="nr">Steg 3 · ca 20 min</div>
+        <h3>Utvärdering</h3>
+        <p>Gemensam reflektion: Vad var svårt? Vad var lättare än du trott? Vad var svårare än du trott? En sammanställning av alla beslut kan skrivas ut.</p>
+      </div>
+    </div>
+
+    <div class="rutnat" style="margin-top:18px">
+      <div class="kort">
+        <h3 style="margin-top:0">Syfte och ämnesplan</h3>
+        <ul class="lista">
+          <li>Tillämpa de normativa etiska teorierna (konsekvensetik, pliktetik, dygdetik och rättighetsetik) på konkreta situationer.</li>
+          <li>Analysera hur religioner och livsåskådningar ser på rätt och fel och hur deras regler <em>tolkas</em>.</li>
+          <li>Resonera om förhållandet mellan religion, kultur, politik och samhälle, till exempel religionsfrihet, yttrandefrihet och mänskliga rättigheter.</li>
+          <li>Argumentera, ta ställning och granska andras argument.</li>
+        </ul>
+      </div>
+      <div class="kort">
+        <h3 style="margin-top:0">Så används sidan</h3>
+        <ul class="lista">
+          <li>Sidan är gjord för att <b>visas på projektorn</b> av läraren.</li>
+          <li>Råden kan skriva sin grundlag på papper (skriv ut arbetsbladet under <em>1. Grundlagen</em>). Läraren eller en elev för sedan in den på sidan så att den syns när rådet ska fatta beslut.</li>
+          <li>Under varje dilemma finns en <b>följdhändelse</b> som gör det svårare, en ruta om <b>vad som har hänt på riktigt</b> och ett <b>lärarstöd</b> med etiska perspektiv och religionskopplingar.</li>
+          <li>Välj gärna 3–5 dilemman. Alla behöver inte användas.</li>
+        </ul>
+      </div>
+      <div class="kort">
+        <h3 style="margin-top:0">Tänk på</h3>
+        <ul class="lista">
+          <li>Dilemmana bygger på sådant som faktiskt har hänt. De är inte tillspetsade gåtor av typen ”rädda en eller fem”, och det finns inget facit.</li>
+          <li>Undvik att skriva eleverna på näsan. Låt dem själva upptäcka att godhet och förnuft finns i alla traditioner och att det ofta är tolkningen som skiljer.</li>
+          <li>Alla uppgifter sparas <b>bara i den här webbläsaren</b>. Skriv inga elevnamn, bara rådens påhittade samhällsnamn.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="kort">
+      <h3 style="margin-top:0">Granskarnas roll</h3>
+      <p>När ett råd presenterar sitt beslut är de andra råden <b>granskare</b>. Visa rådets grundlag på skärmen (den visas bredvid berättelsen) och låt granskarna använda de här frågorna:</p>
+      <ol class="lista">
+        <li><b>Krock?</b> Finns det en regel eller dygd i deras grundlag som beslutet krockar med? ”Men ni skrev ju att …”</li>
+        <li><b>Begreppet?</b> Vad menar de med dygden? Om rådet har skrivit ”mod”: var det modigt att stoppa protesten, eller var det protesten som var modig?</li>
+        <li><b>Vi själva?</b> Hade vårt råd beslutat annorlunda? Varför?</li>
+      </ol>
+      <p class="liten">Rådet får ändra en regel under spelets gång, men måste då motivera ändringen inför klassen.</p>
+    </div>
+  </section>
+
+  <!-- ============ GRUNDLAGEN ============ -->
+  <section class="vy" id="vy-grundlag" role="tabpanel">
+    <h2>1. Grundlagen</h2>
+    <div class="kort berattelse" style="margin-bottom:18px">
+      <div class="kap">Prolog</div>
+      <h2>Ett nytt samhälle</h2>
+      <div class="text">
+        <p>Efter flera år av oro har en grupp människor flyttat till en övergiven dalgång för att börja om. De är ungefär 2 000 personer: unga och gamla, med olika språk, olika religioner och olika åsikter om nästan allt.</p>
+        <p>I dalen finns en flod, åkrar, en gammal skola, ett litet sjukhus och ett vattenreningsverk. Men det finns inga lagar.</p>
+        <p>Invånarna har valt <b>er</b> till rådet. Ert uppdrag är att skriva samhällets grundlag. Ni får själva bestämma vad som är viktigt.</p>
+      </div>
+      <div class="fragor">
+        <h3>Uppdrag till rådet</h3>
+        <ol class="lista">
+          <li>Ge ert samhälle ett <b>namn</b>.</li>
+          <li>Skriv <b>tio regler eller lagar</b> som ska gälla i samhället.</li>
+          <li>Välj <b>högst fem dygder</b>, alltså egenskaper som ni tycker är viktigast att odla hos era medborgare (till exempel mod, omtanke eller generositet).</li>
+        </ol>
+        <p class="liten" style="margin-top:8px">Tänk på att ni senare kommer att ställas inför verkliga problem. Då kommer de andra råden att granska om ni följer er egen grundlag.</p>
+      </div>
+    </div>
+
+    <div class="knapprad" style="margin-bottom:16px">
+      <button class="knapp" id="lagg-till-grupp">+ Lägg till råd</button>
+      <button class="knapp sek" id="skriv-arbetsblad">Skriv ut arbetsblad</button>
+      <button class="knapp fara" id="rensa-allt">Rensa allt</button>
+      <span class="liten">Sparas automatiskt i den här webbläsaren.</span>
+    </div>
+    <div id="grupper"></div>
+  </section>
+
+  <!-- ============ BERÄTTELSEN ============ -->
+  <section class="vy" id="vy-berattelse" role="tabpanel">
+    <h2>2. Berättelsen</h2>
+    <p class="ingress">Välj ett kapitel. Läs berättelsen högt, låt råden diskutera och besluta. Välj sedan vilket råd som presenterar, så visas deras grundlag för granskarna.</p>
+    <div class="kapitel-val" id="kapitel-val"></div>
+    <div id="scen"></div>
+  </section>
+
+  <!-- ============ RELIGIONERNA ============ -->
+  <section class="vy" id="vy-religion" role="tabpanel">
+    <h2>Religionerna och reglerna</h2>
+    <p class="ingress">Använd delen efter några kapitel, eller som avslutning. Eleverna har nu själva försökt skapa regler och sett hur svåra de är att tillämpa. Hur har religionerna hanterat samma problem?</p>
+
+    <div class="kort">
+      <h3 style="margin-top:0">Tydliga regler eller riktlinjer att tolka?</h3>
+      <p>De abrahamitiska religionerna beskrivs ofta som religioner med tydliga regler, medan hinduism och buddhism ger mer allmänna riktlinjer. Men skillnaden är inte så enkel. Alla traditioner har både regler och en lång tradition av att tolka dem.</p>
+      <div class="tabell-wrap" style="margin-top:12px">
+        <table>
+          <thead><tr><th>Tradition</th><th>Regler och riktlinjer</th><th>Vem tolkar? Hur?</th></tr></thead>
+          <tbody>
+            <tr><td><b>Judendom</b></td><td>Toran innehåller enligt traditionen 613 bud (mitzvot), bland dem de tio budorden.</td><td>Talmud är i stor utsträckning en samling <em>diskussioner</em> mellan rabbiner, där olika åsikter sparas sida vid sida. Principen <em>pikuach nefesh</em> säger att det går före nästan alla andra bud att rädda ett liv.</td></tr>
+            <tr><td><b>Kristendom</b></td><td>De tio budorden och Jesu kärleksbud: ”Du ska älska din nästa som dig själv.”</td><td>Kyrkor och samfund tolkar olika. Många betonar samvetet och kärleksbudet framför enskilda regler. Samma bibel har använts både för att försvara och för att bekämpa slaveri.</td></tr>
+            <tr><td><b>Islam</b></td><td>Koranen och sunna (profetens handlingar). <em>Sharia</em> betyder ungefär ”vägen”.</td><td><em>Fiqh</em> är människors tolkning av sharia, och det finns flera rättsskolor. Lärda kan komma fram till olika svar. Principen om nödläge (<em>darura</em>) kan göra något förbjudet tillåtet.</td></tr>
+            <tr><td><b>Hinduism</b></td><td><em>Dharma</em> är plikten och det rätta sättet att leva. Den beror på roll och livsskede. Dit hör också <em>karma</em> och <em>ahimsa</em> (icke-våld).</td><td>Det finns ingen gemensam auktoritet. Texter som Bhagavad Gita handlar om hur man ska välja när plikter krockar.</td></tr>
+            <tr><td><b>Buddhism</b></td><td>De fem föreskrifterna: avstå från att döda, stjäla, missbruka sexualitet, ljuga och berusa sig. De ses som <em>övningsregler</em> man åtar sig.</td><td>Avsikten bakom handlingen avgör vilken karma den ger. Mellanvägen betonar att undvika ytterligheter. Munkar och nunnor följer betydligt fler regler än lekfolk.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="rutnat">
+      <div class="kort">
+        <h3 style="margin-top:0">Tolkningen avgör</h3>
+        <p>Samma heliga skrifter finns i samhällen som ser mycket olika ut. Världens muslimer lever i länder med helt olika styrelseskick, från Indonesien och Senegal till Iran och Afghanistan. De flesta muslimer vill inte ha det styre som finns i Afghanistan eller Iran.</p>
+        <p>Buddhismens ideal om icke-våld hindrade inte att nationalistiska munkar i Myanmar spred hat mot den muslimska minoriteten rohingya, som utsattes för massvåld 2017. Kristna har både fört korståg och lett medborgarrättsrörelsen i USA.</p>
+        <p><b>Slutsats att låta eleverna komma fram till själva:</b> Varken godhet eller förnuft hör hemma i en enda tradition. Religion, kultur och politik kan flätas samman, men de är inte samma sak.</p>
+      </div>
+      <div class="kort">
+        <h3 style="margin-top:0">Frågor till klassen</h3>
+        <ol class="lista">
+          <li>Blev era egna regler tydliga eller luddiga? Vilket fungerade bäst när dilemmana kom?</li>
+          <li>Vad händer när en regel inte passar en ny situation? Ändrade ni den, tolkade ni om den eller gjorde ni ett undantag?</li>
+          <li>Vem ska få tolka reglerna i ett samhälle? Rådet, domstolar, präster och imamer eller var och en?</li>
+          <li>Vilka fördelar och nackdelar har tydliga regler? Och riktlinjer som måste tolkas?</li>
+          <li>Hittade ni regler eller dygder i er grundlag som liknar något från en religion ni har läst om?</li>
+        </ol>
+      </div>
+      <div class="kort">
+        <h3 style="margin-top:0">Jämför med er grundlag</h3>
+        <ul class="lista">
+          <li><b>Tio budorden</b> (judendom, kristendom): Liknar någon av era tio regler buden? Vilka bud valde ni bort och varför?</li>
+          <li><b>De fem föreskrifterna</b> (buddhism): Är era regler förbud eller övningar? Vad blir skillnaden?</li>
+          <li><b>Dygder</b>: Aristoteles såg dygden som mitten mellan två ytterligheter. Mod ligger mellan feghet och dumdristighet. Var ligger mitten för era dygder?</li>
+          <li><b>Den gyllene regeln</b> finns i någon form i nästan alla traditioner: ”Gör mot andra det du vill att de ska göra mot dig.” Finns den i er grundlag?</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="kort">
+      <h3 style="margin-top:0">Bonus: Hur styrs ert samhälle?</h3>
+      <p>Om det finns tid kan råden ta ställning till styrelseskicket: demokrati, meritokrati (de mest kunniga styr), teokrati (styre utifrån en religion) eller ett starkt råd som bestämmer allt. Låt dem fundera på hur dilemmana hade avgjorts i de olika styrelseskicken. Håll gärna den här delen kort så att fokus stannar på etiken.</p>
+    </div>
+  </section>
+
+  <!-- ============ UTVÄRDERING ============ -->
+  <section class="vy" id="vy-utvardering" role="tabpanel">
+    <h2>3. Utvärdering</h2>
+    <div class="rutnat">
+      <div class="kort">
+        <h3 style="margin-top:0">Reflektera</h3>
+        <ol class="lista">
+          <li>Vad var svårt med den här uppgiften?</li>
+          <li>Vad var <b>lättare</b> än du hade trott?</li>
+          <li>Vad var <b>svårare</b> än du hade trott?</li>
+          <li>Ändrade ert råd någon regel under spelets gång? Varför?</li>
+          <li>Vilken dygd var svårast att leva upp till när beslutet skulle tas?</li>
+        </ol>
+      </div>
+      <div class="kort">
+        <h3 style="margin-top:0">Koppla till teorin</h3>
+        <ol class="lista">
+          <li>Vilken etisk teori låg närmast era beslut: konsekvensetik, pliktetik, dygdetik eller rättighetsetik? Var ni konsekventa?</li>
+          <li>Ge ett exempel där två av era regler krockade. Hur löste ni det?</li>
+          <li>Såg du någon koppling till hur en religion hanterar rätt och fel?</li>
+          <li>Har din bild av någon religion förändrats? På vilket sätt?</li>
+        </ol>
+      </div>
+    </div>
+    <div class="kort">
+      <h3 style="margin-top:0">Rådens beslut</h3>
+      <div class="knapprad" style="margin:0 0 12px">
+        <button class="knapp sek" id="skriv-logg">Skriv ut sammanställningen</button>
+      </div>
+      <div id="logg"></div>
+    </div>
+  </section>
+</main>
+
+<footer>Rådet – rollspel om etik för Religionskunskap 1. Inga uppgifter lämnar webbläsaren.</footer>
+
+<div id="arbetsblad">
+  <h1>Rådet – vår grundlag</h1>
+  <div class="linje"><span>Samhällets namn:</span></div>
+  <h2>Tio regler eller lagar</h2>
+  <div class="linje"><span>1.</span></div><div class="linje"><span>2.</span></div><div class="linje"><span>3.</span></div>
+  <div class="linje"><span>4.</span></div><div class="linje"><span>5.</span></div><div class="linje"><span>6.</span></div>
+  <div class="linje"><span>7.</span></div><div class="linje"><span>8.</span></div><div class="linje"><span>9.</span></div>
+  <div class="linje"><span>10.</span></div>
+  <h2>Högst fem dygder vi vill odla hos våra medborgare</h2>
+  <div class="linje"><span>1.</span></div><div class="linje"><span>2.</span></div><div class="linje"><span>3.</span></div>
+  <div class="linje"><span>4.</span></div><div class="linje"><span>5.</span></div>
+  <h2>Varför valde vi just de här dygderna?</h2>
+  <div class="linje"></div><div class="linje"></div><div class="linje"></div>
+</div>
+<div id="utskrift-logg"></div>
+
+<script>
+const DILEMMAN = [
+  {
+    id: "tro", ikon: "🕯️", titel: "En ny tro",
+    text: [
+      "Ett trettiotal invånare har börjat samlas kring en ny religiös rörelse som kallar sig <b>Ljusets väg</b>. De ber tillsammans vid soluppgången, sjunger högt och bär vita kläder.",
+      "Nu ansöker de om att få använda skolans gymnastiksal på helgerna och om att få sätta upp en klocka som ringer varje morgon vid soluppgången.",
+      "Flera grannar klagar: ”De syns överallt.” ”De försöker värva våra ungdomar.” Andra tycker att rörelsen är fredlig och har lika stor rätt som alla andra att finnas."
+    ],
+    fragor: [
+      "Ska rörelsen få låna lokalen? Och sätta upp klockan?",
+      "Var går gränsen mellan att utöva sin tro och att störa andra?",
+      "Ska samma regler gälla för alla religioner, även de som var först i samhället?"
+    ],
+    twist: "Två månader senare vill samhällets största religiösa grupp, med 800 medlemmar, också sätta upp en klocka. Står ert beslut fast?",
+    verklighet: "I Sverige har det diskuterats om böneutrop från moskéer ska behandlas på samma sätt som kyrkklockor. 2013 fick moskén i Fittja i Botkyrka ropa ut böneutrop en gång i veckan, och 2018 blev en liknande fråga i Växjö en stor nationell debatt. Religionsfriheten skyddas i Sveriges grundlag och i Europakonventionen. Ändå förbjöd den svenska konventikelplakatet (1726–1858) religiösa möten utanför Svenska kyrkan.",
+    linser: {
+      konsekvens: "Vilket beslut skapar minst konflikt och mest trygghet på sikt?",
+      plikt: "Kan regeln ni väljer gälla för alla religioner, även er egen?",
+      dygd: "Vad skulle en tolerant, modig eller omtänksam person göra?",
+      rattighet: "Vems rätt står på spel? Rätten att utöva sin tro eller rätten att slippa störas?"
+    },
+    religion: [
+      "<b>Islam:</b> ”Det ska inte finnas något tvång i fråga om religion” (Koranen 2:256).",
+      "<b>Judendom:</b> ”Ni ska älska främlingen, för ni var själva främlingar i Egypten” (5 Mos 10:19).",
+      "<b>Buddhism:</b> Kejsar Ashoka (200-talet f.Kr.) lät rista in uppmaningar om respekt för andra religioner.",
+      "<b>Hinduism:</b> ”Sanningen är en, de visa kallar den med många namn” (Rigveda). Hinduismen har länge rymt många olika traditioner.",
+      "<b>Kristendom:</b> Kristna har själva varit en förföljd minoritet, men har senare också förföljt andra."
+    ]
+  },
+  {
+    id: "vatten", ikon: "💧", titel: "Den oersättliga",
+    text: [
+      "Kai är den enda i samhället som kan sköta vattenreningsverket. Utan Kai blir vattnet odrickbart inom några veckor.",
+      "Nu har Kai ertappats med att ha stulit mediciner från sjukhusets förråd. Medicinerna var till Kais svårt sjuka mamma, som inte stod först i kön.",
+      "Invånarna är upprörda. Några kräver att Kai straffas som alla andra. Andra påpekar att hela samhället drabbas om Kai sitter inlåst."
+    ],
+    fragor: [
+      "Ska Kai straffas som vem som helst? I så fall hur?",
+      "Spelar motivet roll, alltså att det var för att hjälpa sin mamma?",
+      "Är det rättvist om viktiga personer får mildare straff?"
+    ],
+    twist: "Det kommer fram att två invånare som stal mat för att överleva förra vintern fick hårda straff. Ändrar det ert beslut om Kai, eller om dem?",
+    verklighet: "Enligt den islamiska traditionen avbröt kalifen Umar ibn al-Khattab straffet för stöld under en svår hungersnöd (cirka år 638). Hans motivering var att man inte kan straffa den som stjäl för att överleva. Svensk lag har en liknande tanke: <em>nöd</em> kan göra att en handling som annars är brottslig inte blir straffbar (brottsbalken 24 kap.).",
+    linser: {
+      konsekvens: "Vad händer med alla 2 000 invånare om Kai sitter inlåst?",
+      plikt: "Lagen ska gälla lika för alla. Kan man göra undantag utan att lagen förlorar sin kraft?",
+      dygd: "Var Kais handling uttryck för omtanke, eller för orättvisa mot dem som stod före i kön?",
+      rattighet: "Har Kais mamma rätt till vård? Har de som stod först i kön rätt till sina mediciner?"
+    },
+    religion: [
+      "<b>Kristendom:</b> Berättelsen om kvinnan som skulle stenas: ”Den av er som är utan synd ska kasta första stenen.” Rättvisa och barmhärtighet ställs mot varandra.",
+      "<b>Judendom:</b> <em>Tsedaka</em> betyder både rättvisa och välgörenhet. Att hjälpa den som behöver är en plikt. Har samhället själv svikit?",
+      "<b>Buddhism:</b> Avsikten bakom handlingen avgör vilken karma den ger.",
+      "<b>Hinduism:</b> Dharma beror på roll och situation. Vilken plikt väger tyngst: Kais plikt som barn eller som medborgare?"
+    ]
+  },
+  {
+    id: "skrift", ikon: "📢", titel: "Elden på torget",
+    text: [
+      "En ung invånare bränner en religiös grupps heliga skrift på torget och filmar det. Hen säger att det är en protest mot hur religionen behandlar kvinnor.",
+      "Gruppen känner sig djupt kränkt. Några av dess medlemmar hotar med hämnd.",
+      "Grannsamhället, som ni är beroende av för handel, meddelar att de bryter kontakten om ni inte stoppar liknande händelser."
+    ],
+    fragor: [
+      "Ska det vara tillåtet att bränna en helig skrift?",
+      "Är det yttrandefrihet, eller är det hets mot en grupp?",
+      "Ska hot, inifrån eller utifrån, få påverka era lagar?"
+    ],
+    twist: "Veckan efter vill en annan invånare bränna ert samhälles grundlag på torget, med samma motivering: protest. Gäller samma regel?",
+    verklighet: "2023 brändes Koranen vid flera tillfällen i Sverige. Polisen nekade tillstånd några gånger, men domstolar upphävde besluten med hänvisning till mötes- och yttrandefriheten. Händelserna ledde till protester i flera länder, påverkade Sveriges väg in i Nato och terrorhotnivån höjdes i augusti 2023. Danmark införde i december 2023 ett förbud mot otillbörlig behandling av religiösa skrifter. Sverige hade länge lagar mot hädelse. Den sista, brott mot trosfrid, togs bort 1970.",
+    linser: {
+      konsekvens: "Vad kostar det samhället att tillåta det? Och att förbjuda det?",
+      plikt: "Yttrandefrihet som princip: Gäller den även för det som sårar?",
+      dygd: "Var protesten modig, eller hänsynslös? Hur ser respekt ut här?",
+      rattighet: "Yttrandefrihet och religionsfrihet är båda mänskliga rättigheter. Vad gör man när de krockar?"
+    },
+    religion: [
+      "<b>Islam:</b> Många muslimer upplever skändning av Koranen som en djup kränkning. Samtidigt har muslimska organisationer i Sverige ofta svarat med samtal och fredliga protester.",
+      "<b>Kristendom:</b> ”Vänd andra kinden till” ställs mot att försvara det heliga. Kristna kyrkor har tidigare drivit hädelselagar.",
+      "<b>Buddhism:</b> Att släppa taget om vrede och bundenhet är centralt. Hur påverkar det synen på en kränkning?",
+      "<b>Jämför:</b> Muhammedkarikatyrerna (2005) väckte samma frågor om yttrandefrihet och respekt."
+    ]
+  },
+  {
+    id: "symboler", ikon: "🧕", titel: "Sjalen, kippan och korset",
+    text: [
+      "Rektorn för samhällets skola vill förbjuda alla synliga religiösa symboler för elever under 16 år: slöja, kippa, kors och turban.",
+      "”Skolan ska vara neutral, och inget barn ska behöva känna press från sin familj eller sina kompisar”, säger rektorn.",
+      "Många föräldrar protesterar. Några elever säger att symbolen är en del av vem de är."
+    ],
+    fragor: [
+      "Är förbudet rättvist om det gäller alla lika?",
+      "Vem skyddar förbudet, och vem drabbas?",
+      "Vem ska bestämma vad ett barn bär: barnet, föräldrarna eller samhället?"
+    ],
+    twist: "Efter en månad visar det sig att förbudet i praktiken nästan bara drabbar flickor från en enda religiös grupp. Ändrar det något?",
+    verklighet: "Skurup och Staffanstorp beslutade 2018–2019 om förbud mot slöja i skolan. Domstolarna upphävde besluten 2020–2021, bland annat för att de stred mot religionsfriheten. Frankrike har sedan 2004 en lag mot tydliga religiösa symboler i offentliga skolor.",
+    linser: {
+      konsekvens: "Blir det mindre press på barnen, eller fler som känner sig utestängda?",
+      plikt: "Neutralitet som princip: Är ett förbud mot alla symboler neutralt?",
+      dygd: "Vad betyder respekt och rättvisa i den här situationen?",
+      rattighet: "Barnets rätt till sin identitet ställs mot rätten att slippa press."
+    },
+    religion: [
+      "<b>Islam:</b> Synen på slöjan varierar mycket mellan muslimer. Det är en tolkningsfråga, inte något alla är överens om.",
+      "<b>Judendom:</b> Kippan bärs av många judiska män som ett tecken på respekt inför Gud.",
+      "<b>Sikhism:</b> Turbanen hör till sikhernas identitet och de fem K:na.",
+      "<b>Kristendom:</b> Korset är frivilligt att bära, men för många ett viktigt tecken på tro."
+    ]
+  },
+  {
+    id: "blod", ikon: "🩸", titel: "Blodet",
+    text: [
+      "En tolvåring skadas svårt i en olycka och behöver blod för att överleva.",
+      "Föräldrarna tillhör en religiös grupp som av trosskäl säger nej till blodtransfusion. Barnet säger att hen vill göra som föräldrarna.",
+      "Läkaren vänder sig till rådet och vill ha besked inom en timme."
+    ],
+    fragor: [
+      "Vems röst väger tyngst: föräldrarnas, barnets eller läkarens?",
+      "Var går gränsen för religionsfriheten?",
+      "Från vilken ålder ska man få bestämma själv?"
+    ],
+    twist: "Ett år senare hamnar en 19-åring från samma grupp i samma situation och säger nej. Gäller samma beslut?",
+    verklighet: "Jehovas vittnen avstår av religiösa skäl från blodtransfusioner. I Sverige kan vården i livshotande lägen ge ett barn nödvändig vård även om vårdnadshavarna säger nej, vid behov med stöd av lagen om vård av unga (LVU). En vuxen har rätt att tacka nej till vård.",
+    linser: {
+      konsekvens: "Ett liv står på spel. Väger något tyngre än det?",
+      plikt: "Har samhället en plikt att skydda barn, även mot föräldrarna?",
+      dygd: "Hur ser omtanke ut här, för barnet och för familjen?",
+      rattighet: "Rätten till liv, religionsfriheten och föräldrarnas rätt att bestämma."
+    },
+    religion: [
+      "<b>Jehovas vittnen</b> tolkar bland annat Apostlagärningarna 15:29 (”avstå från blod”) som ett förbud mot blodtransfusion.",
+      "<b>Judendom:</b> <em>Pikuach nefesh</em>: att rädda ett liv går före nästan alla andra bud.",
+      "<b>Islam:</b> Principen om nödläge (<em>darura</em>) kan göra något annars förbjudet tillåtet.",
+      "<b>Tolkning:</b> Samma bibel läses av andra kristna utan något förbud mot blod. Återigen är det tolkningen som avgör."
+    ]
+  },
+  {
+    id: "mat", ikon: "🐑", titel: "Maten på bordet",
+    text: [
+      "Två religiösa grupper vill slakta djur enligt sina traditioner. Det innebär att djuret inte bedövas innan.",
+      "En djurrättsgrupp kräver att det förbjuds: ”Djuren lider.”",
+      "En tredje grupp vill gå längre och föreslår att hela samhället ska bli vegetariskt."
+    ],
+    fragor: [
+      "Vad väger tyngst: djurens lidande eller religionsfriheten?",
+      "Ska de som vill få köpa in sådant kött utifrån?",
+      "Har djur rättigheter? Vilka i så fall?"
+    ],
+    twist: "Det visar sig att många i de två religiösa grupperna själva accepterar att djuret bedövas, men inte alla. Vem talar för gruppen?",
+    verklighet: "Sverige förbjöd slakt utan föregående bedövning redan 1937. Koscher- och halalkött som slaktats utan bedövning importeras. Många muslimer godtar halalslakt med bedövning, medan judisk koscherslakt i regel kräver att djuret inte bedövas. I flera andra EU-länder finns undantag för religiös slakt.",
+    linser: {
+      konsekvens: "Vems lidande räknas: djurens, de troendes eller båda?",
+      plikt: "Är det en plikt att följa sin religions föreskrifter, eller att skydda djur?",
+      dygd: "Vad innebär medkänsla, mot djur och mot människor?",
+      rattighet: "Religionsfrihet mot djurskydd. Kan djur ha rättigheter?"
+    },
+    religion: [
+      "<b>Hinduism och buddhism:</b> <em>Ahimsa</em> (icke-våld) gör att många är vegetarianer. Den första buddhistiska föreskriften är att avstå från att döda.",
+      "<b>Judendom:</b> Matreglerna, <em>kashrut</em>, avgör vad som är koscher.",
+      "<b>Islam:</b> <em>Halal</em> betyder tillåtet. Att djuret ska behandlas väl är en del av reglerna.",
+      "<b>Kristendom:</b> Har i regel inga matregler. Petrus syn i Apostlagärningarna 10 tolkas som att all mat är tillåten."
+    ]
+  },
+  {
+    id: "blockad", ikon: "🚧", titel: "Blockaden",
+    text: [
+      "Varje morgon blockerar en grupp unga den enda vägen till samhällets fabrik. Fabriken släpper ut gift i floden.",
+      "”Rådet har struntat i problemet i flera månader”, säger de. ”Vi har inget annat val.”",
+      "Fabriken ger hälften av alla jobb i samhället. I går blev en ambulans försenad av blockaden."
+    ],
+    fragor: [
+      "Är det modigt, eller är det fel?",
+      "När är det rätt att bryta mot reglerna?",
+      "Ska ungdomarna straffas, eller ska fabriken stoppas, eller båda?"
+    ],
+    twist: "Fabriksägaren erbjuder sig att betala en ny skola om rådet förbjuder protesterna. Vad gör ni?",
+    verklighet: "Civil olydnad har en lång historia: Gandhis saltmarsch 1930, inspirerad av bland annat ahimsa, och Rosa Parks och baptistpastorn Martin Luther King i bussbojkotten 1955–56. I Sverige blockerade klimataktivister vägar 2022–2023. Flera dömdes, och debatten handlade bland annat om utryckningsfordon. I Myanmar ledde buddhistiska munkar 2007 protester mot militärstyret.",
+    linser: {
+      konsekvens: "Vad är värst: giftet i floden, jobben som försvinner eller ambulansen som blir sen?",
+      plikt: "Ska lagen alltid följas, eller finns det en plikt att säga ifrån?",
+      dygd: "Står mod i er grundlag? Vem är modig här: ungdomarna eller den som stoppar dem?",
+      rattighet: "Rätten att protestera ställs mot andras rätt att ta sig fram."
+    },
+    religion: [
+      "<b>Kristendom:</b> Spänningen finns i samma bibel. ”Man måste lyda Gud mer än människor” (Apg 5:29) och ”Var och en ska underordna sig den överhet han har över sig” (Rom 13:1).",
+      "<b>Judendom:</b> Profeterna i Gamla testamentet kritiserade kungarna när de var orättvisa.",
+      "<b>Hinduism:</b> Gandhi byggde sitt icke-våld, <em>satyagraha</em>, på ahimsa.",
+      "<b>Buddhism:</b> Rätt handling i den åttafaldiga vägen. Munkarnas protester i Myanmar 2007."
+    ]
+  },
+  {
+    id: "vaccin", ikon: "💉", titel: "För få doser",
+    text: [
+      "En smitta sprids i dalen. De gamla och svaga blir sjukast.",
+      "Det finns vaccin till 300 av samhällets 2 000 invånare. Fler doser kommer om tidigast tre månader.",
+      "Vilka ska få först? Äldre, sjukvårdspersonalen, barnen, den som sköter vattenreningen eller de som arbetar mest? Eller ska det lottas?"
+    ],
+    fragor: [
+      "Vilka får vaccin först? Varför?",
+      "Har alla människor lika värde, men olika behov?",
+      "Är lottning rättvist eller orättvist?"
+    ],
+    twist: "Rådets medlemmar erbjuds förtur, eftersom samhället behöver sitt råd. Tackar ni ja?",
+    verklighet: "Under coronapandemin prioriterade Sverige 2021 vaccinet enligt en nationell plan: först de som bodde och arbetade på äldreboenden, sedan efter ålder och riskgrupper. Riksdagen har beslutat om principer för prioriteringar i vården: människovärdesprincipen, behovs- och solidaritetsprincipen och kostnadseffektivitetsprincipen. I flera länder uppmärksammades att politiker och chefer hade gått före i vaccinkön.",
+    linser: {
+      konsekvens: "Vilket val räddar flest liv, och vilket håller samhället igång?",
+      plikt: "Alla har lika värde. Får man då rangordna människor?",
+      dygd: "Vad hade en rättvis och generös ledare gjort med erbjudandet om förtur?",
+      rattighet: "Har alla samma rätt till vård, eller går behovet först?"
+    },
+    religion: [
+      "<b>Kristendom och judendom:</b> Tanken att människan är skapad till Guds avbild används ofta som grund för att alla har lika värde.",
+      "<b>Islam:</b> ”Den som räddar ett liv är som om han räddat hela mänskligheten” (Koranen 5:32).",
+      "<b>Buddhism:</b> Medkänsla (<em>karuna</em>) med alla levande varelser.",
+      "<b>Hinduism:</b> Att tjäna andra utan att tänka på sig själv (<em>seva</em>) räknas som en god handling."
+    ]
+  },
+  {
+    id: "helg", ikon: "📅", titel: "Vems helgdagar?",
+    text: [
+      "Samhället ska bestämma vilka dagar som ska vara lediga för alla.",
+      "Den största gruppen vill ha sina traditionella högtider. Minoriteterna vill också ha ledigt på sina viktigaste dagar.",
+      "Fabriken och sjukhuset säger att samhället inte klarar fler än tio gemensamma lediga dagar om året."
+    ],
+    fragor: [
+      "Vilka dagar ska bli lediga? Vem bestämmer?",
+      "Ska majoriteten avgöra, eller ska alla få lika mycket?",
+      "Är det bättre att alla får välja sina egna lediga dagar?"
+    ],
+    twist: "En grupp utan religion frågar varför de inte får några egna lediga dagar alls. Vad svarar ni?",
+    verklighet: "De flesta svenska röda dagar har kristen bakgrund, till exempel jul, påsk och Kristi himmelsfärd, men firas av många som inte är kristna. Elever kan få ledigt för till exempel eid eller jom kippur, men det är rektorn som beslutar.",
+    linser: {
+      konsekvens: "Vilken lösning gör flest nöjda och fungerar i praktiken?",
+      plikt: "Ska alla behandlas exakt lika, eller efter vad de behöver?",
+      dygd: "Hur ser generositet och hänsyn ut när det gäller majoritetens traditioner?",
+      rattighet: "Rätten att fira sin tro mot samhällets behov av arbetskraft."
+    },
+    religion: [
+      "<b>Judendom:</b> Sabbaten är en vilodag varje vecka, från fredag kväll till lördag kväll.",
+      "<b>Kristendom:</b> Söndagen och kyrkoårets högtider har präglat den svenska kalendern.",
+      "<b>Islam:</b> Fredagsbönen och de två eid-högtiderna. Under ramadan fastar många.",
+      "<b>Hinduism och buddhism:</b> Högtider som diwali och vesak följer en månkalender och flyttar sig varje år."
+    ]
+  }
+];
+
+const LINS_NAMN = { konsekvens: "Konsekvensetik", plikt: "Pliktetik", dygd: "Dygdetik", rattighet: "Rättighetsetik" };
+const FARGER = ["#2a7f86", "#c0582b", "#6a4c93", "#3c7a3a", "#b8860b", "#1f5f9e", "#a23b72", "#5d6d7e"];
+const NYCKEL = "etikradet-v1";
+
+let data = laddaData();
+let valtKapitel = DILEMMAN[0].id;
+let valtRad = 0;
+
+function laddaData() {
+  try {
+    const d = JSON.parse(localStorage.getItem(NYCKEL));
+    if (d && Array.isArray(d.grupper)) return d;
+  } catch (e) {}
+  return { grupper: [nyGrupp(0), nyGrupp(1)], beslut: {} };
+}
+function nyGrupp(i) {
+  return { namn: "Råd " + (i + 1), regler: Array(10).fill(""), dygder: Array(5).fill("") };
+}
+function spara() { localStorage.setItem(NYCKEL, JSON.stringify(data)); }
+function esc(s) {
+  return String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+/* ---------- Flikar ---------- */
+document.querySelectorAll("nav.flikar button").forEach(btn => {
+  btn.addEventListener("click", () => visaVy(btn.dataset.vy));
+});
+function visaVy(vy) {
+  document.querySelectorAll("nav.flikar button").forEach(b => b.setAttribute("aria-selected", b.dataset.vy === vy));
+  document.querySelectorAll("section.vy").forEach(s => s.classList.toggle("aktiv", s.id === "vy-" + vy));
+  if (vy === "berattelse") ritaBerattelse();
+  if (vy === "utvardering") ritaLogg();
+  if (vy === "grundlag") ritaGrupper();
+  window.scrollTo({ top: 0 });
+}
+
+/* ---------- Grundlagen ---------- */
+function ritaGrupper() {
+  const el = document.getElementById("grupper");
+  el.innerHTML = data.grupper.map((g, gi) => `
+    <div class="kort grupp-kort" style="--grupp:${FARGER[gi % FARGER.length]}">
+      <div class="namnrad">
+        <input class="namn" data-g="${gi}" data-f="namn" value="${esc(g.namn)}" aria-label="Samhällets namn">
+        <button class="knapp fara" data-ta-bort="${gi}" title="Ta bort rådet">Ta bort</button>
+      </div>
+      <div class="tva-kol" style="margin-top:12px">
+        <div>
+          <h3>Tio regler eller lagar</h3>
+          <ol>${g.regler.map((r, ri) => `<li><input data-g="${gi}" data-f="regler" data-i="${ri}" value="${esc(r)}" aria-label="Regel ${ri + 1}"></li>`).join("")}</ol>
+        </div>
+        <div>
+          <h3>Dygder (högst fem)</h3>
+          <ol>${g.dygder.map((d, di) => `<li><input data-g="${gi}" data-f="dygder" data-i="${di}" value="${esc(d)}" aria-label="Dygd ${di + 1}"></li>`).join("")}</ol>
+          <p class="liten" style="margin-top:8px">Dygder är egenskaper, till exempel mod, ärlighet, omtanke eller generositet.</p>
+        </div>
+      </div>
+    </div>`).join("");
+}
+document.getElementById("grupper").addEventListener("input", e => {
+  const t = e.target; if (!t.dataset.f) return;
+  const g = data.grupper[+t.dataset.g];
+  if (t.dataset.f === "namn") g.namn = t.value; else g[t.dataset.f][+t.dataset.i] = t.value;
+  spara();
+});
+document.getElementById("grupper").addEventListener("click", e => {
+  const i = e.target.dataset.taBort; if (i === undefined) return;
+  if (!confirm(`Ta bort ${data.grupper[i].namn}? Rådets beslut tas också bort.`)) return;
+  data.grupper.splice(+i, 1);
+  // Flytta beslut så att index stämmer
+  Object.keys(data.beslut).forEach(k => {
+    const ny = {};
+    Object.entries(data.beslut[k]).forEach(([gi, v]) => { gi = +gi; if (gi < +i) ny[gi] = v; else if (gi > +i) ny[gi - 1] = v; });
+    data.beslut[k] = ny;
+  });
+  valtRad = 0; spara(); ritaGrupper();
+});
+document.getElementById("lagg-till-grupp").addEventListener("click", () => {
+  if (data.grupper.length >= 8) { alert("Högst åtta råd."); return; }
+  data.grupper.push(nyGrupp(data.grupper.length)); spara(); ritaGrupper();
+});
+document.getElementById("rensa-allt").addEventListener("click", () => {
+  if (!confirm("Rensa alla råd, regler och beslut? Det går inte att ångra.")) return;
+  localStorage.removeItem(NYCKEL); data = laddaData(); valtRad = 0; ritaGrupper();
+});
+document.getElementById("skriv-arbetsblad").addEventListener("click", () => {
+  document.body.classList.remove("skriv-logg"); window.print();
+});
+
+/* ---------- Berättelsen ---------- */
+function harBeslut(id) { return data.beslut[id] && Object.values(data.beslut[id]).some(b => b.beslut?.trim()); }
+
+function ritaBerattelse() {
+  document.getElementById("kapitel-val").innerHTML = DILEMMAN.map((d, i) => `
+    <button class="${d.id === valtKapitel ? "vald" : ""}" data-kap="${d.id}">
+      ${d.ikon} ${i + 1}. ${esc(d.titel)} ${harBeslut(d.id) ? '<span class="bock">✓</span>' : ""}
+    </button>`).join("");
+
+  const idx = DILEMMAN.findIndex(d => d.id === valtKapitel);
+  const d = DILEMMAN[idx];
+  if (valtRad >= data.grupper.length) valtRad = 0;
+  const g = data.grupper[valtRad];
+  const b = (data.beslut[d.id] || {})[valtRad] || {};
+
+  document.getElementById("scen").innerHTML = `
+    <div class="scen">
+      <div>
+        <article class="berattelse">
+          <div class="kap">Kapitel ${idx + 1}</div>
+          <h2>${d.ikon} ${esc(d.titel)}</h2>
+          <div class="text">${d.text.map(p => `<p>${p}</p>`).join("")}</div>
+          <div class="fragor">
+            <h3>Rådet ska besluta</h3>
+            <ul class="lista">${d.fragor.map(f => `<li>${f}</li>`).join("")}</ul>
+          </div>
+        </article>
+        <details class="twist"><summary>⚡ Följdhändelse</summary><p>${d.twist}</p></details>
+        <details class="verklighet"><summary>🌍 Det här har hänt på riktigt</summary><p>${d.verklighet}</p></details>
+        <details class="lararstod"><summary>🎓 Lärarstöd: etiska perspektiv och religioner</summary>
+          <h3>Fyra etiska perspektiv</h3>
+          <div class="linser">${Object.entries(d.linser).map(([k, v]) => `<div class="lins"><b>${LINS_NAMN[k]}</b><br>${v}</div>`).join("")}</div>
+          <h3>Religionskopplingar</h3>
+          <ul class="lista">${d.religion.map(r => `<li>${r}</li>`).join("")}</ul>
+          <p class="liten" style="margin-top:8px">Fråga gärna: Hur skulle olika troende kunna resonera här? Och varför finns det olika svar <em>inom</em> varje tradition?</p>
+        </details>
+        <div class="knapprad">
+          ${idx > 0 ? `<button class="knapp sek" data-kap="${DILEMMAN[idx - 1].id}">← Föregående kapitel</button>` : ""}
+          ${idx < DILEMMAN.length - 1 ? `<button class="knapp" data-kap="${DILEMMAN[idx + 1].id}">Nästa kapitel →</button>` : `<button class="knapp" data-gavy="utvardering">Till utvärderingen →</button>`}
+        </div>
+      </div>
+
+      <aside class="kort radspanel" style="border-top:6px solid ${FARGER[valtRad % FARGER.length]}">
+        ${data.grupper.length === 0 ? `<p class="tom">Inga råd ännu. Lägg till råd under <b>1. Grundlagen</b>.</p>` : `
+        <label for="valj-rad"><b>Rådet som presenterar:</b></label>
+        <select id="valj-rad" class="falt" style="margin:6px 0 12px">
+          ${data.grupper.map((gr, gi) => `<option value="${gi}" ${gi === valtRad ? "selected" : ""}>${esc(gr.namn)}${(data.beslut[d.id] || {})[gi]?.beslut?.trim() ? " ✓" : ""}</option>`).join("")}
+        </select>
+        <div class="regler">
+          <b>Regler</b>
+          ${g.regler.some(r => r.trim()) ? `<ol>${g.regler.map(r => r.trim() ? `<li>${esc(r)}</li>` : "").join("")}</ol>` : `<p class="tom">Inga regler ifyllda.</p>`}
+          <div style="margin-top:10px"><b>Dygder</b><br>
+          ${g.dygder.some(x => x.trim()) ? g.dygder.filter(x => x.trim()).map(x => `<span class="dygd">${esc(x)}</span>`).join("") : `<span class="tom">Inga dygder ifyllda.</span>`}</div>
+        </div>
+        <h3>Rådets beslut</h3>
+        <textarea id="beslut" class="falt" rows="3" placeholder="Vad bestämde rådet?">${esc(b.beslut)}</textarea>
+        <label for="motivering" class="liten">Motivering: vilka regler eller dygder stödde ni er på?</label>
+        <textarea id="motivering" class="falt" rows="3">${esc(b.motivering)}</textarea>
+        <label for="andring" class="liten">Ändrade ni någon regel? Varför?</label>
+        <textarea id="andring" class="falt" rows="2">${esc(b.andring)}</textarea>
+        <label for="granskning" class="liten">Granskarnas invändningar</label>
+        <textarea id="granskning" class="falt" rows="2" placeholder="”Men ni skrev ju att …”">${esc(b.granskning)}</textarea>
+        <p id="sparstatus" class="sparat" aria-live="polite"></p>`}
+      </aside>
+    </div>`;
+}
+
+document.getElementById("vy-berattelse").addEventListener("click", e => {
+  const k = e.target.closest("[data-kap]");
+  if (k) { valtKapitel = k.dataset.kap; ritaBerattelse(); document.getElementById("kapitel-val").scrollIntoView({ behavior: "smooth" }); return; }
+  const v = e.target.closest("[data-gavy]");
+  if (v) visaVy(v.dataset.gavy);
+});
+document.getElementById("vy-berattelse").addEventListener("change", e => {
+  if (e.target.id === "valj-rad") { valtRad = +e.target.value; ritaBerattelse(); }
+});
+let sparTimer;
+document.getElementById("vy-berattelse").addEventListener("input", e => {
+  if (!["beslut", "motivering", "andring", "granskning"].includes(e.target.id)) return;
+  data.beslut[valtKapitel] = data.beslut[valtKapitel] || {};
+  const b = data.beslut[valtKapitel][valtRad] = data.beslut[valtKapitel][valtRad] || {};
+  b[e.target.id] = e.target.value;
+  spara();
+  clearTimeout(sparTimer);
+  const st = document.getElementById("sparstatus");
+  st.textContent = "Sparat ✓";
+  sparTimer = setTimeout(() => { st.textContent = ""; }, 1500);
+});
+
+/* ---------- Utvärdering / logg ---------- */
+function loggHtml() {
+  if (!data.grupper.length) return `<p class="tom">Inga råd ännu.</p>`;
+  return data.grupper.map((g, gi) => {
+    const rader = DILEMMAN.map(d => {
+      const b = (data.beslut[d.id] || {})[gi];
+      if (!b || !Object.values(b).some(v => v && v.trim())) return "";
+      return `<div class="logg-rad"><b>${d.ikon} ${esc(d.titel)}:</b> ${esc(b.beslut) || "<span class='tom'>inget beslut</span>"}
+        ${b.motivering?.trim() ? `<br><span class="liten">Motivering: ${esc(b.motivering)}</span>` : ""}
+        ${b.andring?.trim() ? `<br><span class="liten">Regeländring: ${esc(b.andring)}</span>` : ""}
+        ${b.granskning?.trim() ? `<br><span class="liten">Granskarna: ${esc(b.granskning)}</span>` : ""}</div>`;
+    }).join("");
+    return `<div class="logg-grupp kort" style="border-left:6px solid ${FARGER[gi % FARGER.length]}">
+      <h3>${esc(g.namn)}</h3>
+      <p class="liten"><b>Dygder:</b> ${esc(g.dygder.filter(x => x.trim()).join(", ")) || "–"}</p>
+      ${rader || "<p class='tom'>Inga beslut sparade.</p>"}
+    </div>`;
+  }).join("");
+}
+function ritaLogg() { document.getElementById("logg").innerHTML = loggHtml(); }
+document.getElementById("skriv-logg").addEventListener("click", () => {
+  document.getElementById("utskrift-logg").innerHTML = `<h1 style="margin:0 10mm 6mm">Rådet – sammanställning av besluten</h1><div style="padding:0 10mm">${loggHtml()}</div>`;
+  document.body.classList.add("skriv-logg"); window.print();
+  setTimeout(() => document.body.classList.remove("skriv-logg"), 500);
+});
+
+ritaGrupper();
+</script>
+</body>
+</html>
