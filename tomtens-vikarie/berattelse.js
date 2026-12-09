@@ -117,7 +117,7 @@ window.STORY = {
       { vem: "dunder", text: "Hon har ingen ren. Hon behöver ingen ren. Jag känner mig lite hotad nu." }
     ],
     katalonien: [
-      { vem: "vikarien", text: "Jag har precis pratat med en vedträstock som har filt och mössa. Och han hade bättre koll på allt än jag." },
+      { vem: "vikarien", text: "Jag har precis pratat med en vedstock som har filt och mössa. Och han hade bättre koll på allt än jag." },
       { vem: "dunder", text: "Tió fick mat hela december. Jag är en levande ren och har fått en morot. Jag bara säger det." },
       { vem: "gnuttan", text: "Kan vi fokusera? Vi har inte tid att bli avundsjuka på möbler." }
     ],

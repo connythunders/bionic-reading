@@ -54,7 +54,7 @@ window.LANDER = [
     ],
     utmaningar: [
       { typ: "val", fraga: "Haruto köade i fyrtio minuter för sin kycklinghink. Varför är det sådan rusning till KFC i Japan vid jul?", alternativ: ["En reklamkampanj från 1974 blev en jultradition", "Kyckling är Japans nationalrätt året runt", "Det är lag att äta fågel på julafton", "Tomten gör reklam för kyckling i japansk tv"], ratt: 0, forklaring: "Kampanjen ”Kentucky till jul!” blev en sådan succé att många familjer i dag förbeställer sin hink flera veckor i förväg. Ett bevis på att reklam faktiskt kan skapa traditioner." },
-      { typ: "santfalskt", pastaende: "Juldagen den 25 december är en allmän helgdag i Japan.", svar: false, forklaring: "Därför har Haruto skola i morgon. Julen firas mest på kvällen, som en mysig och ganska kommersiell fest." },
+      { typ: "santfalskt", pastaende: "Juldagen den 25 december är en allmän helgdag i Japan.", svar: false, forklaring: "I Japan är 25 december en vanlig arbetsdag, och många vuxna jobbar som vanligt. Julen firas mest på julafton, som en mysig och ganska kommersiell fest." },
       { typ: "para", fraga: "Para ihop den japanska julgrejen med rätt beskrivning.", par: [["Kurisumasu ni wa Kentakkii!", "KFC:s slogan från 1974"], ["Jultårtan", "Sockerkaka med grädde och jordgubbar"], ["Julafton", "Romantisk kväll för par"], ["25 december", "Vanlig skol- och jobbdag"]], forklaring: "De flesta japaner är inte kristna, så julen har blivit en egen fest. Julafton liknar mer alla hjärtans dag än en familjehögtid." }
     ],
     avsked: "Merii Kurisumasu! Ta en kycklingbit till Dunder. Han stirrar på hinken."
@@ -169,7 +169,7 @@ window.LANDER = [
       { rubrik: "Kalle Anka klockan tre", text: "Sedan 1960 visar SVT \"Kalle Anka och hans vänner önskar god jul\" klockan 15 på julafton. Programmet bygger på en amerikansk Disney-show från 1958. Mellan tre och fyra miljoner svenskar brukar titta.", kalla: "https://www.thelocal.se/20191216/adventcalendar-the-strange-things-that-happen-in-sweden-at-3pm-on-christmas-eve" }
     ],
     utmaningar: [
-      { typ: "santfalskt", pastaende: "Den allra första Gävlebocken 1966 klarade sig hela julen.", svar: false, forklaring: "Den brann upp redan på nyårsafton. Bocken byggdes för att locka kunder till butikerna på Söder, och i dag är den världskänd, mycket tack vare alla gånger den förstörts." },
+      { typ: "santfalskt", pastaende: "Den allra första Gävlebocken 1966 stod kvar ända till trettondagen.", svar: false, forklaring: "Den brann upp redan på nyårsafton. Bocken byggdes för att locka kunder till butikerna på Söder, och i dag är den världskänd, mycket tack vare alla gånger den förstörts." },
       { typ: "val", fraga: "Bosse missade det i år. Vad gör miljontals svenskar klockan 15 på julafton?", alternativ: ["Tittar på Kalle Anka", "Vaktar Gävlebocken", "Slår på en vedstock", "Väntar på första stjärnan"], ratt: 0, forklaring: "SVT har visat programmet sedan 1960, och det bygger på en amerikansk Disney-show från 1958. Mellan tre och fyra miljoner svenskar brukar titta." },
       { typ: "ordning", fraga: "Klurig! Sätt jultraditionerna från olika länder i ordning efter när de startade, äldst först.", poster: ["Carols by Candlelight i Melbourne", "Kalle Anka på svensk tv", "Den första Gävlebocken", "KFC:s julkampanj i Japan"], forklaring: "Årtalen är 1938, 1960, 1966 och 1974. Traditioner behöver inte vara urgamla, för ingen av de här är ens hundra år." }
     ],
@@ -202,7 +202,7 @@ window.LANDER = [
       { typ: "para", fraga: "Para ihop Befanas jul med rätt beskrivning.", par: [["Strumpan", "Fylls med godis och små presenter"], ["Sockerkol", "Varning till busiga barn"], ["Piazza Navona", "Roms julmarknad med över 200 år på nacken"], ["Trettondagen", "Natten då Befana flyger"]], forklaring: "På Piazza Navona dyker Befana själv upp den 6 januari och delar ut godis. Kolet är numera oftast svart socker, så även busungarna får något sött." },
       { typ: "santfalskt", pastaende: "La Befana delar ut sina presenter på julafton, precis som tomten.", svar: false, forklaring: "Befana kommer natten mot den 6 januari, trettondagen. Det är därför hon säger att hon tar över om tolv dagar." }
     ],
-    avsked: "Ciao! Och knyt luvan ordentligt. Vinden över Alperna är ingen lek."
+    avsked: "Ciao! Och knyt luvan ordentligt. Vinden över Medelhavet är ingen lek."
   },
   {
     id: "katalonien", namn: "Katalonien, Spanien", ort: "Barcelona", flagga: "🇪🇸",
@@ -307,14 +307,14 @@ window.LANDER = [
     halsning: [
       "¡Hola! Vill du slå på piñatan? Du får ha ögonbindel. Och jag står långt bort.",
       "I nio kvällar har vi gått från hus till hus i Las Posadas. Mina ben är slut.",
-      "Och i går såg jag en hel julkrubba gjord av rädisor. Rädisor!"
+      "Och i förrgår, på rädisornas natt, såg jag en hel julkrubba gjord av rädisor. Rädisor!"
     ],
     fakta: [
       { rubrik: "Las Posadas", text: "Las Posadas firas i nio kvällar, från 16 till 24 december. Man spelar upp hur Maria och Josef letade efter husrum och går i procession från hus till hus. Ofta slutar kvällen med en piñata. Den traditionella stjärnan med sju uddar sägs stå för de sju dödssynderna.", kalla: "https://en.wikipedia.org/wiki/Las_Posadas" },
       { rubrik: "Rädisornas natt", text: "Den 23 december hålls Noche de Rábanos på torget i Oaxaca. Konstnärer snidar stora rädisor till figurer och hela julkrubbor. Stadens borgmästare gjorde tävlingen till en årlig tradition 1897.", kalla: "https://www.smithsonianmag.com/travel/why-radish-carving-has-become-popular-holiday-event-oaxaca-180971096/" }
     ],
     utmaningar: [
-      { typ: "val", fraga: "Mateos piñata är en stjärna med sju uddar. Vad sägs uddarna traditionellt stå för?", alternativ: ["Veckans sju dagar", "De sju haven", "De sju kvällarna av Las Posadas", "De sju dödssynderna"], ratt: 3, forklaring: "Las Posadas pågår faktiskt i nio kvällar, inte sju. Att slå på piñatan med ögonbindel är en del av leken, så Mateo gör klokt i att stå långt bort." },
+      { typ: "val", fraga: "Mateos piñata är en stjärna med sju uddar. Vad sägs uddarna traditionellt stå för?", alternativ: ["Veckans sju dagar", "De sju haven", "De sju kvällarna av Las Posadas", "De sju dödssynderna"], ratt: 3, forklaring: "Uddarna sägs stå för de sju dödssynderna, och när man slår sönder piñatan besegrar man det onda och belönas med godiset inuti. Las Posadas pågår för övrigt i nio kvällar, inte sju." },
       { typ: "para", fraga: "Para ihop den mexikanska traditionen med rätt beskrivning.", par: [["Las Posadas", "Nio kvällar, 16–24 december"], ["Processionen från hus till hus", "Visar hur Maria och Josef letade efter husrum"], ["Noche de Rábanos", "Snidade rädisor på torget i Oaxaca"], ["Piñatan", "Avslutar ofta kvällen"]], forklaring: "Ordet posada betyder ungefär härbärge. Kvällarna påminner om julberättelsen, där Maria och Josef inte fick plats någonstans." },
       { typ: "santfalskt", pastaende: "Rädistävlingen i Oaxaca blev en årlig tradition först på 2000-talet.", svar: false, forklaring: "Stadens borgmästare gjorde tävlingen årlig redan 1897. Den är alltså äldre än både Carols by Candlelight och Gävlebocken." }
     ],

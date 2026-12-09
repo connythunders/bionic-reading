@@ -27,7 +27,7 @@
   const UPG = [
     { id: 'turbohavre', ik: '🥣', namn: 'Turbohavre', max: 2, pris: [30, 60], effekt: 'Snabbare styrning och +10 % poäng per nivå' },
     { id: 'magnetbjallra', ik: '🔔', namn: 'Magnetbjällra', max: 2, pris: [25, 50], effekt: 'Drar till sig pepparkakor' },
-    { id: 'dubbelsack', ik: '🎒', namn: 'Dubbelsäck', max: 1, pris: [40], effekt: '20 klappar per flygning i stället för 12' },
+    { id: 'dubbelsack', ik: '🎒', namn: 'Dubbelsäck', max: 1, pris: [40], effekt: '22 klappar per flygning i stället för 15' },
     { id: 'reflexvast', ik: '🦺', namn: 'Reflexväst', max: 2, pris: [30, 60], effekt: 'Tål en krock per nivå och flygning' },
     { id: 'kompass', ik: '🧭', namn: 'Nordstjärnekompass', max: 1, pris: [35], effekt: 'Pekar ut nästa önskehus och gör skorstenen större' }
   ];
@@ -73,10 +73,11 @@
   let S = null;
   function nytt(lage) {
     const rutt = lage === 'express' ? EXPRESS.slice() : LANDER.map(l => l.id);
-    return { v: 1, lage, rutt, steg: 0, fas: 'flyg', pk: 10, stamning: 100, poang: 0, upg: {}, album: [],
+    return { v: 1, lage, rutt, steg: 0, fas: 'flyg', pk: 10, stamning: 100, poang: 0, upg: {}, album: albumAlla(), svar: {},
       stats: { traffar: 0, missar: 0, ratt: 0, fel: 0, krockar: 0, pk: 0, basta: 0 } };
   }
-  function spara() { try { localStorage.setItem(SAVE, JSON.stringify(S)); } catch (e) { } }
+  function albumAlla() { try { return JSON.parse(localStorage.getItem('tv-album')) || []; } catch (e) { return []; } }
+  function spara() { try { localStorage.setItem(SAVE, JSON.stringify(S)); const a = new Set([...albumAlla(), ...(S.album || [])]); localStorage.setItem('tv-album', JSON.stringify([...a])); } catch (e) { } }
   function ladda() { try { return JSON.parse(localStorage.getItem(SAVE)); } catch (e) { return null; } }
   const land = id => LANDER.find(l => l.id === id);
   const lvl = id => (S.upg[id] || 0);
@@ -156,7 +157,7 @@
     const L = land(S.rutt[S.steg]); S.fas = 'flyg'; spara();
     const i = LANDER.indexOf(L) >= 0 ? S.rutt.indexOf(L.id) + (S.lage === 'express' ? S.steg : 0) : S.steg; // svårighet
     const diff = S.lage === 'express' ? Math.min(10, S.steg * 2) : S.steg;
-    const sack = lvl('dubbelsack') ? 20 : 12;
+    const sack = lvl('dubbelsack') ? 22 : 15;
     app().innerHTML = `<div class="screen flygscen"><div class="canvaswrap" id="cw">
       <canvas id="spel" width="${W}" height="${H}" aria-label="Flygning till ${esc(L.namn)}"></canvas>
       <div class="hud">
@@ -190,6 +191,7 @@
     fit(); window.addEventListener('resize', fit); F.cleanup = () => window.removeEventListener('resize', fit);
     while (F.nextX < W + 400) spawnHouse(true);
     bindInput();
+    if (matchMedia('(pointer: coarse)').matches) $('#cw').classList.add('touch');
     LJ.musik('flyg');
     radio('start');
     if (S.steg === 0) visaOverlay(`<h2>${esc(L.flagga || '')} Första leveransen: ${esc(L.namn)}</h2>
@@ -219,7 +221,7 @@
       <button class="btn rod stor" id="ok">Fortsätt</button>
       <button class="btn liten" id="ljud">${LJ.isMute() ? '🔇 Ljud av' : '🔊 Ljud på'}</button>
       <button class="btn liten" id="tillmeny">Till menyn (sparas)</button>`);
-    $('#ljud', o).onclick = () => { LJ.setMute(!LJ.isMute()); $('#ljud', o).textContent = LJ.isMute() ? '🔇 Ljud av' : '🔊 Ljud på'; };
+    $('#ljud', o).onclick = () => { LJ.setMute(!LJ.isMute()); $('#ljud', o).textContent = LJ.isMute() ? '🔇 Ljud av' : '🔊 Ljud på'; ljudTxt(); };
     $('#tillmeny', o).onclick = () => { stopFlight(); meny(); };
   }
   function stopFlight() { if (!F) return; F.done = true; cancelAnimationFrame(raf); F.cleanup && F.cleanup(); unbindInput(); }
@@ -231,6 +233,7 @@
     const kd = e => {
       if (!F) return;
       const k = e.key.toLowerCase();
+      if (F.paused) { const ok = $('.overlay #ok'); if (ok && [' ', 'enter', 'p', 'escape'].includes(k)) { e.preventDefault(); if (k !== 'enter' || document.activeElement !== ok) ok.click(); } return; }
       if (['arrowup', 'arrowdown', 'w', 's', ' '].includes(k)) e.preventDefault();
       if (k === 'p' || k === 'escape') return paus();
       if (k === ' ' || k === 'enter') { if (!e.repeat) drop(); return; }
@@ -260,7 +263,7 @@
   function spawnHouse(initial) {
     const e = F.env, w = rnd(80, 150) | 0, h = rnd(60, 150) | 0;
     const church = (e.extra || []).includes('kyrktorn') && F.houseN % 7 === 5;
-    const target = !church && !initial ? Math.random() < 0.42 : (!church && Math.random() < 0.3 && F.nextX > W - 50);
+    const target = !church && !initial ? Math.random() < 0.27 : (!church && Math.random() < 0.3 && F.nextX > W - 50);
     const hs = {
       x: F.nextX, w, h: church ? 150 : h, church,
       wall: pick(e.vaggar || ['#7a3b2e', '#3e5c76', '#6b4e71']), roof: pick(e.takfarger || ['#2b2d42', '#5c2a2a']),
@@ -291,7 +294,7 @@
     const box = $('#radio'); if (!box) return;
     box.innerHTML = `<div class="radio">${porCanvas(t[1])}<div><b>📻 ${esc(t[0] || 'Radio')}</b><span>${esc(l.text)}</span></div></div>`;
     drawPortraits(box);
-    clearTimeout(F.radioTimer); F.radioTimer = setTimeout(() => { if (box) box.innerHTML = ''; }, 4500);
+    clearTimeout(F.radioTimer); F.radioTimer = setTimeout(() => { if (box) box.innerHTML = ''; }, 3600);
   }
 
   function update(dt) {
@@ -321,7 +324,7 @@
     f.gifts.forEach(g => {
       const py = g.y; g.vy += 760 * dt; g.x += g.vx * dt; g.y += g.vy * dt;
       for (const h of f.houses) {
-        const c = chim(h), pad = h.target && lvl('kompass') ? 12 : 6;
+        const c = chim(h), pad = h.target && lvl('kompass') ? 14 : 8;
         if (g.x > c.x - pad && g.x < c.x + c.w + pad && py <= c.y && g.y >= c.y) {
           g.dead = true;
           if (h.target && !h.delivered) {
@@ -331,7 +334,7 @@
             f.legPo += pts; S.poang += pts; S.pk += 1; f.legPk += 1; S.stamning = Math.min(100, S.stamning + 3);
             S.stats.traffar++; LJ.sfx('traff'); burst(c.x + 8, c.y, ['#ffcc4d', '#fff', '#e63946', '#2fbf71'], 20);
             floatText(c.x, c.y - 10, `+${pts}${f.combo > 2 ? ` ×${f.combo}` : ''}`, '#ffcc4d');
-            if (f.combo === 4 || f.combo === 8) radio('traffserie');
+            if (f.combo === 4 || f.combo === 8) { radio('traffserie'); f.shake = .12; floatText(W / 2, 140, f.combo === 8 ? '🔥 OSTOPPBAR! ×8' : '🔥 TRÄFFSERIE ×4', '#ffcc4d'); }
           } else {
             f.combo = 0; S.stats.missar++; LJ.sfx('miss'); floatText(c.x, c.y - 10, h.delivered ? 'Redan levererat' : 'Inget önskehus', '#aab6d6'); burst(c.x + 8, c.y, ['#c9a', '#fff'], 8);
           }
@@ -387,7 +390,7 @@
         else if (!sl.inv) {
           sl.inv = 1.4; f.combo = 0; S.stats.krockar++; o.dead = o.k !== 'moln';
           if (f.shields > 0) { f.shields--; LJ.sfx('powerup'); floatText(sl.x + 60, sl.y - 8, 'Reflexvästen räddade er!', '#a8dadc'); }
-          else { S.stamning -= o.k === 'flygplan' ? 22 : 15; LJ.sfx('skada'); burst(sl.x + SW / 2, sl.y + SH / 2, ['#e63946', '#fff'], 16); if (f.radioCd < 4) radio(S.stamning < 30 ? 'lagstamning' : 'krock'); else radio('krock'); }
+          else { S.stamning -= o.k === 'flygplan' ? 22 : 15; LJ.sfx('skada'); f.shake = .35; burst(sl.x + SW / 2, sl.y + SH / 2, ['#e63946', '#fff'], 16); if (f.radioCd < 4) radio(S.stamning < 30 ? 'lagstamning' : 'krock'); else radio('krock'); }
         }
       }
     });
@@ -432,13 +435,15 @@
   function slutFlyg() {
     const f = F; stopFlight();
     const ratio = f.targets ? f.delivered / f.targets : 0;
-    const bonus = Math.round(ratio * 200); S.poang += bonus;
+    const perfekt = f.targets > 0 && f.delivered >= f.targets;
+    const bonus = Math.round(ratio * 200) + (perfekt ? 300 : 0); S.poang += bonus;
     S.stats.basta = Math.max(S.stats.basta, f.best);
     S.fas = 'land'; spara();
     LJ.sfx('landa');
     app().innerHTML = `<div class="screen"><div class="final">
       <p style="color:var(--mut);text-transform:uppercase;letter-spacing:.2em;font-weight:800">Landning</p>
       <h2 style="font-size:clamp(2rem,6vw,3rem)">${esc(f.L.flagga || '')} ${esc(f.L.namn)}</h2>
+      ${perfekt ? '<p class="belon" style="font-size:1.3rem">🌟 PERFEKT LEVERANS! Alla önskehus fick sina klappar (+300)</p>' : ''}
       <div class="stats">
         <div><b>${f.delivered}/${f.targets}</b>önskehus</div>
         <div><b>+${f.legPk}</b>🍪 pepparkakor</div>
@@ -452,7 +457,8 @@
   // ---------- Rendering ----------
   function render() {
     const f = F, c = f.ctx, e = f.env;
-    c.setTransform(f.sc, 0, 0, f.sc, 0, 0); c.imageSmoothingEnabled = false;
+    f.shake = Math.max(0, (f.shake || 0) - 1 / 60); const sx = f.shake ? rnd(-6, 6) * f.shake * 3 : 0, sy = f.shake ? rnd(-6, 6) * f.shake * 3 : 0;
+    c.setTransform(f.sc, 0, 0, f.sc, sx * f.sc, sy * f.sc); c.imageSmoothingEnabled = false;
     const sky = e.himmel || ['#0b1d3a', '#24427a'];
     const g = c.createLinearGradient(0, 0, 0, GROUND); g.addColorStop(0, sky[0]); g.addColorStop(1, sky[1]);
     c.fillStyle = g; c.fillRect(0, 0, W, H);
@@ -495,8 +501,16 @@
     f.gifts.forEach(g2 => { const fr = sprite('klapp'); c.drawImage(fr[g2.f % fr.length], g2.x - 9, g2.y - 9, 18, 18); });
     // bana (siktlinje)
     if (!f.ending && f.sack > 0) {
-      let x = f.sl.x + 40, y = f.sl.y + 34, vx = -f.speed * 0.1, vy = 40; c.fillStyle = 'rgba(255,255,255,.55)';
-      for (let k = 0; k < 40; k++) { const st = 1 / 60 * 2; vy += 760 * st; x += vx * st; y += vy * st; if (y > GROUND - 40) break; if (k % 2 === 0) c.fillRect(x - 1.5, y - 1.5, 3, 3); }
+      // banan ritas relativt husen: där linjen slutar hamnar klappen
+      let x = f.sl.x + 40, y = f.sl.y + 34, vx = -f.speed * 0.1 + f.speed, vy = 40, end = null; c.fillStyle = 'rgba(255,255,255,.55)';
+      for (let k = 0; k < 360; k++) {
+        const st = 1 / 120; vy += 760 * st; x += vx * st; y += vy * st;
+        const h = f.houses.find(hh => x > hh.x - 4 && x < hh.x + hh.w + 4);
+        const ch = h && chim(h), hitChim = ch && x > ch.x - 6 && x < ch.x + ch.w + 6 && y >= ch.y;
+        if (hitChim || (h && y > GROUND - h.h - roofH(h) * 0.5) || y > GROUND) { end = { x, y: hitChim ? ch.y : y, good: hitChim && h.target && !h.delivered }; break; }
+        if (k % 8 === 0) c.fillRect(x - 1.5, y - 1.5, 3, 3);
+      }
+      if (end) { c.strokeStyle = end.good ? '#2fbf71' : 'rgba(255,255,255,.6)'; c.lineWidth = end.good ? 3 : 2; c.beginPath(); c.arc(end.x, end.y, end.good ? 9 + Math.sin(f.t * 12) * 2 : 6, 0, 7); c.stroke(); }
     }
     // hinder
     f.obs.forEach(o => { const fr = sprite(o.k); const im = fr[Math.floor(f.t * 8) % fr.length]; c.drawImage(im, o.x, o.y, o.w, o.h); });
@@ -590,14 +604,14 @@
   }
 
   function utmaningar(L, lk) {
-    const U = (L.utmaningar || []).slice(0, 3); let n = 0; const res = [];
+    const U = (L.utmaningar || []).slice(0, 3); S.svar = S.svar || {}; const res = S.svar[L.id] = S.svar[L.id] || []; let n = res.length;
     const visa = () => {
       if (n >= U.length) return albumkort(L, lk, res);
       const u = U[n];
       lk.innerHTML = `<div class="utm"><div class="utmhead"><span>Utmaning ${n + 1} av ${U.length}</span><span class="prickar">${U.map((_, k) => `<i class="${res[k] === true ? 'ok' : res[k] === false ? 'fel' : k === n ? 'nu' : ''}"></i>`).join('')}</span></div><div id="ub"></div></div>`;
       const ub = $('#ub');
       const klar = (ok, extra) => {
-        res[n] = ok;
+        res[n] = ok; S.svar[L.id] = res;
         if (ok) { S.poang += 150; S.pk += 5; S.stamning = Math.min(100, S.stamning + 5); S.stats.ratt++; LJ.sfx('ratt'); }
         else { S.stats.fel++; LJ.sfx('fel'); }
         spara();
@@ -703,7 +717,7 @@
 
   // ---------- Album ----------
   function album(back) {
-    const got = (S && S.album) || (ladda() || {}).album || [];
+    const got = [...new Set([...albumAlla(), ...((S && S.album) || [])])];
     const urspr = ((S && S.fas === 'klar') || (ladda() || {}).fas === 'klar' || localStorage.getItem('tv-ursprung') === '1');
     const total = LANDER.reduce((a, l) => a + (l.fakta || []).length, 0);
     app().innerHTML = `<div class="screen" style="justify-content:flex-start"><div class="verkstad">
@@ -784,7 +798,7 @@
 
   const ljudBtn = document.createElement('button');
   ljudBtn.className = 'btn liten ljudknapp'; ljudBtn.setAttribute('aria-label', 'Ljud av/på');
-  const ljudTxt = () => { ljudBtn.textContent = LJ.isMute() ? '🔇' : '🔊'; };
+  function ljudTxt() { ljudBtn.textContent = LJ.isMute() ? '🔇' : '🔊'; }
   ljudBtn.onclick = e => { e.stopPropagation(); LJ.init(); LJ.setMute(!LJ.isMute()); ljudTxt(); };
   document.addEventListener('DOMContentLoaded', () => {
     document.body.appendChild(ljudBtn); ljudTxt();
