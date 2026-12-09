@@ -314,9 +314,9 @@ window.LANDER = [
       { rubrik: "Rädisornas natt", text: "Den 23 december hålls Noche de Rábanos på torget i Oaxaca. Konstnärer snidar stora rädisor till figurer och hela julkrubbor. Stadens borgmästare gjorde tävlingen till en årlig tradition 1897.", kalla: "https://www.smithsonianmag.com/travel/why-radish-carving-has-become-popular-holiday-event-oaxaca-180971096/" }
     ],
     utmaningar: [
-      { typ: "val", fraga: "Vad snidar konstnärerna i Oaxaca den 23 december?", alternativ: ["Pumpor", "Rädisor", "Isblock", "Tvålar"], ratt: 1, forklaring: "Noche de Rábanos, rädisornas natt, är en tävling i att snida rädisor. Krubbor är ett vanligt motiv." },
-      { typ: "para", fraga: "Para ihop den mexikanska traditionen med rätt beskrivning.", par: [["Las Posadas", "Nio kvällars procession, 16–24 december"], ["Piñata med sju uddar", "Sägs stå för de sju dödssynderna"], ["Noche de Rábanos", "Rädisfigurer i Oaxaca den 23 december"], ["Nochebuena", "Julafton, och namnet på julstjärneblomman"]], forklaring: "Många mexikanska jultraditioner blandar kristen tro med lokal kultur och konst." },
-      { typ: "santfalskt", pastaende: "Krukväxten julstjärna kommer ursprungligen från Mexiko.", svar: true, forklaring: "Julstjärnan växer vilt i Mexiko och kallas där Nochebuena. Aztekerna kallade den cuetlaxochitl." }
+      { typ: "val", fraga: "Mateos piñata är en stjärna med sju uddar. Vad sägs uddarna traditionellt stå för?", alternativ: ["Veckans sju dagar", "De sju haven", "De sju kvällarna av Las Posadas", "De sju dödssynderna"], ratt: 3, forklaring: "Las Posadas pågår faktiskt i nio kvällar, inte sju. Att slå på piñatan med ögonbindel är en del av leken, så Mateo gör klokt i att stå långt bort." },
+      { typ: "para", fraga: "Para ihop den mexikanska traditionen med rätt beskrivning.", par: [["Las Posadas", "Nio kvällar, 16–24 december"], ["Processionen från hus till hus", "Visar hur Maria och Josef letade efter husrum"], ["Noche de Rábanos", "Snidade rädisor på torget i Oaxaca"], ["Piñatan", "Avslutar ofta kvällen"]], forklaring: "Ordet posada betyder ungefär härbärge. Kvällarna påminner om julberättelsen, där Maria och Josef inte fick plats någonstans." },
+      { typ: "santfalskt", pastaende: "Rädistävlingen i Oaxaca blev en årlig tradition först på 2000-talet.", svar: false, forklaring: "Stadens borgmästare gjorde tävlingen årlig redan 1897. Den är alltså äldre än både Carols by Candlelight och Gävlebocken." }
     ],
     avsked: "¡Feliz Navidad! Nu hem till Nordpolen. Tomten väntar, och han har säkert slut på näsdukar."
   }
