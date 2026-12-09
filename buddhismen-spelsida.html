@@ -1,0 +1,891 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Buddhismen – Spelsida | Religion åk 8</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --saffran: #e08a1e;
+    --saffran-mork: #a85d06;
+    --rod: #8c2f1b;
+    --guld: #f2c14e;
+    --bg: #fbf5ea;
+    --kort: #ffffff;
+    --text: #2b1d10;
+    --dampad: #6b5640;
+    --kant: #ead9bd;
+    --ratt: #2e7d32;
+    --ratt-bg: #e6f4e7;
+    --fel: #c62828;
+    --fel-bg: #fdecea;
+    --radie: 14px;
+  }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.55;
+    min-height: 100vh;
+  }
+  a { color: var(--saffran-mork); }
+  button { font: inherit; cursor: pointer; }
+  button:focus-visible, a:focus-visible { outline: 3px solid var(--rod); outline-offset: 2px; }
+
+  header {
+    background: linear-gradient(135deg, var(--rod), var(--saffran-mork) 60%, var(--saffran));
+    color: #fff;
+    padding: 18px 20px 22px;
+  }
+  .topp { max-width: 1000px; margin: 0 auto; }
+  .tillbaka { color: #fff; opacity: .9; text-decoration: none; font-size: .95rem; }
+  .tillbaka:hover { text-decoration: underline; }
+  h1 { font-size: clamp(1.6rem, 4vw, 2.3rem); margin: 6px 0 2px; }
+  .undertitel { opacity: .92; }
+
+  .status {
+    display: flex; flex-wrap: wrap; gap: 14px; align-items: center;
+    background: rgba(255,255,255,.14); border-radius: var(--radie);
+    padding: 12px 16px; margin-top: 14px;
+  }
+  .niva { font-weight: 700; font-size: 1.05rem; }
+  .xp-rad { flex: 1; min-width: 180px; }
+  .xp-bar { height: 12px; background: rgba(255,255,255,.3); border-radius: 99px; overflow: hidden; }
+  .xp-fyll { height: 100%; width: 0; background: var(--guld); transition: width .5s; }
+  .xp-text { font-size: .85rem; opacity: .95; margin-top: 3px; }
+  .liten-knapp {
+    background: rgba(255,255,255,.2); color: #fff; border: 1px solid rgba(255,255,255,.5);
+    border-radius: 99px; padding: 5px 12px; font-size: .85rem;
+  }
+
+  main { max-width: 1000px; margin: 0 auto; padding: 20px; }
+
+  .meny { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; }
+  .spelkort {
+    background: var(--kort); border: 2px solid var(--kant); border-radius: var(--radie);
+    padding: 18px; text-align: left; transition: transform .15s, border-color .15s;
+    display: flex; flex-direction: column; gap: 6px; color: var(--text);
+  }
+  .spelkort:hover { transform: translateY(-3px); border-color: var(--saffran); }
+  .spelkort .ikon { font-size: 2rem; }
+  .spelkort h2 { font-size: 1.15rem; }
+  .spelkort p { color: var(--dampad); font-size: .93rem; }
+  .spelkort .rekord { font-size: .82rem; color: var(--saffran-mork); font-weight: 600; margin-top: auto; }
+
+  h2.sektion { margin: 28px 0 12px; font-size: 1.2rem; }
+  .utmarkelser { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+  .badge {
+    background: var(--kort); border: 2px dashed var(--kant); border-radius: var(--radie);
+    padding: 12px; text-align: center; opacity: .5; filter: grayscale(1);
+  }
+  .badge.upplast { opacity: 1; filter: none; border-style: solid; border-color: var(--guld); background: #fffaf0; }
+  .badge .b-ikon { font-size: 1.7rem; }
+  .badge .b-namn { font-weight: 700; font-size: .92rem; }
+  .badge .b-krav { font-size: .78rem; color: var(--dampad); }
+
+  .spelvy { display: none; }
+  .spelvy.aktiv { display: block; }
+  .spelhuvud { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+  .spelhuvud h2 { font-size: 1.4rem; }
+  .knapp {
+    background: var(--saffran-mork); color: #fff; border: none; border-radius: 10px;
+    padding: 10px 18px; font-weight: 600;
+  }
+  .knapp:hover { background: var(--rod); }
+  .knapp.sekundar { background: #fff; color: var(--saffran-mork); border: 2px solid var(--saffran-mork); }
+  .knapp:disabled { opacity: .5; cursor: default; }
+
+  .panel { background: var(--kort); border: 1px solid var(--kant); border-radius: var(--radie); padding: 22px; }
+  .progress { font-size: .9rem; color: var(--dampad); margin-bottom: 8px; }
+  .fraga { font-size: 1.2rem; font-weight: 600; margin-bottom: 16px; }
+  .alternativ { display: grid; gap: 10px; }
+  .alt {
+    text-align: left; background: #fff; border: 2px solid var(--kant); border-radius: 10px;
+    padding: 12px 14px; color: var(--text);
+  }
+  .alt:hover:not(:disabled) { border-color: var(--saffran); background: #fff8ee; }
+  .alt.ratt { border-color: var(--ratt); background: var(--ratt-bg); }
+  .alt.fel { border-color: var(--fel); background: var(--fel-bg); }
+  .alt:disabled { cursor: default; }
+
+  .feedback { margin-top: 14px; padding: 12px 14px; border-radius: 10px; display: none; }
+  .feedback.visa { display: block; }
+  .feedback.ratt { background: var(--ratt-bg); border-left: 5px solid var(--ratt); }
+  .feedback.fel { background: var(--fel-bg); border-left: 5px solid var(--fel); }
+  .nasta-rad { margin-top: 14px; display: flex; justify-content: flex-end; }
+
+  .sf-knappar { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .sf-knappar .alt { text-align: center; font-size: 1.15rem; font-weight: 700; padding: 18px; }
+
+  /* Matchning */
+  .match-grid { display: grid; grid-template-columns: 1fr 1.6fr; gap: 12px; }
+  .match-kol { display: grid; gap: 8px; align-content: start; }
+  .m-kort {
+    background: #fff; border: 2px solid var(--kant); border-radius: 10px; padding: 10px 12px;
+    text-align: left; color: var(--text); font-size: .95rem;
+  }
+  .m-kort.begrepp { font-weight: 700; }
+  .m-kort.vald { border-color: var(--saffran); background: #fff3df; }
+  .m-kort.klar { border-color: var(--ratt); background: var(--ratt-bg); opacity: .65; cursor: default; }
+  .m-kort.skak { animation: skak .35s; border-color: var(--fel); }
+  @keyframes skak { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+
+  /* Ordna */
+  .ordna-lista { list-style: none; display: grid; gap: 8px; }
+  .ordna-rad {
+    display: flex; align-items: center; gap: 10px; background: #fff;
+    border: 2px solid var(--kant); border-radius: 10px; padding: 8px 10px;
+  }
+  .ordna-rad .nr {
+    flex: 0 0 30px; height: 30px; border-radius: 50%; background: var(--saffran); color: #fff;
+    display: grid; place-items: center; font-weight: 700;
+  }
+  .ordna-rad .txt { flex: 1; }
+  .ordna-rad .pilar { display: flex; flex-direction: column; gap: 3px; }
+  .pil {
+    border: 1px solid var(--kant); background: #fff8ee; border-radius: 6px; width: 34px; height: 26px;
+    font-size: .9rem; color: var(--saffran-mork);
+  }
+  .pil:disabled { opacity: .3; cursor: default; }
+  .ordna-rad.ratt { border-color: var(--ratt); background: var(--ratt-bg); }
+  .ordna-rad.fel { border-color: var(--fel); background: var(--fel-bg); }
+  .flikar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  .flik {
+    border: 2px solid var(--kant); background: #fff; border-radius: 99px; padding: 6px 14px; color: var(--text);
+  }
+  .flik.aktiv { background: var(--saffran-mork); border-color: var(--saffran-mork); color: #fff; }
+  .flik.klar::after { content: " ✓"; }
+
+  /* Sortera */
+  .sort-kort {
+    font-size: 1.2rem; font-weight: 600; text-align: center; padding: 26px 16px;
+    border: 2px dashed var(--saffran); border-radius: var(--radie); background: #fffaf2; margin-bottom: 16px;
+  }
+  .korgar { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+  .korg { padding: 16px 10px; font-weight: 700; text-align: center; }
+  .korg small { display: block; font-weight: 400; color: var(--dampad); font-size: .8rem; }
+
+  .resultat { text-align: center; padding: 10px 0; }
+  .resultat .stor { font-size: 2.6rem; font-weight: 800; color: var(--saffran-mork); }
+  .resultat p { margin: 6px 0 16px; }
+  .resultat .knappar { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+
+  .toast {
+    position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(120px);
+    background: var(--text); color: #fff; padding: 12px 20px; border-radius: 99px;
+    font-weight: 600; transition: transform .35s, opacity .35s; z-index: 10; max-width: 90vw; text-align: center;
+    opacity: 0; pointer-events: none;
+  }
+  .toast.visa { transform: translateX(-50%) translateY(0); opacity: 1; }
+
+  footer { text-align: center; color: var(--dampad); font-size: .85rem; padding: 24px 20px 36px; }
+
+  @media (max-width: 640px) {
+    .match-grid { grid-template-columns: 1fr; }
+    main { padding: 14px; }
+    .panel { padding: 16px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; animation: none !important; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="topp">
+    <a class="tillbaka" href="start.html#religion">← Till samlingssidan</a>
+    <h1>☸️ Buddhismen – Spelsidan</h1>
+    <p class="undertitel">Religion åk 8 · Träna på texten om buddhismen genom sex olika spel</p>
+    <div class="status" aria-live="polite">
+      <div class="niva" id="nivaNamn">Nivå 1 · Nybörjare</div>
+      <div class="xp-rad">
+        <div class="xp-bar"><div class="xp-fyll" id="xpFyll"></div></div>
+        <div class="xp-text" id="xpText">0 XP</div>
+      </div>
+      <button class="liten-knapp" id="nollstall" type="button">Börja om</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- MENY -->
+  <section class="spelvy aktiv" id="vy-meny">
+    <div class="meny" id="meny"></div>
+    <h2 class="sektion">🏅 Utmärkelser</h2>
+    <div class="utmarkelser" id="utmarkelser"></div>
+  </section>
+
+  <!-- QUIZ -->
+  <section class="spelvy" id="vy-quiz">
+    <div class="spelhuvud"><h2>🧠 Quiz</h2><button class="knapp sekundar" data-hem type="button">← Meny</button></div>
+    <div class="panel" id="quizPanel"></div>
+  </section>
+
+  <!-- SANT ELLER FALSKT -->
+  <section class="spelvy" id="vy-sf">
+    <div class="spelhuvud"><h2>⚖️ Sant eller falskt</h2><button class="knapp sekundar" data-hem type="button">← Meny</button></div>
+    <div class="panel" id="sfPanel"></div>
+  </section>
+
+  <!-- MATCHNING -->
+  <section class="spelvy" id="vy-match">
+    <div class="spelhuvud"><h2>🔗 Begreppsmatchning</h2><button class="knapp sekundar" data-hem type="button">← Meny</button></div>
+    <div class="panel" id="matchPanel"></div>
+  </section>
+
+  <!-- ORDNA -->
+  <section class="spelvy" id="vy-ordna">
+    <div class="spelhuvud"><h2>📜 Rätt ordning</h2><button class="knapp sekundar" data-hem type="button">← Meny</button></div>
+    <div class="panel" id="ordnaPanel"></div>
+  </section>
+
+  <!-- SORTERA -->
+  <section class="spelvy" id="vy-sort">
+    <div class="spelhuvud"><h2>🗂️ Vilken riktning?</h2><button class="knapp sekundar" data-hem type="button">← Meny</button></div>
+    <div class="panel" id="sortPanel"></div>
+  </section>
+
+  <!-- VEM/VAD ÄR JAG -->
+  <section class="spelvy" id="vy-gata">
+    <div class="spelhuvud"><h2>🔍 Vem eller vad är jag?</h2><button class="knapp sekundar" data-hem type="button">← Meny</button></div>
+    <div class="panel" id="gataPanel"></div>
+  </section>
+</main>
+
+<footer>Poäng och utmärkelser sparas bara i den här webbläsaren. Inget skickas iväg.</footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+"use strict";
+
+/* ================= INNEHÅLL (bygger på texten "Buddhismen") ================= */
+
+const QUIZ = [
+  { q: "Vad betyder ordet buddha?", a: ["Den som har vaknat", "Den heliga kungen", "Guds son", "Den rike fursten"], f: "Buddha betyder ”den som har vaknat” eller ”den upplyste”. Siddharta fick namnet först efter sin upplysning." },
+  { q: "Ungefär när levde Buddha?", a: ["För omkring 2 500 år sedan", "För omkring 1 000 år sedan", "För omkring 4 000 år sedan", "För omkring 500 år sedan"], f: "Buddha levde i norra Indien för omkring 2 500 år sedan, troligen omkring 490–410 f.Kr." },
+  { q: "Vad hette Buddha innan han blev upplyst?", a: ["Siddharta Gautama", "Ashoka", "Dalai lama", "Krishna"], f: "Han hette Siddharta Gautama och var son till en furste." },
+  { q: "Var satt Siddharta när han nådde upplysning?", a: ["Under ett fikonträd – bodhiträdet", "I ett tempel i Kina", "På toppen av ett berg i Tibet", "Vid en flod i Japan"], f: "Han mediterade under ett fikonträd, det så kallade bodhiträdet, och blev en buddha." },
+  { q: "Vad betyder dukkha?", a: ["Lidande eller otillfredsställelse", "Lycka och glädje", "Bön", "Gemenskap"], f: "Dukkha översätts ofta med lidande, men kan också betyda otillfredsställelse eller otillräcklighet." },
+  { q: "Vad är orsaken till lidandet enligt den andra ädla sanningen?", a: ["Våra begär", "Gudarnas vrede", "Fattigdom", "Synd mot Gud"], f: "Det är vår lust och längtan efter omväxling, njutning och glädje som orsakar lidandet." },
+  { q: "Vad är samsara?", a: ["Kretsloppet av födelse, död och återfödelse", "Ett buddhistiskt tempel", "En helig skrift", "En sorts meditation"], f: "Samsara är det eviga kretsloppet. Det är begären som håller oss kvar i det." },
+  { q: "Vad är karma?", a: ["Summan av goda och dåliga handlingar som påverkar hur man återföds", "En helig bön", "En munkorden", "Ett heligt diagram"], f: "Karma är lagen om orsak och verkan. Handlingar som styrs av begär, hat och okunnighet ger negativ karma." },
+  { q: "Vad är nirvana?", a: ["Ett tillstånd där begären slocknar och återfödelserna upphör", "Paradiset där gudarna bor", "En buddhistisk högtid", "Namnet på Buddhas palats"], f: "Nirvana är målet i buddhismen: begärens utslocknande och slutet på återfödelserna." },
+  { q: "Vad innebär den gyllene medelvägen?", a: ["Ett balanserat liv – varken lyx eller hård askes", "Att bli så rik som möjligt", "Att leva i största möjliga fattigdom", "Att be fem gånger om dagen"], f: "Siddharta hade prövat både överflöd och askes. Vägen till befrielse finns mitt emellan." },
+  { q: "Vad kallas vägen som leder till lidandets upphörande?", a: ["Den åttafaldiga vägen", "De tio budorden", "De fem pelarna", "Den gyllene regeln"], f: "Den fjärde ädla sanningen pekar ut den åttafaldiga vägen: hur man ska tänka, tala, handla och meditera." },
+  { q: "Vilka är de tre juvelerna?", a: ["Buddha, dharma och sangha", "Karma, samsara och nirvana", "Theravada, mahayana och vajrayana", "Mantra, mandala och meditation"], f: "Buddha (läraren), dharma (läran) och sangha (gemenskapen) förenar alla buddhister." },
+  { q: "Vilken är den största riktningen inom buddhismen?", a: ["Mahayana", "Theravada", "Vajrayana", "Zen"], f: "Mahayana, ”den stora vagnen”, är störst. Där får alla plats i vagnen mot nirvana." },
+  { q: "Vad är en bodhisattva?", a: ["En person som skjuter upp sitt nirvana för att hjälpa andra", "En munk som tigger mat", "En hinduisk präst", "En buddhistisk helig skrift"], f: "Bodhisattvor vördas som andliga förebilder och hjälpare, ungefär som helgonen inom kristendomen." },
+  { q: "Vilken kejsare spred buddhismen i Indien på 200-talet f.Kr.?", a: ["Ashoka", "Siddharta", "Konstantin", "Djingis khan"], f: "Under kejsar Ashoka spreds buddhismen över stora delar av Indien och vidare till Sri Lanka." },
+  { q: "Ungefär hur många anhängare har buddhismen?", a: ["Omkring 324 miljoner", "Omkring 2,4 miljarder", "Omkring 50 miljoner", "Omkring 1 miljard"], f: "Buddhismen har omkring 324 miljoner anhängare och är den fjärde största världsreligionen." },
+  { q: "Hur lever munkar och nunnor?", a: ["I frivillig fattigdom och celibat", "I rikedom och lyx", "Med stora familjer", "Utan några regler alls"], f: "Munkar och nunnor lever i frivillig fattigdom och celibat. De ägnar mycket tid åt studier och meditation." },
+  { q: "Varför ger lekmän mat till munkar och nunnor?", a: ["Det anses hedervärt och ger god karma", "Munkarna betalar för maten", "Det är en lag i alla länder", "För att själva slippa meditera"], f: "Att ge mat till en munk eller nunna ses som en religiös plikt som ger god karma." },
+  { q: "Varför kan gudar inte hjälpa människan att nå nirvana enligt buddhismen?", a: ["Gudarna är själva inte fria från samsara", "Det finns inga gudar i någon form av buddhism", "Gudarna bor för långt bort", "Gudarna är arga på människorna"], f: "Gudar förekommer i buddhismen, men de är själva fast i samsara. Endast en buddha är helt fri." },
+  { q: "Vad är satori?", a: ["Ett plötsligt andligt uppvaknande inom zen", "En tibetansk bön", "Ett buddhistiskt kloster", "En helig flod i Indien"], f: "Inom zen är målet satori: att bryta igenom förvirringen och upptäcka sin egen buddhanatur." },
+  { q: "Vad är syftet med bön inom buddhismen?", a: ["Att väcka egna inre förmågor som styrka, mod och visdom", "Att be gudarna om pengar", "Att få förlåtelse för sina synder", "Att bli återfödd som en gud"], f: "Bön ska väcka ens egna inre förmågor. Inom vajrayana ber man också att alla varelser ska bli fria från lidande." },
+  { q: "Vem är den mest kända ledaren inom tibetansk buddhism?", a: ["Dalai lama", "Påven", "Kejsar Ashoka", "Siddharta Gautama"], f: "Dalai lama är enligt traditionen en återfödelse av medkänslans bodhisattva." },
+  { q: "Vilka fyra dygder ska prägla en buddhists liv?", a: ["Kärleksfull vänlighet, medkänsla, medglädje och jämnmod", "Mod, styrka, ära och lydnad", "Bön, fasta, allmosor och vallfärd", "Tro, hopp, kärlek och tålamod"], f: "De fyra dygderna är tillsammans med de fyra ädla sanningarna huvudpunkterna i läran." },
+  { q: "Vad förkastade Buddha från den indiska traditionen han växte upp i?", a: ["Prästernas offerritualer och kastväsendet", "Tron på karma och återfödelse", "Meditation", "Tanken på ett liv efter detta"], f: "Buddhismen delar tron på karma och återfödelse med hinduismen, men Buddha förkastade offerritualerna och kastväsendet." },
+  { q: "Hur når en buddhist upplysning enligt texten?", a: ["Genom etiska handlingar, meditation och visdom", "Genom att tro på en skapargud", "Genom att offra till gudarna", "Genom att födas i rätt familj"], f: "Det är framför allt genom handlingar, meditation och visdom – inte genom tro – som man når upplysning." }
+];
+
+const SF = [
+  { p: "Buddhismen har en skapargud.", s: false, f: "Buddhismen har ingen skapargud. I centrum står Buddha som läromästare och förebild." },
+  { p: "Buddhismen är i dag en stor religion i Indien.", s: false, f: "Buddhismen kommer från Indien men är i dag en liten religion där." },
+  { p: "De flesta buddhister finns i Öst- och Sydostasien.", s: true, f: "Till exempel i Thailand, Myanmar, Sri Lanka, Kina, Japan och Vietnam." },
+  { p: "Buddhismen och hinduismen delar tron på karma och återfödelse.", s: true, f: "De har vuxit fram ur samma indiska religiösa tradition." },
+  { p: "Siddharta växte upp i fattigdom.", s: false, f: "Han växte upp i rikedom och trygghet innanför palatsets murar." },
+  { p: "Siddharta fann svaret på livets mening genom ett hårt asketiskt liv.", s: false, f: "Askesen gav honom inte svaret. Han övergav den och sökte upplysning på andra sätt." },
+  { p: "Enligt Buddha kan bön och offer befria människan från lidandet.", s: false, f: "Enligt Buddha är det människan själv som har makten över sina handlingar och sitt liv." },
+  { p: "Nirvana innebär att begären slocknar och återfödelserna tar slut.", s: true, f: "Det är målet i buddhismen." },
+  { p: "Buddhismen är världens största religion.", s: false, f: "Den är den fjärde största, efter kristendomen, islam och hinduismen." },
+  { p: "Theravada betyder ”de äldstes skola”.", s: true, f: "Theravada är den äldsta bevarade riktningen." },
+  { p: "Vajrayana betyder ”den stora vagnen”.", s: false, f: "Vajrayana betyder ”diamantvagnen”. Det är mahayana som betyder ”den stora vagnen”." },
+  { p: "Zen uppstod i Kina, där den kallas chan.", s: true, f: "Därifrån spreds zen till Japan." },
+  { p: "Zazen betyder sittande meditation.", s: true, f: "Zazen ska befria oss från lager av förvirring." },
+  { p: "Buddha grundade bara en munkorden, aldrig någon nunneorden.", s: false, f: "Han grundade först en munkorden och senare även en nunneorden." },
+  { p: "Nunnor har fler regler att följa än munkar.", s: true, f: "Reglerna gör också nunnorna beroende av munkarna, till exempel för undervisning." },
+  { p: "Enligt buddhismen lever kvinnor och män under samma grundvillkor.", s: true, f: "Dukkha, karma, återfödelse och möjligheten till befrielse gäller alla." },
+  { p: "I Thailand är det vanligt med små andehus nära bostäder och tempel.", s: true, f: "Där lämnar människor gåvor för att skapa lycka och harmoni." },
+  { p: "Inom buddhismen kan gudar hjälpa människan att nå nirvana.", s: false, f: "Gudarna är själva inte fria från samsara och kan därför inte hjälpa till." },
+  { p: "Munkar och nunnor leder ofta ceremonier, till exempel vid begravningar.", s: true, f: "De är också viktiga förebilder i samhället." },
+  { p: "Buddhismen blev en egen religion redan medan Buddha levde.", s: false, f: "Först efter Buddhas död blev buddhismen en självständig religion." }
+];
+
+const BEGREPP = [
+  ["Askes", "En mycket enkel livsstil där man avstår från njutning för att utvecklas andligt"],
+  ["Begär", "Starka önskningar efter saker, upplevelser eller känslor"],
+  ["Bodhisattva", "En person nära upplysning som skjuter upp sitt nirvana för att hjälpa andra"],
+  ["Buddha", "En person som har nått nirvana – ”den som har vaknat”"],
+  ["Dharma", "Den buddhistiska läran – det man ska följa för att leva rätt"],
+  ["Dukkha", "Lidande och otillfredsställelse – att livet aldrig blir helt tillfredsställande"],
+  ["Gyllene medelvägen", "Ett balanserat liv – varken för lyxigt eller för hårt"],
+  ["Karma", "Lagen om orsak och verkan – det du gör påverkar din framtid och ditt nästa liv"],
+  ["Klosterväsen", "Ett system där munkar och nunnor lever i kloster och följer särskilda regler"],
+  ["Mantra", "Heliga ljud, ord eller fraser som upprepas under meditation eller bön"],
+  ["Meditation", "En metod för att stilla tankarna och träna sitt inre"],
+  ["Nirvana", "Fullständig inre frid där alla begär och återfödelser upphör"],
+  ["Samsara", "Det eviga kretsloppet av födelse, död och återfödelse"],
+  ["Sangha", "Gemenskapen av buddhister, särskilt munkar och nunnor"],
+  ["Satori", "Ett plötsligt andligt uppvaknande inom zenbuddhismen"],
+  ["Tre juvelerna", "Buddha (läraren), dharma (läran) och sangha (gemenskapen)"],
+  ["Theravada", "Den äldsta riktningen, där munkar och nunnor anses ha bäst chans att nå upplysning"],
+  ["Mahayana", "Den största riktningen, där alla kan nå upplysning"],
+  ["Vajrayana", "Riktningen med ritualer, mantran och mandalor – vanlig i Tibet"],
+  ["Zen", "En gren av mahayana där meditationen är vägen till upplysning"],
+  ["Atman", "Den eviga själen enligt hinduismen – något som buddhismen förnekar"],
+  ["Nunneorden", "En gemenskap av kvinnor som följer Buddhas lära och lever i kloster"]
+];
+
+const ORDNA = [
+  { namn: "Buddhas liv", steg: [
+    "Siddharta föds som fursteson i norra Indien.",
+    "Han växer upp i rikedom i palatset, gifter sig och får en son.",
+    "Han inser att lyxen inte gör honom nöjd och lämnar familj och rikedom.",
+    "Han studerar hos guruer och lever ett hårt asketiskt liv.",
+    "Han överger askesen och söker upplysning på andra sätt.",
+    "Under bodhiträdet blir han upplyst och når nirvana.",
+    "Han vandrar omkring, predikar sin lära och grundar en munkorden."
+  ]},
+  { namn: "De fyra ädla sanningarna", steg: [
+    "Livet präglas av lidande, otillfredsställelse och förändring (dukkha).",
+    "Lidandet är en följd av våra begär.",
+    "Lidandet kan upphöra om man stillar begären.",
+    "Vägen till lidandets upphörande är den åttafaldiga vägen."
+  ]},
+  { namn: "Buddhismens spridning", steg: [
+    "Buddha predikar sin lära i norra Indien.",
+    "Efter Buddhas död blir buddhismen en självständig religion.",
+    "Kejsar Ashoka sprider buddhismen över Indien (200-talet f.Kr.).",
+    "Buddhismen når Sri Lanka.",
+    "Senare når buddhismen Sydostasien, Kina, Korea och Japan.",
+    "Vajrayana blir känd i Tibet och Himalaya (från 600-talet e.Kr.)."
+  ]}
+];
+
+const RIKTNINGAR = [
+  { id: "t", namn: "Theravada", sub: "de äldstes skola" },
+  { id: "m", namn: "Mahayana", sub: "den stora vagnen" },
+  { id: "v", namn: "Vajrayana", sub: "diamantvagnen" },
+  { id: "z", namn: "Zen", sub: "inom mahayana" }
+];
+const SORT = [
+  ["Kallas ”de äldstes skola”", "t"],
+  ["Buddha ses som läromästare och vägvisare – inte som en gud", "t"],
+  ["Munkar och nunnor anses ha bäst förutsättningar att nå nirvana", "t"],
+  ["För vanliga människor är chansen att nå upplysning i detta liv mycket liten", "t"],
+  ["Finns främst i Sri Lanka, Thailand, Myanmar, Laos och Kambodja", "t"],
+  ["Kallas ”den stora vagnen”", "m"],
+  ["Den största riktningen inom buddhismen", "m"],
+  ["Alla människor kan nå nirvana – alla får plats i vagnen", "m"],
+  ["Många buddhor och bodhisattvor vördas, ungefär som helgon", "m"],
+  ["Dominerar i Kina, Taiwan, Vietnam och Sydkorea", "m"],
+  ["Kallas ”diamantvagnen”", "v"],
+  ["Stor vikt vid ritualer, yoga, mantran och mandalor", "v"],
+  ["Finns främst i Tibet, Mongoliet och Himalayaområdet", "v"],
+  ["Dalai lama är den mest kända ledaren", "v"],
+  ["Känd sedan 600-talet e.Kr.", "v"],
+  ["Kallas chan i Kina", "z"],
+  ["Ordet betyder meditation", "z"],
+  ["Målet är satori – att upptäcka sin egen buddhanatur", "z"],
+  ["Zazen – sittande meditation – är centralt", "z"]
+];
+
+const GATOR = [
+  { svar: "Siddharta Gautama", alt: ["Siddharta Gautama", "Kejsar Ashoka", "Dalai lama", "En bodhisattva"], ledtradar: ["Jag var son till en furste.", "Jag lämnade min fru, min son och all min rikedom.", "Jag fick ett nytt namn som betyder ”den som har vaknat”."] },
+  { svar: "Bodhiträdet", alt: ["Bodhiträdet", "Ett andehus", "Ett kloster", "En mandala"], ledtradar: ["Jag är ett fikonträd.", "Någon satt i meditation under mig i lång tid.", "Det var under mig som Siddharta blev upplyst."] },
+  { svar: "Nirvana", alt: ["Nirvana", "Samsara", "Karma", "Dukkha"], ledtradar: ["Jag är målet för varje buddhist.", "När man når mig slocknar alla begär.", "Med mig tar återfödelserna slut."] },
+  { svar: "Samsara", alt: ["Samsara", "Nirvana", "Sangha", "Satori"], ledtradar: ["Jag är ett kretslopp som aldrig tar slut av sig självt.", "Begären håller dig kvar i mig.", "Jag består av födelse, död och återfödelse."] },
+  { svar: "Karma", alt: ["Karma", "Dharma", "Mantra", "Askes"], ledtradar: ["Jag är lagen om orsak och verkan.", "Hat, begär och okunnighet gör mig negativ.", "Jag avgör hur du återföds."] },
+  { svar: "Kejsar Ashoka", alt: ["Kejsar Ashoka", "Siddharta Gautama", "Dalai lama", "En guru"], ledtradar: ["Jag levde på 200-talet f.Kr.", "Jag var en mäktig härskare i Indien.", "Under min tid spreds buddhismen över stora delar av Indien."] },
+  { svar: "Dalai lama", alt: ["Dalai lama", "Kejsar Ashoka", "En theravadamunk", "En guru"], ledtradar: ["Jag är verksam inom vajrayana.", "Jag är den mest kända ledaren inom tibetansk buddhism.", "Enligt traditionen är jag en återfödelse av medkänslans bodhisattva."] },
+  { svar: "En bodhisattva", alt: ["En bodhisattva", "En lekman", "En guru", "En gud"], ledtradar: ["Jag är mycket nära upplysning.", "Jag vördas särskilt inom mahayana.", "Jag skjuter upp mitt eget nirvana för att hjälpa andra."] },
+  { svar: "Sangha", alt: ["Sangha", "Dharma", "Buddha", "Samsara"], ledtradar: ["Jag är en av de tre juvelerna.", "Jag är varken läraren eller läran.", "Jag är gemenskapen av alla som följer läran."] },
+  { svar: "Dukkha", alt: ["Dukkha", "Satori", "Nirvana", "Mantra"], ledtradar: ["Den första ädla sanningen handlar om mig.", "Födelse, åldrande, sjukdom och död hör till mig.", "Jag översätts ofta med ”lidande”."] },
+  { svar: "Den gyllene medelvägen", alt: ["Den gyllene medelvägen", "Askes", "Kastväsendet", "Den åttafaldiga vägen"], ledtradar: ["Siddharta prövade både överflöd och svält innan han hittade mig.", "Jag är varken för lyxig eller för hård.", "Jag är ett balanserat liv med självdisciplin och meditation."] },
+  { svar: "Zen", alt: ["Zen", "Theravada", "Vajrayana", "Hinduism"], ledtradar: ["Jag uppstod i Kina men är känd från Japan.", "I Kina kallas jag chan.", "Mitt namn betyder meditation och mitt mål är satori."] },
+  { svar: "Ett andehus", alt: ["Ett andehus", "Ett kloster", "Bodhiträdet", "Ett palats"], ledtradar: ["Jag är litet och står nära bostäder och tempel.", "Du hittar mig ofta i Thailand.", "Människor lämnar gåvor hos mig för att blidka mäktiga andar."] }
+];
+
+/* ================= SPARAT LÄGE (bara localStorage) ================= */
+
+const NYCKEL = "buddhismen-spelsida-v1";
+const NIVAER = ["Nybörjare", "Sökare", "Lärjunge", "Vandrare", "Mediterare", "Munk/nunna", "Bodhisattva", "Upplyst"];
+const XP_PER_NIVA = 120;
+
+const BADGES = [
+  { id: "forsta", ikon: "🌱", namn: "Första steget", krav: "Få dina första XP" },
+  { id: "quiz", ikon: "🧠", namn: "Quizmästare", krav: "Minst 10 av 12 rätt i quizet" },
+  { id: "sf", ikon: "⚖️", namn: "Sanningssökare", krav: "Minst 13 av 15 rätt i Sant eller falskt" },
+  { id: "match", ikon: "🔗", namn: "Begreppskännare", krav: "En matchningsomgång utan fel" },
+  { id: "ordna", ikon: "📜", namn: "Tidsresenär", krav: "Lös alla tre ordningsuppgifterna" },
+  { id: "sort", ikon: "🗂️", namn: "Riktningsexpert", krav: "Minst 16 av 19 rätt i sorteringen" },
+  { id: "gata", ikon: "🔍", namn: "Detektiv", krav: "Minst 25 av 30 poäng i Vem eller vad är jag?" },
+  { id: "alla", ikon: "☸️", namn: "Hela vägen", krav: "Spela alla sex spelen" },
+  { id: "upplyst", ikon: "✨", namn: "Upplyst", krav: "Nå 840 XP (nivå 8)" }
+];
+
+function laddaLage() {
+  try {
+    const d = JSON.parse(localStorage.getItem(NYCKEL));
+    if (d && typeof d.xp === "number") return Object.assign({ xp: 0, badges: [], rekord: {}, spelat: [], ordnaKlar: [] }, d);
+  } catch (e) {}
+  return { xp: 0, badges: [], rekord: {}, spelat: [], ordnaKlar: [] };
+}
+let lage = laddaLage();
+function spara() { try { localStorage.setItem(NYCKEL, JSON.stringify(lage)); } catch (e) {} }
+
+/* ================= HJÄLPFUNKTIONER ================= */
+
+const $ = id => document.getElementById(id);
+function blanda(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+
+let toastTimer;
+function toast(msg) {
+  const t = $("toast");
+  t.textContent = msg;
+  t.classList.add("visa");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove("visa"), 2600);
+}
+
+function gePoang(n) {
+  const fore = Math.floor(lage.xp / XP_PER_NIVA);
+  lage.xp += n;
+  const efter = Math.floor(lage.xp / XP_PER_NIVA);
+  laseUpp("forsta");
+  if (lage.xp >= XP_PER_NIVA * (NIVAER.length - 1)) laseUpp("upplyst");
+  if (efter > fore) toast("🎉 Ny nivå: " + NIVAER[Math.min(efter, NIVAER.length - 1)] + "!");
+  spara();
+  visaStatus();
+}
+
+function laseUpp(id) {
+  if (lage.badges.includes(id)) return;
+  lage.badges.push(id);
+  const b = BADGES.find(x => x.id === id);
+  spara();
+  setTimeout(() => toast("🏅 Utmärkelse: " + b.namn), 300);
+}
+
+function markeraSpelat(id) {
+  if (!lage.spelat.includes(id)) lage.spelat.push(id);
+  if (["quiz", "sf", "match", "ordna", "sort", "gata"].every(s => lage.spelat.includes(s))) laseUpp("alla");
+  spara();
+}
+
+function sattRekord(id, varde, text) {
+  const r = lage.rekord[id];
+  if (!r || varde > r.v) lage.rekord[id] = { v: varde, t: text };
+  spara();
+}
+
+function visaStatus() {
+  const idx = Math.min(Math.floor(lage.xp / XP_PER_NIVA), NIVAER.length - 1);
+  const max = idx === NIVAER.length - 1;
+  const inom = max ? XP_PER_NIVA : lage.xp % XP_PER_NIVA;
+  $("nivaNamn").textContent = "Nivå " + (idx + 1) + " · " + NIVAER[idx];
+  $("xpFyll").style.width = (inom / XP_PER_NIVA * 100) + "%";
+  $("xpText").textContent = lage.xp + " XP" + (max ? " · högsta nivån!" : " · " + (XP_PER_NIVA - inom) + " XP till nästa nivå");
+}
+
+/* ================= MENY ================= */
+
+const SPEL = [
+  { id: "quiz", ikon: "🧠", namn: "Quiz", text: "12 flervalsfrågor om hela texten, med förklaringar.", start: startaQuiz },
+  { id: "sf", ikon: "⚖️", namn: "Sant eller falskt", text: "15 påståenden – vilka stämmer?", start: startaSF },
+  { id: "match", ikon: "🔗", namn: "Begreppsmatchning", text: "Para ihop begreppen med rätt förklaring.", start: startaMatch },
+  { id: "ordna", ikon: "📜", namn: "Rätt ordning", text: "Buddhas liv, de fyra ädla sanningarna och spridningen.", start: startaOrdna },
+  { id: "sort", ikon: "🗂️", namn: "Vilken riktning?", text: "Theravada, mahayana, vajrayana eller zen?", start: startaSort },
+  { id: "gata", ikon: "🔍", namn: "Vem eller vad är jag?", text: "Gissa med så få ledtrådar som möjligt.", start: startaGata }
+];
+
+function visaMeny() {
+  $("meny").innerHTML = SPEL.map(s => {
+    const r = lage.rekord[s.id];
+    return `<button class="spelkort" type="button" data-spel="${s.id}">
+      <span class="ikon" aria-hidden="true">${s.ikon}</span>
+      <h2>${s.namn}</h2><p>${s.text}</p>
+      <span class="rekord">${r ? "Bästa: " + esc(r.t) : "Inte spelat än"}</span>
+    </button>`;
+  }).join("");
+  $("utmarkelser").innerHTML = BADGES.map(b => `
+    <div class="badge ${lage.badges.includes(b.id) ? "upplast" : ""}">
+      <div class="b-ikon" aria-hidden="true">${b.ikon}</div>
+      <div class="b-namn">${b.namn}</div>
+      <div class="b-krav">${b.krav}</div>
+    </div>`).join("");
+}
+
+function visaVy(id) {
+  document.querySelectorAll(".spelvy").forEach(v => v.classList.toggle("aktiv", v.id === "vy-" + id));
+  if (id === "meny") visaMeny();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+$("meny").addEventListener("click", e => {
+  const k = e.target.closest("[data-spel]");
+  if (!k) return;
+  const s = SPEL.find(x => x.id === k.dataset.spel);
+  visaVy(s.id);
+  s.start();
+});
+document.querySelectorAll("[data-hem]").forEach(b => b.addEventListener("click", () => visaVy("meny")));
+$("nollstall").addEventListener("click", () => {
+  if (!confirm("Vill du nollställa alla poäng och utmärkelser?")) return;
+  lage = { xp: 0, badges: [], rekord: {}, spelat: [], ordnaKlar: [] };
+  spara(); visaStatus(); visaVy("meny");
+});
+
+function resultatHTML(rubrik, poang, text, omId) {
+  return `<div class="resultat">
+    <h3>${rubrik}</h3>
+    <div class="stor">${poang}</div>
+    <p>${text}</p>
+    <div class="knappar">
+      <button class="knapp" type="button" id="${omId}">Spela igen</button>
+      <button class="knapp sekundar" type="button" data-tillmeny>Till menyn</button>
+    </div>
+  </div>`;
+}
+document.addEventListener("click", e => { if (e.target.closest("[data-tillmeny]")) visaVy("meny"); });
+
+function omdome(andel) {
+  if (andel === 1) return "Perfekt! Du kan det här riktigt bra.";
+  if (andel >= .8) return "Mycket bra! Bara några få missar.";
+  if (andel >= .6) return "Bra jobbat! Läs igenom förklaringarna och försök igen.";
+  return "Bra att du övar! Läs texten en gång till och spela igen.";
+}
+
+/* ================= FLERVALSMOTOR (quiz + gissa) ================= */
+
+function flerval(panel, fragor, opts) {
+  let i = 0, ratt = 0;
+  function visa() {
+    const f = fragor[i];
+    const alt = blanda(f.a.map((t, idx) => ({ t, ok: idx === 0 })));
+    panel.innerHTML = `
+      <div class="progress">Fråga ${i + 1} av ${fragor.length} · ${ratt} rätt</div>
+      <div class="fraga">${esc(f.q)}</div>
+      <div class="alternativ">${alt.map((a, k) => `<button class="alt" type="button" data-k="${k}">${esc(a.t)}</button>`).join("")}</div>
+      <div class="feedback" aria-live="polite"></div>
+      <div class="nasta-rad"></div>`;
+    panel.querySelectorAll(".alt").forEach(btn => btn.addEventListener("click", () => {
+      const valt = alt[+btn.dataset.k];
+      panel.querySelectorAll(".alt").forEach((b, k) => {
+        b.disabled = true;
+        if (alt[k].ok) b.classList.add("ratt");
+      });
+      const fb = panel.querySelector(".feedback");
+      if (valt.ok) { ratt++; gePoang(opts.xp); fb.className = "feedback visa ratt"; fb.innerHTML = "<strong>Rätt! +" + opts.xp + " XP</strong> " + esc(f.f); }
+      else { btn.classList.add("fel"); fb.className = "feedback visa fel"; fb.innerHTML = "<strong>Inte riktigt.</strong> " + esc(f.f); }
+      const n = document.createElement("button");
+      n.className = "knapp"; n.type = "button";
+      n.textContent = i + 1 < fragor.length ? "Nästa →" : "Se resultat";
+      n.addEventListener("click", () => { i++; i < fragor.length ? visa() : opts.klar(ratt); });
+      panel.querySelector(".nasta-rad").appendChild(n);
+      n.focus();
+    }));
+  }
+  visa();
+}
+
+function startaQuiz() {
+  const panel = $("quizPanel");
+  const fragor = blanda(QUIZ).slice(0, 12);
+  flerval(panel, fragor, { xp: 10, klar: ratt => {
+    markeraSpelat("quiz");
+    sattRekord("quiz", ratt, ratt + " / 12");
+    if (ratt >= 10) laseUpp("quiz");
+    panel.innerHTML = resultatHTML("Quizet är klart!", ratt + " / 12", omdome(ratt / 12), "quizIgen");
+    $("quizIgen").addEventListener("click", startaQuiz);
+  }});
+}
+
+/* ================= SANT ELLER FALSKT ================= */
+
+function startaSF() {
+  const panel = $("sfPanel");
+  const lista = blanda(SF).slice(0, 15);
+  let i = 0, ratt = 0;
+  function visa() {
+    const p = lista[i];
+    panel.innerHTML = `
+      <div class="progress">Påstående ${i + 1} av ${lista.length} · ${ratt} rätt</div>
+      <div class="fraga">”${esc(p.p)}”</div>
+      <div class="sf-knappar">
+        <button class="alt" type="button" data-v="1">✔ Sant</button>
+        <button class="alt" type="button" data-v="0">✘ Falskt</button>
+      </div>
+      <div class="feedback" aria-live="polite"></div>
+      <div class="nasta-rad"></div>`;
+    panel.querySelectorAll(".alt").forEach(btn => btn.addEventListener("click", () => {
+      const svar = btn.dataset.v === "1";
+      panel.querySelectorAll(".alt").forEach(b => { b.disabled = true; if ((b.dataset.v === "1") === p.s) b.classList.add("ratt"); });
+      const fb = panel.querySelector(".feedback");
+      if (svar === p.s) { ratt++; gePoang(5); fb.className = "feedback visa ratt"; fb.innerHTML = "<strong>Rätt! +5 XP</strong> " + esc(p.f); }
+      else { btn.classList.add("fel"); fb.className = "feedback visa fel"; fb.innerHTML = "<strong>Fel – det är " + (p.s ? "sant" : "falskt") + ".</strong> " + esc(p.f); }
+      const n = document.createElement("button");
+      n.className = "knapp"; n.type = "button";
+      n.textContent = i + 1 < lista.length ? "Nästa →" : "Se resultat";
+      n.addEventListener("click", () => { i++; i < lista.length ? visa() : klar(); });
+      panel.querySelector(".nasta-rad").appendChild(n);
+      n.focus();
+    }));
+  }
+  function klar() {
+    markeraSpelat("sf");
+    sattRekord("sf", ratt, ratt + " / 15");
+    if (ratt >= 13) laseUpp("sf");
+    panel.innerHTML = resultatHTML("Klart!", ratt + " / 15", omdome(ratt / 15), "sfIgen");
+    $("sfIgen").addEventListener("click", startaSF);
+  }
+  visa();
+}
+
+/* ================= MATCHNING ================= */
+
+function startaMatch() {
+  const panel = $("matchPanel");
+  const PER_RUNDA = 6, RUNDOR = 3;
+  const pool = blanda(BEGREPP).slice(0, PER_RUNDA * RUNDOR);
+  let runda = 0, felTotalt = 0, felRunda = 0, perfekt = false;
+
+  function visaRunda() {
+    const par = pool.slice(runda * PER_RUNDA, (runda + 1) * PER_RUNDA);
+    const vanster = blanda(par.map((p, i) => ({ t: p[0], i })));
+    const hoger = blanda(par.map((p, i) => ({ t: p[1], i })));
+    let valdV = null, valdH = null, klara = 0;
+    felRunda = 0;
+    panel.innerHTML = `
+      <div class="progress">Omgång ${runda + 1} av ${RUNDOR} · Klicka på ett begrepp och sedan på rätt förklaring</div>
+      <div class="match-grid">
+        <div class="match-kol">${vanster.map(v => `<button class="m-kort begrepp" type="button" data-sida="v" data-i="${v.i}">${esc(v.t)}</button>`).join("")}</div>
+        <div class="match-kol">${hoger.map(h => `<button class="m-kort" type="button" data-sida="h" data-i="${h.i}">${esc(h.t)}</button>`).join("")}</div>
+      </div>
+      <div class="feedback" aria-live="polite"></div>`;
+    const fb = panel.querySelector(".feedback");
+    panel.querySelectorAll(".m-kort").forEach(k => k.addEventListener("click", () => {
+      if (k.classList.contains("klar")) return;
+      const sida = k.dataset.sida;
+      panel.querySelectorAll(`.m-kort[data-sida="${sida}"]`).forEach(x => x.classList.remove("vald"));
+      k.classList.add("vald");
+      if (sida === "v") valdV = k; else valdH = k;
+      if (valdV && valdH) {
+        if (valdV.dataset.i === valdH.dataset.i) {
+          [valdV, valdH].forEach(x => { x.classList.remove("vald"); x.classList.add("klar"); x.disabled = true; });
+          klara++; gePoang(5);
+          fb.className = "feedback visa ratt"; fb.textContent = "Rätt par! +5 XP";
+          if (klara === par.length) {
+            if (felRunda === 0) perfekt = true;
+            setTimeout(() => { runda++; runda < RUNDOR ? visaRunda() : klar(); }, 700);
+          }
+        } else {
+          felRunda++; felTotalt++;
+          const a = valdV, b = valdH;
+          [a, b].forEach(x => { x.classList.remove("vald"); x.classList.add("skak"); });
+          setTimeout(() => [a, b].forEach(x => x.classList.remove("skak")), 400);
+          fb.className = "feedback visa fel"; fb.textContent = "De hör inte ihop. Försök igen!";
+        }
+        valdV = valdH = null;
+      }
+    }));
+  }
+  function klar() {
+    markeraSpelat("match");
+    const poang = Math.max(0, 18 - felTotalt);
+    sattRekord("match", poang, felTotalt === 0 ? "inga fel" : felTotalt + " fel");
+    if (perfekt) laseUpp("match");
+    panel.innerHTML = resultatHTML("Alla 18 begrepp matchade!", felTotalt + " fel",
+      felTotalt === 0 ? "Helt felfritt – imponerande!" : felTotalt <= 4 ? "Snyggt! Du kan de flesta begreppen." : "Spela igen så sitter begreppen snart.", "matchIgen");
+    $("matchIgen").addEventListener("click", startaMatch);
+  }
+  visaRunda();
+}
+
+/* ================= RÄTT ORDNING ================= */
+
+function startaOrdna(valt) {
+  const panel = $("ordnaPanel");
+  let aktiv = typeof valt === "number" ? valt : Math.max(0, ORDNA.findIndex((_, i) => !lage.ordnaKlar.includes(i)));
+  let forsok = 0;
+  const uppg = ORDNA[aktiv];
+  let ordning = blanda(uppg.steg.map((t, i) => ({ t, i })));
+  while (ordning.every((o, k) => o.i === k)) ordning = blanda(ordning);
+
+  function rita(kontroll) {
+    panel.innerHTML = `
+      <div class="flikar">${ORDNA.map((o, i) => `<button class="flik ${i === aktiv ? "aktiv" : ""} ${lage.ordnaKlar.includes(i) ? "klar" : ""}" type="button" data-flik="${i}">${esc(o.namn)}</button>`).join("")}</div>
+      <p class="progress">Flytta raderna med pilarna så att de hamnar i rätt ordning. Tryck sedan på Kontrollera.</p>
+      <ol class="ordna-lista">${ordning.map((o, k) => `
+        <li class="ordna-rad ${kontroll ? (o.i === k ? "ratt" : "fel") : ""}">
+          <span class="nr">${k + 1}</span>
+          <span class="txt">${esc(o.t)}</span>
+          <span class="pilar">
+            <button class="pil" type="button" data-upp="${k}" aria-label="Flytta upp" ${k === 0 ? "disabled" : ""}>▲</button>
+            <button class="pil" type="button" data-ned="${k}" aria-label="Flytta ner" ${k === ordning.length - 1 ? "disabled" : ""}>▼</button>
+          </span>
+        </li>`).join("")}</ol>
+      <div class="feedback" aria-live="polite"></div>
+      <div class="nasta-rad"><button class="knapp" type="button" id="ordnaKoll">Kontrollera</button></div>`;
+    panel.querySelectorAll("[data-flik]").forEach(f => f.addEventListener("click", () => startaOrdna(+f.dataset.flik)));
+    panel.querySelectorAll("[data-upp]").forEach(b => b.addEventListener("click", () => flytta(+b.dataset.upp, -1)));
+    panel.querySelectorAll("[data-ned]").forEach(b => b.addEventListener("click", () => flytta(+b.dataset.ned, 1)));
+    $("ordnaKoll").addEventListener("click", kontrollera);
+  }
+  function flytta(k, d) {
+    const j = k + d;
+    [ordning[k], ordning[j]] = [ordning[j], ordning[k]];
+    rita(false);
+    const knapp = panel.querySelector(d < 0 ? `[data-upp="${j}"]` : `[data-ned="${j}"]`) || panel.querySelector(`[data-upp="${j}"], [data-ned="${j}"]`);
+    if (knapp && !knapp.disabled) knapp.focus();
+  }
+  function kontrollera() {
+    forsok++;
+    const rattPlats = ordning.filter((o, k) => o.i === k).length;
+    rita(true);
+    const fb = panel.querySelector(".feedback");
+    if (rattPlats === ordning.length) {
+      const xp = Math.max(10, 40 - (forsok - 1) * 10);
+      gePoang(xp);
+      markeraSpelat("ordna");
+      if (!lage.ordnaKlar.includes(aktiv)) lage.ordnaKlar.push(aktiv);
+      sattRekord("ordna", lage.ordnaKlar.length, lage.ordnaKlar.length + " / 3 lösta");
+      if (lage.ordnaKlar.length === ORDNA.length) laseUpp("ordna");
+      spara();
+      fb.className = "feedback visa ratt";
+      fb.innerHTML = `<strong>Helt rätt! +${xp} XP</strong> ${forsok === 1 ? "På första försöket!" : "Du klarade det på " + forsok + " försök."}`;
+      const rad = panel.querySelector(".nasta-rad");
+      const nasta = ORDNA.findIndex((_, i) => !lage.ordnaKlar.includes(i));
+      rad.innerHTML = nasta >= 0
+        ? `<button class="knapp" type="button" id="ordnaNasta">Nästa uppgift →</button>`
+        : `<button class="knapp" type="button" data-tillmeny>Alla lösta – till menyn</button>`;
+      if (nasta >= 0) $("ordnaNasta").addEventListener("click", () => startaOrdna(nasta));
+    } else {
+      fb.className = "feedback visa fel";
+      fb.innerHTML = `<strong>${rattPlats} av ${ordning.length} på rätt plats.</strong> De gröna raderna står rätt. Flytta de röda och kontrollera igen.`;
+    }
+  }
+  rita(false);
+}
+
+/* ================= SORTERA ================= */
+
+function startaSort() {
+  const panel = $("sortPanel");
+  const lista = blanda(SORT);
+  let i = 0, ratt = 0;
+  function visa() {
+    const [text, facit] = lista[i];
+    panel.innerHTML = `
+      <div class="progress">Kort ${i + 1} av ${lista.length} · ${ratt} rätt</div>
+      <div class="sort-kort">${esc(text)}</div>
+      <div class="korgar">${RIKTNINGAR.map(r => `<button class="alt korg" type="button" data-r="${r.id}">${r.namn}<small>${r.sub}</small></button>`).join("")}</div>
+      <div class="feedback" aria-live="polite"></div>
+      <div class="nasta-rad"></div>`;
+    panel.querySelectorAll(".korg").forEach(btn => btn.addEventListener("click", () => {
+      panel.querySelectorAll(".korg").forEach(b => { b.disabled = true; if (b.dataset.r === facit) b.classList.add("ratt"); });
+      const fb = panel.querySelector(".feedback");
+      const rattNamn = RIKTNINGAR.find(r => r.id === facit).namn;
+      if (btn.dataset.r === facit) { ratt++; gePoang(5); fb.className = "feedback visa ratt"; fb.innerHTML = "<strong>Rätt! +5 XP</strong> Det stämmer in på " + rattNamn + "."; }
+      else { btn.classList.add("fel"); fb.className = "feedback visa fel"; fb.innerHTML = "<strong>Inte riktigt.</strong> Det stämmer in på " + rattNamn + "."; }
+      const n = document.createElement("button");
+      n.className = "knapp"; n.type = "button";
+      n.textContent = i + 1 < lista.length ? "Nästa →" : "Se resultat";
+      n.addEventListener("click", () => { i++; i < lista.length ? visa() : klar(); });
+      panel.querySelector(".nasta-rad").appendChild(n);
+      n.focus();
+    }));
+  }
+  function klar() {
+    markeraSpelat("sort");
+    sattRekord("sort", ratt, ratt + " / " + lista.length);
+    if (ratt >= 16) laseUpp("sort");
+    panel.innerHTML = resultatHTML("Sorteringen är klar!", ratt + " / " + lista.length, omdome(ratt / lista.length), "sortIgen");
+    $("sortIgen").addEventListener("click", startaSort);
+  }
+  visa();
+}
+
+/* ================= VEM ELLER VAD ÄR JAG? ================= */
+
+function startaGata() {
+  const panel = $("gataPanel");
+  const lista = blanda(GATOR).slice(0, 10);
+  let i = 0, poang = 0;
+  function visa() {
+    const g = lista[i];
+    let visade = 1;
+    const alt = blanda(g.alt);
+    function rita() {
+      panel.innerHTML = `
+        <div class="progress">Gåta ${i + 1} av ${lista.length} · ${poang} poäng · Ju färre ledtrådar, desto fler poäng (3–2–1)</div>
+        <ol class="alternativ" style="list-style:none;margin-bottom:14px">
+          ${g.ledtradar.slice(0, visade).map((l, k) => `<li class="sort-kort" style="margin:0;padding:14px;font-size:1.05rem;text-align:left">💡 Ledtråd ${k + 1}: ${esc(l)}</li>`).join("")}
+        </ol>
+        <div class="alternativ">${alt.map((a, k) => `<button class="alt" type="button" data-k="${k}">${esc(a)}</button>`).join("")}</div>
+        <div class="feedback" aria-live="polite"></div>
+        <div class="nasta-rad">${visade < g.ledtradar.length ? `<button class="knapp sekundar" type="button" id="merLedtrad">Visa en ledtråd till</button>` : ""}</div>`;
+      const mer = $("merLedtrad");
+      if (mer) mer.addEventListener("click", () => { visade++; rita(); });
+      panel.querySelectorAll(".alt").forEach(btn => btn.addEventListener("click", () => {
+        const valt = alt[+btn.dataset.k];
+        const fb = panel.querySelector(".feedback");
+        if (valt === g.svar) {
+          const p = 4 - visade;
+          poang += p; gePoang(p * 5);
+          panel.querySelectorAll(".alt").forEach(b => b.disabled = true);
+          btn.classList.add("ratt");
+          fb.className = "feedback visa ratt";
+          fb.innerHTML = `<strong>Rätt – ${esc(g.svar)}! +${p} poäng (+${p * 5} XP)</strong>`;
+          naesta();
+        } else {
+          btn.classList.add("fel"); btn.disabled = true;
+          if (visade < g.ledtradar.length) {
+            fb.className = "feedback visa fel";
+            fb.textContent = "Inte rätt. Här kommer en ledtråd till!";
+            setTimeout(() => { visade++; rita(); }, 900);
+          } else {
+            panel.querySelectorAll(".alt").forEach(b => { b.disabled = true; if (alt[+b.dataset.k] === g.svar) b.classList.add("ratt"); });
+            fb.className = "feedback visa fel";
+            fb.innerHTML = `<strong>Svaret var ${esc(g.svar)}.</strong>`;
+            naesta();
+          }
+        }
+      }));
+    }
+    function naesta() {
+      const rad = panel.querySelector(".nasta-rad");
+      rad.innerHTML = "";
+      const n = document.createElement("button");
+      n.className = "knapp"; n.type = "button";
+      n.textContent = i + 1 < lista.length ? "Nästa gåta →" : "Se resultat";
+      n.addEventListener("click", () => { i++; i < lista.length ? visa() : klar(); });
+      rad.appendChild(n);
+      n.focus();
+    }
+    rita();
+  }
+  function klar() {
+    markeraSpelat("gata");
+    sattRekord("gata", poang, poang + " / 30 poäng");
+    if (poang >= 25) laseUpp("gata");
+    panel.innerHTML = resultatHTML("Alla gåtor lösta!", poang + " / 30", omdome(poang / 30), "gataIgen");
+    $("gataIgen").addEventListener("click", startaGata);
+  }
+  visa();
+}
+
+/* ================= START ================= */
+visaStatus();
+visaMeny();
+})();
+</script>
+</body>
+</html>
