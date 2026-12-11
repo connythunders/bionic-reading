@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Röstmemo</title>
+<meta name="theme-color" content="#1f2937">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Röstmemo">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+  :root {
+    --bg: #f4f5f7;
+    --card: #ffffff;
+    --text: #1f2937;
+    --muted: #6b7280;
+    --line: #e5e7eb;
+    --jobb: #2563eb;
+    --privat: #db2777;
+    --rec: #dc2626;
+    --ok: #16a34a;
+    --accent: var(--jobb);
+  }
+  body.privat { --accent: var(--privat); }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #111827; --card: #1f2937; --text: #f3f4f6; --muted: #9ca3af; --line: #374151; }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding-bottom: calc(170px + env(safe-area-inset-bottom));
+  }
+  header {
+    position: sticky; top: 0; z-index: 5;
+    background: var(--bg);
+    padding: calc(12px + env(safe-area-inset-top)) 16px 8px;
+    border-bottom: 1px solid var(--line);
+  }
+  h1 { font-size: 1.3rem; margin: 0 0 10px; }
+  .tabs { display: flex; gap: 8px; }
+  .tab {
+    flex: 1; padding: 10px; border-radius: 12px; border: 2px solid var(--line);
+    background: var(--card); color: var(--text); font-size: 1rem; font-weight: 600; cursor: pointer;
+  }
+  .tab[aria-selected="true"][data-folder="jobb"] { border-color: var(--jobb); color: var(--jobb); }
+  .tab[aria-selected="true"][data-folder="privat"] { border-color: var(--privat); color: var(--privat); }
+  .count { font-weight: 400; opacity: .75; }
+  main { padding: 12px 16px; max-width: 680px; margin: 0 auto; }
+  .empty { text-align: center; color: var(--muted); padding: 40px 10px; line-height: 1.5; }
+  .memo {
+    background: var(--card); border-radius: 14px; padding: 12px 14px; margin-bottom: 12px;
+    border-left: 5px solid var(--accent); box-shadow: 0 1px 3px rgba(0,0,0,.08);
+    transition: transform .2s, opacity .2s;
+  }
+  .memo.leaving { transform: translateX(100%); opacity: 0; }
+  .memo-head { display: flex; justify-content: space-between; align-items: center; color: var(--muted); font-size: .85rem; }
+  .memo ul { margin: 8px 0 10px; padding-left: 0; list-style: none; }
+  .memo li { display: flex; gap: 10px; align-items: flex-start; padding: 5px 0; line-height: 1.4; }
+  .memo li input { width: 20px; height: 20px; margin-top: 1px; flex-shrink: 0; accent-color: var(--accent); }
+  .memo li.done span { text-decoration: line-through; color: var(--muted); }
+  .actions { display: flex; gap: 8px; }
+  .btn {
+    border: none; border-radius: 10px; padding: 9px 12px; font-size: .95rem; cursor: pointer;
+    background: var(--line); color: var(--text);
+  }
+  .btn.done { background: var(--ok); color: #fff; flex: 1; font-weight: 600; }
+  .recbar {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;
+    background: var(--card); border-top: 1px solid var(--line);
+    padding: 12px 16px calc(14px + env(safe-area-inset-bottom));
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+  }
+  #live { min-height: 1.4em; max-width: 680px; width: 100%; text-align: center; color: var(--muted); font-size: .95rem; }
+  #recBtn {
+    width: 78px; height: 78px; border-radius: 50%; border: none; cursor: pointer;
+    background: var(--rec); color: #fff; font-size: 2rem;
+    box-shadow: 0 4px 14px rgba(220,38,38,.4);
+  }
+  #recBtn.on { animation: pulse 1.2s infinite; border-radius: 22px; }
+  @keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(220,38,38,.5); } 50% { box-shadow: 0 0 0 16px rgba(220,38,38,0); } }
+  .hint { font-size: .8rem; color: var(--muted); text-align: center; }
+  .typed { display: none; width: 100%; max-width: 680px; gap: 8px; }
+  .typed textarea { flex: 1; border-radius: 10px; border: 1px solid var(--line); padding: 8px; font: inherit; background: var(--bg); color: var(--text); }
+  body.no-speech .typed { display: flex; }
+  body.no-speech #recBtn { display: none; }
+  .toast {
+    position: fixed; left: 50%; transform: translateX(-50%);
+    bottom: calc(180px + env(safe-area-inset-bottom));
+    background: #111827; color: #fff; padding: 10px 14px; border-radius: 12px;
+    display: none; gap: 14px; align-items: center; z-index: 20; box-shadow: 0 4px 14px rgba(0,0,0,.3);
+  }
+  .toast.show { display: flex; }
+  .toast button { background: none; border: none; color: #93c5fd; font-weight: 700; font-size: 1rem; cursor: pointer; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🎙️ Röstmemo</h1>
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" data-folder="jobb" aria-selected="true">💼 Jobb <span class="count" id="cJobb"></span></button>
+    <button class="tab" role="tab" data-folder="privat" aria-selected="false">🏠 Privat <span class="count" id="cPrivat"></span></button>
+  </div>
+</header>
+
+<main id="list"></main>
+
+<div class="toast" id="toast"><span id="toastText"></span><button id="undoBtn">Ångra</button></div>
+
+<div class="recbar">
+  <div id="live"></div>
+  <button id="recBtn" aria-label="Spela in">🎤</button>
+  <div class="typed">
+    <textarea id="typedText" rows="2" placeholder="Din webbläsare saknar taligenkänning – skriv här. Börja med ”privat” för Privat-mappen."></textarea>
+    <button class="btn done" id="typedSave" style="flex:0">Spara</button>
+  </div>
+  <div class="hint" id="hint">Tryck och prata. Säg <b>”privat”</b> eller <b>”jobb”</b> så hamnar memot i rätt mapp.</div>
+</div>
+
+<script>
+(() => {
+  const STORE = 'rostmemo.v1';
+  const $ = (id) => document.getElementById(id);
+  let memos = load();
+  let folder = localStorage.getItem(STORE + '.folder') || 'jobb';
+  let lastDeleted = null, toastTimer = null;
+
+  function load() {
+    try { return JSON.parse(localStorage.getItem(STORE)) || []; } catch { return []; }
+  }
+  function save() { localStorage.setItem(STORE, JSON.stringify(memos)); }
+
+  // ---------- Text → mapp + punktlista ----------
+  const FOLDER_WORDS = {
+    privat: /\b(privat|privata|privatmappen|privatlivet|hemma)\b/i,
+    jobb: /\b(jobb|jobbet|jobbmappen|arbete|arbetet|jobbrelaterat)\b/i,
+  };
+
+  function detectFolder(text) {
+    // Nyckelordet i början väger tyngst, annars första förekomsten någonstans.
+    const head = text.trim().split(/\s+/).slice(0, 3).join(' ');
+    for (const f of ['privat', 'jobb']) if (FOLDER_WORDS[f].test(head)) return f;
+    let best = null, pos = Infinity;
+    for (const f of ['privat', 'jobb']) {
+      const m = text.match(FOLDER_WORDS[f]);
+      if (m && m.index < pos) { best = f; pos = m.index; }
+    }
+    return best;
+  }
+
+  function stripFolderWord(text) {
+    // Ta bort ett inledande "privat"/"jobb" (ev. följt av "mapp", komma, punkt) så det inte blir en egen punkt.
+    return text.replace(/^\s*(i\s+|till\s+)?(privat|privata|privatmappen|jobb|jobbet|jobbmappen)(\s*mapp(en)?)?[\s,.:;!-]*/i, '');
+  }
+
+  function cleanBullet(s) {
+    s = s.replace(/\s+/g, ' ').trim().replace(/^[,.;:!?-]+\s*/, '').replace(/[,;:.]+$/, '');
+    if (!s) return '';
+    return s.charAt(0).toUpperCase() + s.slice(1);
+  }
+
+  // Varje paus (slutgiltigt taligenkänningsresultat) blir en punkt.
+  // Dessutom delas på meningsslut och på talade avgränsare som "nästa", "ny punkt", "sen".
+  function toBullets(segments) {
+    const out = [];
+    segments.forEach((seg, i) => {
+      let s = seg;
+      if (i === 0) s = stripFolderWord(s);
+      s.split(/(?<=[.!?])\s+|\b(?:ny punkt|nästa punkt|nästa|punkt)\b[,.]?/i)
+        .forEach((p) => { const c = cleanBullet(p || ''); if (c) out.push(c); });
+    });
+    return out;
+  }
+
+  function createMemo(segments) {
+    const full = segments.join(' ');
+    const bullets = toBullets(segments);
+    if (!bullets.length) return null;
+    const f = detectFolder(full) || folder;
+    const memo = { id: Date.now() + '-' + Math.random().toString(36).slice(2, 7), folder: f, created: Date.now(),
+                   items: bullets.map((t) => ({ t, done: false })) };
+    memos.unshift(memo);
+    save();
+    setFolder(f);
+    return memo;
+  }
+
+  // ---------- Rendering ----------
+  function fmt(ts) {
+    const d = new Date(ts), now = new Date();
+    const time = d.toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit' });
+    if (d.toDateString() === now.toDateString()) return 'Idag ' + time;
+    const y = new Date(now); y.setDate(now.getDate() - 1);
+    if (d.toDateString() === y.toDateString()) return 'Igår ' + time;
+    return d.toLocaleDateString('sv-SE', { day: 'numeric', month: 'short' }) + ' ' + time;
+  }
+
+  function esc(s) { return s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+
+  function render() {
+    document.body.classList.toggle('privat', folder === 'privat');
+    document.querySelectorAll('.tab').forEach((t) => t.setAttribute('aria-selected', t.dataset.folder === folder));
+    const n = (f) => memos.filter((m) => m.folder === f).length;
+    $('cJobb').textContent = n('jobb') ? '(' + n('jobb') + ')' : '';
+    $('cPrivat').textContent = n('privat') ? '(' + n('privat') + ')' : '';
+
+    const list = memos.filter((m) => m.folder === folder);
+    if (!list.length) {
+      $('list').innerHTML = '<div class="empty">Inga memon i <b>' + (folder === 'jobb' ? 'Jobb' : 'Privat') +
+        '</b>.<br>Tryck på mikrofonen och börja prata.</div>';
+      return;
+    }
+    const other = folder === 'jobb' ? 'Privat' : 'Jobb';
+    $('list').innerHTML = list.map((m) => `
+      <article class="memo" data-id="${m.id}">
+        <div class="memo-head"><span>${fmt(m.created)}</span></div>
+        <ul>${m.items.map((it, i) => `
+          <li class="${it.done ? 'done' : ''}"><input type="checkbox" data-i="${i}" ${it.done ? 'checked' : ''} aria-label="Bocka av"><span>${esc(it.t)}</span></li>`).join('')}
+        </ul>
+        <div class="actions">
+          <button class="btn done" data-act="done">✓ Klar – ta bort</button>
+          <button class="btn" data-act="move">→ ${other}</button>
+        </div>
+      </article>`).join('');
+  }
+
+  function setFolder(f) {
+    folder = f;
+    localStorage.setItem(STORE + '.folder', f);
+    render();
+  }
+
+  // ---------- Händelser i listan ----------
+  $('list').addEventListener('click', (e) => {
+    const card = e.target.closest('.memo'); if (!card) return;
+    const memo = memos.find((m) => m.id === card.dataset.id); if (!memo) return;
+    const act = e.target.dataset.act;
+    if (e.target.matches('input[type=checkbox]')) {
+      memo.items[+e.target.dataset.i].done = e.target.checked;
+      save();
+      e.target.closest('li').classList.toggle('done', e.target.checked);
+      if (memo.items.every((it) => it.done)) removeMemo(memo, card);
+    } else if (act === 'done') {
+      removeMemo(memo, card);
+    } else if (act === 'move') {
+      memo.folder = memo.folder === 'jobb' ? 'privat' : 'jobb';
+      save(); render();
+      showToast('Flyttat till ' + (memo.folder === 'jobb' ? 'Jobb' : 'Privat'), false);
+    }
+  });
+
+  function removeMemo(memo, card) {
+    const idx = memos.indexOf(memo);
+    card.classList.add('leaving');
+    setTimeout(() => {
+      memos.splice(idx, 1); save(); render();
+      lastDeleted = { memo, idx };
+      showToast('Memo borttaget', true);
+    }, 200);
+  }
+
+  function showToast(text, undo) {
+    $('toastText').textContent = text;
+    $('undoBtn').style.display = undo ? '' : 'none';
+    $('toast').classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { $('toast').classList.remove('show'); lastDeleted = null; }, 5000);
+  }
+  $('undoBtn').addEventListener('click', () => {
+    if (!lastDeleted) return;
+    lastDeleted.memo.items.forEach((it) => (it.done = false));
+    memos.splice(lastDeleted.idx, 0, lastDeleted.memo);
+    save(); setFolder(lastDeleted.memo.folder);
+    lastDeleted = null; $('toast').classList.remove('show');
+  });
+
+  document.querySelectorAll('.tab').forEach((t) => t.addEventListener('click', () => setFolder(t.dataset.folder)));
+
+  // ---------- Taligenkänning ----------
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let rec = null, recording = false, finals = [], interim = '';
+
+  function updateLive() {
+    const txt = (finals.join(' • ') + (interim ? ' • ' + interim : '')).replace(/^ • /, '');
+    $('live').textContent = recording ? (txt || 'Lyssnar…') : '';
+  }
+
+  function startRec() {
+    finals = []; interim = '';
+    recording = true;
+    $('recBtn').classList.add('on'); $('recBtn').textContent = '■'; $('recBtn').setAttribute('aria-label', 'Stoppa');
+    $('hint').textContent = 'Tryck igen när du är klar.';
+    rec = new SR();
+    rec.lang = 'sv-SE';
+    rec.continuous = true;
+    rec.interimResults = true;
+    rec.onresult = (e) => {
+      interim = '';
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const t = e.results[i][0].transcript.trim();
+        if (e.results[i].isFinal) { if (t) finals.push(t); } else interim += t + ' ';
+      }
+      interim = interim.trim();
+      updateLive();
+    };
+    rec.onerror = (e) => {
+      if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
+        alert('Mikrofonen är blockerad. Tillåt mikrofon för den här sidan i webbläsarens inställningar.');
+        stopRec(false);
+      }
+    };
+    // Mobilwebbläsare avslutar ofta efter en tystnad – starta om tills användaren trycker stopp.
+    rec.onend = () => { if (recording) { try { rec.start(); } catch { /* redan startad */ } } };
+    try { rec.start(); } catch { /* ignore */ }
+    updateLive();
+  }
+
+  function stopRec(keep = true) {
+    recording = false;
+    $('recBtn').classList.remove('on'); $('recBtn').textContent = '🎤'; $('recBtn').setAttribute('aria-label', 'Spela in');
+    $('hint').innerHTML = 'Tryck och prata. Säg <b>”privat”</b> eller <b>”jobb”</b> så hamnar memot i rätt mapp.';
+    if (rec) { rec.onend = null; try { rec.stop(); } catch {} }
+    // Ge sista resultatet en chans att komma in.
+    setTimeout(() => {
+      if (interim) finals.push(interim);
+      if (keep && finals.length) createMemo(finals);
+      finals = []; interim = ''; updateLive();
+    }, 600);
+  }
+
+  if (SR) {
+    $('recBtn').addEventListener('click', () => (recording ? stopRec() : startRec()));
+  } else {
+    document.body.classList.add('no-speech');
+    $('hint').innerHTML = 'Taligenkänning fungerar i Chrome, Edge och Safari. Varje rad blir en punkt.';
+  }
+  $('typedSave').addEventListener('click', () => {
+    const lines = $('typedText').value.split('\n').filter((l) => l.trim());
+    if (lines.length && createMemo(lines)) $('typedText').value = '';
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
