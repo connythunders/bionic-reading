@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maskera dokument</title>
+<meta name="claude:search" content="Verktyg som maskerar personuppgifter i dokument direkt i webbläsaren. Man laddar upp PDF, Word, PowerPoint, Excel, text eller bilder, ser förslag på personnummer, namn, e-post, telefon och adresser markerade, klickar för att lägga till eller ta bort maskningar och laddar ner en maskerad kopia. Ser ut som ett skrivbord med svarta censurstreck på vitt papper. Kallas också anonymisering, avidentifiering eller redigering av känsliga uppgifter.">
+<style>
+/* VOICE: lugnt, sakligt, tryggt – ett verktyg för känsliga papper.
+   IDEA: censorns skrivbord – vitt papper, svarta streck, röd stämpel för det som är maskat.
+   PICTURE: själva dokumentet med svarta streck är bilden; före laddning ett papper med streck.
+   COLOUR and TYPE: papper #fbfaf7, bläck #15161a, stämpelröd #c8262f; systemtypsnitt (inga externa anrop).
+   LAYOUT: smal inställningskolumn till vänster, dokumentet stort till höger; staplas under 900px. */
+:root{color-scheme:light dark;--bg:light-dark(#efede8,#121316);--paper:light-dark(#fbfaf7,#1c1d21);--ink:light-dark(#15161a,#ecebe7);--mute:light-dark(#5d5f66,#a4a6ad);--line:light-dark(#d9d6cf,#33353b);--red:light-dark(#c8262f,#ff6b6b);--soft:light-dark(#f6e3e3,#3a2224);--ok:light-dark(#1f6f4a,#6fd3a2)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+h1{font-size:clamp(30px,4vw,44px);line-height:1.05;margin:0 0 6px;text-wrap:balance;letter-spacing:-.01em}
+h2{font-size:17px;margin:0 0 8px}
+header{padding:28px max(4vw,16px) 8px;display:flex;flex-wrap:wrap;gap:12px 28px;align-items:end;justify-content:space-between}
+header p{margin:0;color:var(--mute);max-width:62ch}
+.lock{display:inline-flex;gap:8px;align-items:center;border:1.5px solid var(--ok);color:var(--ok);border-radius:999px;padding:6px 14px;font-size:14px;font-weight:600}
+main{display:grid;grid-template-columns:320px minmax(0,1fr);gap:20px;padding:16px max(4vw,16px) 40px;max-width:1500px;margin:0 auto}
+aside{display:flex;flex-direction:column;gap:14px}
+.box{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:16px}
+label.chk{display:flex;gap:10px;align-items:center;padding:5px 0;cursor:pointer}
+input[type=checkbox],input[type=radio]{width:18px;height:18px;accent-color:var(--red)}
+.cnt{margin-left:auto;font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+.row{display:flex;gap:8px}
+input[type=text]{flex:1;font:inherit;font-size:16px;padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--paper);color:var(--ink);cursor:pointer}
+button.main{background:var(--ink);color:var(--paper);border-color:var(--ink);font-weight:600;width:100%}
+button:disabled{opacity:.45;cursor:not-allowed}
+button:focus-visible,input:focus-visible,.drop:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{display:inline-flex;align-items:center;gap:4px;background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:2px 4px 2px 10px;font-size:14px}
+.chip button{min-height:28px;width:28px;padding:0;border:0;background:none;font-size:16px;color:var(--mute)}
+.hint{font-size:13px;color:var(--mute);margin:6px 0 0}
+.stage{background:var(--paper);border:1px solid var(--line);border-radius:12px;min-height:520px;display:flex;flex-direction:column}
+.bar{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line)}
+.bar .name{font-weight:600;overflow-wrap:anywhere}
+.bar .sp{flex:1}
+.drop{flex:1;margin:20px;border:2px dashed var(--line);border-radius:12px;display:grid;place-items:center;text-align:center;padding:30px 16px;cursor:pointer}
+.drop.over{border-color:var(--red);background:var(--soft)}
+.drop svg{width:min(320px,80%);height:auto;margin-bottom:14px}
+.drop strong{font-size:20px;display:block}
+.view{padding:20px;overflow:auto;max-height:78vh}
+.doc{max-width:80ch;margin:0 auto;font:16px/1.7 Georgia,"Times New Roman",serif;white-space:pre-wrap;overflow-wrap:anywhere}
+.doc p{margin:0 0 .6em;min-height:1em}
+.doc .part{font:600 13px system-ui,sans-serif;color:var(--mute);border-top:1px solid var(--line);padding-top:8px;margin:18px 0 8px}
+mark{background:var(--ink);color:var(--paper);border-radius:2px;padding:0 2px;cursor:pointer}
+mark:hover{outline:2px solid var(--red)}
+.result mark{cursor:default;outline:none}
+.page{position:relative;margin:0 auto 20px;box-shadow:0 1px 6px rgba(0,0,0,.18);background:#fff;max-width:100%}
+.page canvas{display:block;width:100%;height:auto}
+.page canvas.ov{position:absolute;inset:0;height:100%;cursor:crosshair;touch-action:none}
+.pnum{font-size:13px;color:var(--mute);text-align:center;margin:-14px 0 18px}
+.note{margin:0 16px 12px;padding:10px 12px;border-radius:8px;background:var(--soft);font-size:14px}
+.pop{position:fixed;z-index:9;display:none;background:var(--ink);color:var(--paper);border:0;font-weight:600;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:10px 16px;border-radius:8px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}
+.toast.on{opacity:1}
+.seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg label{flex:1;text-align:center;padding:8px 4px;font-size:14px;cursor:pointer}
+.seg input{position:absolute;opacity:0}
+.seg label:has(input:checked){background:var(--ink);color:var(--paper)}
+.seg label:has(input:focus-visible){outline:3px solid var(--red);outline-offset:-3px}
+footer{padding:0 max(4vw,16px) 30px;color:var(--mute);font-size:13px;max-width:1500px;margin:0 auto}
+@media(max-width:900px){main{grid-template-columns:1fr}aside{order:2}.view{max-height:none}}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Maskera dokument</h1>
+    <p>Dölj personnummer, namn, e-post, telefonnummer och adresser i PDF, Word, PowerPoint, Excel, text och bilder. Granska förslagen, klicka för att ändra och ladda ner en maskerad kopia.</p>
+  </div>
+  <span class="lock" title="Filen läses och bearbetas i din webbläsare och skickas aldrig någonstans.">&#128274; Allt stannar på din dator</span>
+</header>
+
+<main>
+  <aside>
+    <div class="box">
+      <h2>Vad ska maskeras?</h2>
+      <div id="cats"></div>
+    </div>
+    <div class="box">
+      <h2>Egna ord att maskera</h2>
+      <div class="row"><input type="text" id="addIn" placeholder="T.ex. ett namn eller en skola" aria-label="Ord att maskera"><button id="addBtn">Lägg till</button></div>
+      <div class="chips" id="customChips"></div>
+      <p class="hint">Du kan också markera text i dokumentet (eller klicka på ett ord i en PDF) för att maska det.</p>
+    </div>
+    <div class="box" id="excBox" hidden>
+      <h2>Maskas inte</h2>
+      <div class="chips" id="excChips"></div>
+    </div>
+    <div class="box">
+      <h2>Ersätt med</h2>
+      <div class="seg" role="radiogroup" aria-label="Ersätt med">
+        <label><input type="radio" name="style" value="block" checked>&#9608;&#9608;&#9608;</label>
+        <label><input type="radio" name="style" value="label">[NAMN]</label>
+        <label><input type="radio" name="style" value="pseudo">Person A</label>
+      </div>
+      <p class="hint" id="styleHint"></p>
+      <label class="chk"><input type="checkbox" id="meta" checked> Ta bort författare och metadata</label>
+    </div>
+    <button class="main" id="dl" disabled>Ladda ner maskerad fil</button>
+  </aside>
+
+  <section class="stage" aria-label="Dokument">
+    <div class="bar" id="bar" hidden>
+      <span class="name" id="fname"></span><span class="cnt" id="total"></span><span class="sp"></span>
+      <label class="chk"><input type="checkbox" id="showRes"> Visa resultat</label>
+      <button id="other">Annan fil</button>
+    </div>
+    <div id="notes"></div>
+    <label class="drop" id="drop" tabindex="0">
+      <input type="file" id="file" hidden accept=".pdf,.docx,.pptx,.xlsx,.txt,.csv,.md,.json,.html,.htm,.xml,.png,.jpg,.jpeg,.webp,.gif,.bmp">
+      <div>
+        <svg viewBox="0 0 320 200" aria-hidden="true">
+          <rect x="70" y="10" width="180" height="186" rx="6" fill="var(--paper)" stroke="var(--line)" stroke-width="2"/>
+          <g fill="var(--line)"><rect x="92" y="34" width="120" height="8" rx="2"/><rect x="92" y="58" width="40" height="8" rx="2"/><rect x="186" y="58" width="42" height="8" rx="2"/><rect x="92" y="82" width="136" height="8" rx="2"/><rect x="92" y="106" width="60" height="8" rx="2"/><rect x="92" y="130" width="136" height="8" rx="2"/><rect x="92" y="154" width="90" height="8" rx="2"/></g>
+          <g fill="var(--ink)"><rect x="134" y="54" width="50" height="16" rx="2"/><rect x="154" y="102" width="74" height="16" rx="2"/><rect x="182" y="150" width="46" height="16" rx="2"/></g>
+          <g transform="rotate(-12 252 170)"><rect x="206" y="152" width="96" height="34" rx="4" fill="none" stroke="var(--red)" stroke-width="3"/><text x="254" y="175" text-anchor="middle" font-size="15" font-weight="700" fill="var(--red)" font-family="system-ui,sans-serif">MASKERAT</text></g>
+        </svg>
+        <strong>Släpp en fil här eller klicka för att välja</strong>
+        <span class="hint">PDF, Word (.docx), PowerPoint (.pptx), Excel (.xlsx), text (.txt, .csv, .md) och bilder</span>
+      </div>
+    </label>
+    <div class="view" id="view" hidden></div>
+  </section>
+</main>
+<footer>Kontrollera alltid resultatet innan du delar det. Automatisk igenkänning hittar inte allt – särskilt namn kan missas. Inget sparas: när du stänger fliken är allt borta.</footer>
+<button class="pop" id="pop"></button>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="vendor/jszip.min.js"></script>
+<script src="vendor/pdf.min.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdf.worker.min.js';
+
+/* ---------- Regler ---------- */
+const MONTHS = 'januari|februari|mars|april|maj|juni|juli|augusti|september|oktober|november|december';
+const CATS = [
+  {id:'pnr', label:'Personnummer', tag:'PERSONNUMMER', on:true,
+   re:/(?<![\d])(?:19|20)?\d{2}(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01]|[6-8]\d|9[01])[-+ ]?\d{4}(?![\d])/g},
+  {id:'email', label:'E-postadresser', tag:'E-POST', on:true, re:/[\p{L}0-9._%+-]+@[\p{L}0-9.-]+\.[A-Za-z]{2,}/gu},
+  {id:'tel', label:'Telefonnummer', tag:'TELEFON', on:true,
+   re:/(?<![\d+])(?:(?:\+|00)46[\s-]?(?:\(0\))?[\s-]?|0)\d{1,3}(?:[\s-]?\d){5,8}(?![\d])/g},
+  {id:'name', label:'Namn (förslag)', tag:'NAMN', on:true},
+  {id:'adr', label:'Adresser och postnummer', tag:'ADRESS', on:true,
+   re:/(?<!\p{L})\p{Lu}\p{Ll}+(?:gatan|vägen|gränd|stigen|torget|allén|backen|leden|platsen|gata|väg|plan)\s+\d+\s?[A-Za-z]?(?![\p{L}\d])|(?<![\d])\d{3}\s?\d{2}(?=\s+\p{Lu}\p{Ll}+)/gu},
+  {id:'date', label:'Datum', tag:'DATUM', on:false,
+   re:new RegExp('(?<![\\d])(?:19|20)\\d{2}-\\d{2}-\\d{2}(?![\\d])|(?<![\\d])\\d{1,2}(?:\\s|\\s?:e\\s)(?:'+MONTHS+')(?:\\s\\d{4})?','giu')},
+];
+const CUSTOM = {id:'custom', tag:'MASKERAT'};
+const FIRST = new Set(('alice alicia alma alva amanda amelia amina ana anna anders andreas anette angelica anita ann anneli annika anton arvid astrid axel bengt benjamin birgitta björn britt carina carl caroline cecilia charlotte christer christian christina daniel david ebba edvin elias elin elina elis elisabeth ella ellen elsa emil emilia emma erik ester eva evelina fatima felicia felix filip frida fredrik freja gabriel gunilla gustav göran hampus hanna hannes hans harald hassan helena henrik hugo ibrahim ida ines ingrid isabelle isak jakob jan jenny jessica joakim johan johanna john jonas jonathan josefin julia jörgen kajsa karin karl kerstin kevin kim kristina lars leo leon liam lina linda linn linnea lisa liv lo louise love lova lucas ludvig magnus maja malin malte marcus maria marie markus martin mats matilda max maya mia mikael milo moa mohamed mohammad mohammed mona nils nina noah noel nora olivia olle omar oscar oskar otto patrik peter petra rasmus rebecka robert robin sam samuel sandra sara selma signe simon sixten sofia sofie stefan stella sven svea tilde tilda tobias tom thomas theo theodor tove ulf ulla vera viggo viktor vilma wilma william yasmin yusuf zara åsa').split(' '));
+const SURNAME = /(?:sson|son|berg|ström|lund|qvist|kvist|gren|holm|dahl|blad|stedt|bäck|sjö|ahmed|ali|hussein)$/u;
+const NOT_NAME = new Set(['stockholm','person','reason','lektion','mission','version','session','telefon']);
+const CAPW = /(?<!\p{L})\p{Lu}\p{Ll}+(?:-\p{Lu}\p{Ll}+)?/gu;
+
+const S = {cats:Object.fromEntries(CATS.map(c=>[c.id,c.on])), custom:[], exc:new Set(), style:'block', meta:true, showRes:false};
+let doc = null;          // aktuellt dokument
+let ctx = null;          // matchningskontext (namn/egna ord)
+let pseudo = new Map();  // konsekventa pseudonymer
+
+const reEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+const wordRe = list => list.length ? new RegExp('(?<![\\p{L}\\d])(?:' + list.sort((a,b)=>b.length-a.length).map(w=>reEsc(w).replace(/\s+/g,'\\s+')).join('|') + ')(?![\\p{L}\\d])','giu') : null;
+
+function buildCtx(texts){
+  const names = new Set();
+  if (S.cats.name){
+    for (const t of texts){
+      for (const m of t.matchAll(CAPW)){
+        const w = m[0], lw = w.toLowerCase();
+        if (NOT_NAME.has(lw)) continue;
+        if (FIRST.has(lw.split('-')[0])){
+          names.add(w);
+          const rest = t.slice(m.index + w.length).match(/^ (\p{Lu}\p{Ll}+(?:-\p{Lu}\p{Ll}+)?)(?: (\p{Lu}\p{Ll}+(?:-\p{Lu}\p{Ll}+)?))?/u);
+          if (rest){ names.add(rest[1]); if (rest[2] && SURNAME.test(rest[2].toLowerCase())) names.add(rest[2]); }
+        } else if (w.length > 4 && SURNAME.test(lw)) names.add(w);
+      }
+    }
+  }
+  const nl = [...names].filter(n=>!S.exc.has(n.toLowerCase()));
+  return {nameRe: wordRe(nl), customRe: wordRe(S.custom.slice())};
+}
+
+function findMatches(text){
+  const out = [];
+  const add = (re, cat) => { if (!re) return; re.lastIndex = 0;
+    for (const m of text.matchAll(re)) if (m[0].trim()) out.push({s:m.index, e:m.index+m[0].length, cat, text:m[0]}); };
+  add(ctx.customRe, CUSTOM);
+  for (const c of CATS){ if (!S.cats[c.id]) continue; add(c.id==='name' ? ctx.nameRe : c.re, c); }
+  out.sort((a,b)=>a.s-b.s || (b.e-b.s)-(a.e-a.s));
+  const res = []; let end = -1;
+  for (const m of out){ if (m.s < end) continue; if (m.cat!==CUSTOM && S.exc.has(m.text.toLowerCase())) continue; res.push(m); end = m.e; }
+  // slå ihop förnamn + efternamn som står bredvid varandra
+  for (let i=res.length-1;i>0;i--){ const a=res[i-1], b=res[i];
+    if (a.cat.id==='name' && b.cat.id==='name' && /^ $/.test(text.slice(a.e,b.s))){ a.e=b.e; a.text=text.slice(a.s,a.e); res.splice(i,1); } }
+  return res;
+}
+
+function repl(m){
+  if (S.style==='block') return '█████';
+  if (S.style==='label' || !['name','custom'].includes(m.cat.id)) return '[' + m.cat.tag + ']';
+  const k = m.text.toLowerCase().replace(/\s+/g,' ');
+  if (!pseudo.has(k)){ const n = pseudo.size; pseudo.set(k, 'Person ' + (n<26 ? String.fromCharCode(65+n) : n+1)); }
+  return pseudo.get(k);
+}
+function maskText(t){ let o='', p=0; for (const m of findMatches(t)){ o += t.slice(p,m.s) + repl(m); p = m.e; } return o + t.slice(p); }
+
+/* ---------- Inställnings-UI ---------- */
+$('cats').innerHTML = CATS.map(c=>`<label class="chk"><input type="checkbox" data-cat="${c.id}" ${c.on?'checked':''}> ${c.label}<span class="cnt" id="n-${c.id}"></span></label>`).join('')
+  + `<label class="chk" style="cursor:default"><span style="width:18px"></span> Egna ord<span class="cnt" id="n-custom"></span></label>`;
+$('cats').addEventListener('change', e => { S.cats[e.target.dataset.cat] = e.target.checked; refresh(); });
+const STYLE_HINT = {block:'Svarta block. Längden på det dolda syns inte.', label:'Visar vad som dolts, t.ex. [PERSONNUMMER].', pseudo:'Samma namn får samma pseudonym i hela dokumentet. Gäller text, Word, PowerPoint och Excel.'};
+document.querySelectorAll('input[name=style]').forEach(r=>r.addEventListener('change',()=>{S.style=r.value;$('styleHint').textContent=STYLE_HINT[S.style];refresh();}));
+$('styleHint').textContent = STYLE_HINT.block;
+$('meta').onchange = e => S.meta = e.target.checked;
+$('showRes').onchange = e => { S.showRes = e.target.checked; refresh(); };
+
+function addCustom(w){ w = w.trim(); if (w.length<2) return;
+  S.exc.delete(w.toLowerCase());
+  if (!S.custom.some(c=>c.toLowerCase()===w.toLowerCase())) S.custom.push(w);
+  toast(`”${w}” maskeras nu överallt.`); refresh(); }
+function unmask(m){ const lw = m.text.toLowerCase();
+  if (m.cat.id==='custom') S.custom = S.custom.filter(c=>!new RegExp('^'+reEsc(c).replace(/\s+/g,'\\s+')+'$','i').test(m.text));
+  else S.exc.add(lw);
+  toast(`”${m.text}” maskeras inte längre.`); refresh(); }
+$('addBtn').onclick = () => { addCustom($('addIn').value); $('addIn').value=''; };
+$('addIn').onkeydown = e => { if (e.key==='Enter') $('addBtn').click(); };
+function chips(){
+  $('customChips').innerHTML = S.custom.map((w,i)=>`<span class="chip">${esc(w)}<button data-i="${i}" aria-label="Ta bort ${esc(w)}">×</button></span>`).join('');
+  $('excBox').hidden = !S.exc.size;
+  $('excChips').innerHTML = [...S.exc].map(w=>`<span class="chip">${esc(w)}<button data-w="${esc(w)}" aria-label="Maska ${esc(w)} igen">×</button></span>`).join('');
+}
+$('customChips').onclick = e => { const i=e.target.dataset.i; if (i!=null){ S.custom.splice(+i,1); refresh(); } };
+$('excChips').onclick = e => { const w=e.target.dataset.w; if (w!=null){ S.exc.delete(w); refresh(); } };
+
+let tt; function toast(m){ const t=$('toast'); t.textContent=m; t.classList.add('on'); clearTimeout(tt); tt=setTimeout(()=>t.classList.remove('on'),2600); }
+
+/* ---------- Filinläsning ---------- */
+const drop = $('drop');
+['dragover','dragenter'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add('over');}));
+['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,()=>drop.classList.remove('over')));
+drop.addEventListener('drop', e => { e.preventDefault(); if (e.dataTransfer.files[0]) load(e.dataTransfer.files[0]); });
+drop.addEventListener('keydown', e => { if (e.key==='Enter'||e.key===' '){ e.preventDefault(); $('file').click(); } });
+$('file').onchange = e => { if (e.target.files[0]) load(e.target.files[0]); e.target.value=''; };
+$('other').onclick = () => { doc=null; S.custom=[]; S.exc.clear(); $('view').hidden=true; $('bar').hidden=true; drop.hidden=false; $('notes').innerHTML=''; $('dl').disabled=true; chips(); };
+
+const OOXML = {
+  docx:{ns:'http://schemas.openxmlformats.org/wordprocessingml/2006/main', p:'p', t:['t','delText'], parts:/^word\/(document|header\d*|footer\d*|footnotes|endnotes|comments)\.xml$/, label:n=>n.includes('header')?'Sidhuvud':n.includes('footer')?'Sidfot':n.includes('comments')?'Kommentarer':n.includes('notes')?'Fotnoter':''},
+  pptx:{ns:'http://schemas.openxmlformats.org/drawingml/2006/main', p:'p', t:['t'], parts:/^ppt\/(slides\/slide\d+|notesSlides\/notesSlide\d+)\.xml$/, label:n=>(n.includes('notes')?'Anteckningar bild ':'Bild ')+n.match(/(\d+)\.xml$/)[1]},
+  xlsx:{ns:'http://schemas.openxmlformats.org/spreadsheetml/2006/main', p:'si', t:['t'], parts:/^xl\/(sharedStrings|worksheets\/sheet\d+)\.xml$/, label:n=>n.includes('sheet')?'Blad '+n.match(/(\d+)\.xml$/)[1]:'Celltexter'},
+};
+const IMG = /\.(png|jpe?g|webp|gif|bmp)$/i;
+const TXT = /\.(txt|csv|md|json|html?|xml)$/i;
+
+async function load(file){
+  const name = file.name, ext = (name.match(/\.(\w+)$/)||[])[1]?.toLowerCase() || '';
+  S.custom=[]; S.exc.clear(); chips();
+  $('fname').textContent = name; $('notes').innerHTML = '';
+  drop.hidden = true; $('bar').hidden = false; $('view').hidden = false;
+  $('view').innerHTML = '<p class="hint">Läser filen…</p>';
+  try {
+    if (OOXML[ext]) doc = await loadOoxml(file, ext);
+    else if (ext==='pdf') doc = await loadPdf(file);
+    else if (IMG.test(name)) doc = await loadImage(file);
+    else if (TXT.test(name)) doc = {kind:'text', ext, paras:(await file.text()).split(/\r?\n/).map(t=>({text:t}))};
+    else if (/^(doc|ppt|xls|odt|rtf|pages)$/.test(ext)) throw new Error('Det här filformatet kan inte läsas. Öppna filen och spara den som .docx, .pptx, .xlsx eller PDF först.');
+    else throw new Error('Okänt filformat.');
+    doc.name = name; doc.ext = ext;
+    notes(); refresh(); $('dl').disabled = false;
+  } catch(err){ $('view').innerHTML = `<p class="note">Kunde inte läsa filen: ${esc(err.message||String(err))}</p>`; doc = null; }
+}
+function notes(){
+  const N = {docx:'Bilder i Word-filen maskeras inte. Formateringen behålls.', pptx:'Bilder i presentationen maskeras inte.', xlsx:'Siffror som lagras som tal (t.ex. personnummer utan bindestreck) kontrolleras också. Bilder och diagram maskeras inte.',
+    pdf:'Den maskerade PDF:en sparas som bilder av sidorna, så att den dolda texten verkligen försvinner. Texten går då inte att markera. Dra med musen för att rita egna svarta rutor.',
+    img:'Dra med musen över det du vill dölja. Klicka på en ruta för att ta bort den.'};
+  let n = N[doc.kind==='ooxml'?doc.ext:doc.kind] || '';
+  if (doc.kind==='pdf' && !doc.pages.some(p=>p.items.length)) n = 'PDF:en verkar vara inskannad och saknar text, så inget kan hittas automatiskt. Dra med musen för att rita svarta rutor över det som ska döljas.';
+  $('notes').innerHTML = n ? `<p class="note" style="margin-top:12px">${esc(n)}</p>` : '';
+}
+
+/* OOXML (Word, PowerPoint, Excel) */
+async function parseOoxml(zip, ext){
+  const cfg = OOXML[ext], docs = [], paras = [];
+  const names = Object.keys(zip.files).filter(n=>cfg.parts.test(n)).sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
+  if (ext==='docx') names.sort((a,b)=>(b==='word/document.xml')-(a==='word/document.xml'));
+  for (const n of names){
+    const xml = await zip.file(n).async('string');
+    const d = new DOMParser().parseFromString(xml,'application/xml');
+    docs.push({n, d, xml});
+    const label = cfg.label(n); if (label) paras.push({part:label});
+    const groups = new Map();
+    for (const tag of cfg.t) for (const t of d.getElementsByTagNameNS(cfg.ns, tag)){
+      let p = t.parentNode; while (p && !(p.localName===cfg.p && p.namespaceURI===cfg.ns)) p = p.parentNode;
+      if (!p) continue; if (!groups.has(p)) groups.set(p, []); groups.get(p).push(t);
+    }
+    const ordered = [...groups.entries()].sort((a,b)=> a[1][0].compareDocumentPosition(b[1][0]) & 2 ? 1 : -1);
+    for (const [, ts] of ordered) paras.push({text:ts.map(t=>t.textContent).join(''), nodes:ts});
+    if (ext==='xlsx' && n.includes('worksheets')) for (const c of d.getElementsByTagNameNS(cfg.ns,'c')){
+      const v = c.getElementsByTagNameNS(cfg.ns,'v')[0];
+      if (!c.getAttribute('t') && v && !c.getElementsByTagNameNS(cfg.ns,'f').length) paras.push({text:v.textContent, numCell:c, hidden:true});
+    }
+  }
+  return {docs, paras};
+}
+async function loadOoxml(file, ext){
+  const zip = await JSZip.loadAsync(await file.arrayBuffer());
+  const {paras} = await parseOoxml(zip, ext);
+  return {kind:'ooxml', zip, paras};
+}
+
+/* PDF och bilder */
+async function loadPdf(file){
+  const pdf = await pdfjsLib.getDocument({data: new Uint8Array(await file.arrayBuffer())}).promise;
+  const pages = [], mc = document.createElement('canvas').getContext('2d');
+  for (let i=1;i<=pdf.numPages;i++){
+    const page = await pdf.getPage(i), vp = page.getViewport({scale:1});
+    const tc = await page.getTextContent();
+    const items = []; let text = '';
+    for (const it of tc.items){
+      if (!it.str) { if (it.hasEOL) text += '\n'; continue; }
+      const tx = pdfjsLib.Util.transform(vp.transform, it.transform);
+      const fh = Math.hypot(tx[2], tx[3]);
+      const item = {str:it.str, x:tx[4], y:tx[5]-fh*.85, h:fh*1.1, w:it.width, start:text.length};
+      mc.font = `${Math.max(fh,1)}px sans-serif`; item.full = mc.measureText(it.str).width || 1;
+      item.at = k => item.x + item.w * (k<=0?0:k>=it.str.length?1: mc.measureText(it.str.slice(0,k)).width/item.full);
+      items.push(item); text += it.str + (it.hasEOL ? '\n' : ' ');
+    }
+    // ordrutor för klick
+    const words = [];
+    for (const it of items){ mc.font = `${Math.max(it.h/1.1,1)}px sans-serif`;
+      for (const m of it.str.matchAll(/\S+/g)){ const w = m[0].replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu,''); if (w.length<2) continue;
+        const x0 = it.at(m.index), x1 = it.at(m.index+m[0].length); words.push({x:x0,y:it.y,w:x1-x0,h:it.h,word:w}); } }
+    pages.push({page, W:vp.width, H:vp.height, items, text, words, manual:[], auto:[]});
+  }
+  return {kind:'pdf', pdf, pages};
+}
+async function loadImage(file){
+  const bmp = await createImageBitmap(file);
+  return {kind:'img', pages:[{bmp, W:bmp.width, H:bmp.height, items:[], text:'', words:[], manual:[], auto:[]}]};
+}
+function pdfBoxes(pg){
+  const out = [];
+  for (const m of findMatches(pg.text)){
+    const r = repl(m);
+    for (const it of pg.items){
+      const a = Math.max(m.s, it.start), b = Math.min(m.e, it.start + it.str.length);
+      if (a >= b) continue;
+      const x0 = it.at(a-it.start), x1 = it.at(b-it.start);
+      out.push({x:x0-1, y:it.y, w:x1-x0+2, h:it.h, m, label:r});
+    }
+  }
+  return out;
+}
+
+/* ---------- Rendering ---------- */
+let refreshQ = 0;
+function refresh(){ chips(); if (!doc) return; cancelAnimationFrame(refreshQ); refreshQ = requestAnimationFrame(render); }
+function counts(all){
+  const n = {}; for (const m of all) n[m.cat.id] = (n[m.cat.id]||0) + 1;
+  for (const id of [...CATS.map(c=>c.id),'custom']) $('n-'+id).textContent = n[id] || '';
+  $('total').textContent = all.length ? `${all.length} maskningar` : 'Inga maskningar än';
+}
+async function render(){
+  pseudo = new Map();
+  const view = $('view');
+  if (doc.kind==='pdf' || doc.kind==='img'){
+    ctx = buildCtx(doc.pages.map(p=>p.text));
+    const all = [];
+    if (!view.querySelector('.page')){ if (doc.building) return; doc.building = true; await buildPages(); doc.building = false; }
+    doc.pages.forEach(pg=>{ pg.auto = pdfBoxes(pg); all.push(...pg.auto.map(b=>b.m)); drawOverlay(pg); });
+    const seen = new Set(); counts(all.filter(m=>{const k=m.s+':'+m.text; if(seen.has(k))return false; seen.add(k); return true;}));
+    $('total').textContent += doc.pages.some(p=>p.manual.length) ? ` + ${doc.pages.reduce((a,p)=>a+p.manual.length,0)} egna rutor` : '';
+    return;
+  }
+  ctx = buildCtx(doc.paras.filter(p=>p.text!=null).map(p=>p.text));
+  const all = []; let html = '';
+  for (let i=0;i<doc.paras.length;i++){
+    const p = doc.paras[i];
+    if (p.part){ html += `<div class="part">${esc(p.part)}</div>`; continue; }
+    const ms = findMatches(p.text); all.push(...ms);
+    if (p.hidden && !ms.length) continue;
+    let h = '', pos = 0;
+    ms.forEach((m,j)=>{ h += esc(p.text.slice(pos,m.s)) + `<mark data-p="${i}" data-j="${j}" title="${esc(m.cat.label||'Eget ord')} – klicka för att inte maska">${esc(S.showRes ? repl(m) : m.text)}</mark>`; pos = m.e; });
+    html += `<p data-p="${i}">${h + esc(p.text.slice(pos))}</p>`;
+  }
+  view.innerHTML = `<div class="doc ${S.showRes?'result':''}">${html}</div>`;
+  counts(all);
+}
+
+async function buildPages(){
+  const view = $('view'); view.innerHTML = '';
+  for (let i=0;i<doc.pages.length;i++){
+    const pg = doc.pages[i];
+    const wrap = document.createElement('div'); wrap.className='page'; wrap.style.width = Math.min(pg.W*1.4, 1100)+'px';
+    const c = document.createElement('canvas'), ov = document.createElement('canvas'); ov.className='ov';
+    const sc = Math.min(2, 2000/pg.W) * (doc.kind==='pdf'?1.5:1/Math.max(1,pg.W/1600));
+    c.width = ov.width = Math.round(pg.W*sc); c.height = ov.height = Math.round(pg.H*sc); pg.sc = sc;
+    wrap.append(c, ov); view.append(wrap);
+    if (doc.pages.length>1){ const n=document.createElement('div'); n.className='pnum'; n.textContent=`Sida ${i+1} av ${doc.pages.length}`; view.append(n); }
+    pg.ov = ov; bindOverlay(pg);
+    if (doc.kind==='pdf') await pg.page.render({canvasContext:c.getContext('2d'), viewport:pg.page.getViewport({scale:sc})}).promise;
+    else c.getContext('2d').drawImage(pg.bmp,0,0,c.width,c.height);
+  }
+}
+function paintBoxes(g, pg, sc, final){
+  const boxes = [...pg.auto, ...pg.manual.map(b=>({...b, label: S.style==='block'?null:'[MASKERAT]'}))];
+  for (const b of boxes){
+    g.fillStyle = final || S.showRes ? '#000' : 'rgba(0,0,0,.55)';
+    g.fillRect(b.x*sc, b.y*sc, b.w*sc, b.h*sc);
+    if (!final && !S.showRes){ g.strokeStyle = b.m ? '#c8262f' : '#1f6fd0'; g.lineWidth = 2; g.strokeRect(b.x*sc, b.y*sc, b.w*sc, b.h*sc); }
+    if ((final || S.showRes) && b.label && S.style!=='block'){
+      const fs = b.h*sc*.62; g.font = `600 ${fs}px sans-serif`; g.fillStyle = '#fff'; g.textBaseline='middle';
+      const tw = g.measureText(b.label).width;
+      if (tw < b.w*sc - 4) g.fillText(b.label, b.x*sc + (b.w*sc-tw)/2, b.y*sc + b.h*sc/2);
+    }
+  }
+}
+function drawOverlay(pg, temp){
+  if (!pg.ov) return;
+  const g = pg.ov.getContext('2d'); g.clearRect(0,0,pg.ov.width,pg.ov.height);
+  paintBoxes(g, pg, pg.sc, false);
+  if (temp){ g.fillStyle='rgba(31,111,208,.35)'; g.fillRect(temp.x*pg.sc,temp.y*pg.sc,temp.w*pg.sc,temp.h*pg.sc); }
+}
+const hit = (b,p) => p.x>=b.x && p.x<=b.x+b.w && p.y>=b.y && p.y<=b.y+b.h;
+function bindOverlay(pg){
+  const ov = pg.ov; let st = null;
+  const pt = e => { const r = ov.getBoundingClientRect(); return {x:(e.clientX-r.left)/r.width*pg.W, y:(e.clientY-r.top)/r.height*pg.H}; };
+  const norm = (a,b) => ({x:Math.min(a.x,b.x), y:Math.min(a.y,b.y), w:Math.abs(a.x-b.x), h:Math.abs(a.y-b.y)});
+  ov.addEventListener('pointerdown', e => { st = pt(e); ov.setPointerCapture(e.pointerId); });
+  ov.addEventListener('pointermove', e => { if (st) drawOverlay(pg, norm(st, pt(e))); });
+  ov.addEventListener('pointerup', e => {
+    if (!st) return; const p = pt(e), r = norm(st, p); st = null;
+    const tiny = (r.w*pg.sc < 6 && r.h*pg.sc < 6);
+    if (!tiny){ pg.manual.push(r); refresh(); return; }
+    for (let i=pg.manual.length-1;i>=0;i--) if (hit(pg.manual[i],p)){ pg.manual.splice(i,1); refresh(); return; }
+    const a = pg.auto.find(b=>hit(b,p)); if (a){ unmask(a.m); return; }
+    const w = pg.words.find(b=>hit(b,p)); if (w){ addCustom(w.word); return; }
+    drawOverlay(pg);
+  });
+}
+
+/* Markera text för att maska */
+const pop = $('pop');
+document.addEventListener('mouseup', e => {
+  if (e.target===pop) return;
+  setTimeout(()=>{
+    const sel = getSelection(), s = sel.toString().trim();
+    if (!doc || !s || s.length>80 || !$('view').contains(sel.anchorNode)){ pop.style.display='none'; return; }
+    const r = sel.getRangeAt(0).getBoundingClientRect();
+    pop.textContent = `Maska ”${s.length>24?s.slice(0,24)+'…':s}”`; pop.dataset.s = s;
+    pop.style.display='block'; pop.style.left = Math.max(8, Math.min(innerWidth-260, r.left))+'px'; pop.style.top = Math.max(8, r.top-52)+'px';
+  });
+});
+pop.onclick = () => { addCustom(pop.dataset.s); pop.style.display='none'; getSelection().removeAllRanges(); };
+$('view').addEventListener('click', e => {
+  const mk = e.target.closest('mark'); if (!mk || S.showRes || getSelection().toString()) return;
+  const p = doc.paras[+mk.dataset.p]; unmask(findMatches(p.text)[+mk.dataset.j]);
+});
+
+/* ---------- Export ---------- */
+function applySegments(nodes, text){
+  const ms = findMatches(text); if (!ms.length) return false;
+  let off = 0;
+  for (const n of nodes){
+    const s = n.textContent, a = off, b = off + s.length; let o = '';
+    for (let k=a;k<b;k++){ const m = ms.find(m=>k>=m.s && k<m.e); if (!m) o += s[k-a]; else if (k===m.s) o += repl(m); }
+    n.textContent = o; off = b;
+    if (n.localName==='t' && n.namespaceURI===OOXML.docx.ns) n.setAttributeNS('http://www.w3.org/XML/1998/namespace','xml:space','preserve');
+  }
+  return true;
+}
+async function exportOoxml(){
+  const zip = await JSZip.loadAsync(await doc.zip.generateAsync({type:'uint8array'}));
+  const {docs, paras} = await parseOoxml(zip, doc.ext);
+  ctx = buildCtx(paras.filter(p=>p.text!=null).map(p=>p.text)); pseudo = new Map();
+  for (const p of paras){
+    if (p.numCell){ const ms = findMatches(p.text); if (!ms.length) continue;
+      const c = p.numCell, ns = OOXML.xlsx.ns, d = c.ownerDocument;
+      [...c.childNodes].forEach(x=>c.removeChild(x)); c.setAttribute('t','inlineStr');
+      const is = d.createElementNS(ns,'is'), t = d.createElementNS(ns,'t'); t.textContent = maskText(p.text); is.append(t); c.append(is); continue; }
+    if (p.nodes) applySegments(p.nodes, p.text);
+  }
+  for (const {n,d,xml} of docs){
+    if (S.meta) for (const el of d.getElementsByTagName('*')) for (const at of [...el.attributes]) if (/^(author|initials)$/.test(at.localName)) at.value = '';
+    let out = new XMLSerializer().serializeToString(d);
+    if (!out.startsWith('<?xml')) out = (xml.match(/^<\?xml[^>]*\?>/)||['<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'])[0] + '\n' + out;
+    zip.file(n, out);
+  }
+  if (S.meta){
+    if (zip.file('docProps/core.xml')){
+      let c = await zip.file('docProps/core.xml').async('string');
+      c = c.replace(/<(dc:creator|cp:lastModifiedBy|dc:title|dc:subject|cp:keywords|dc:description)>[\s\S]*?<\/\1>/g,'<$1></$1>');
+      zip.file('docProps/core.xml', c);
+    }
+    for (const f of Object.keys(zip.files)) if (/^(word\/people\.xml|ppt\/commentAuthors\.xml)$/.test(f)) {
+      let c = await zip.file(f).async('string'); zip.file(f, c.replace(/(name|w15:author|initials)="[^"]*"/g,'$1=""')); }
+  }
+  return zip.generateAsync({type:'blob', compression:'DEFLATE'});
+}
+async function pageJpeg(pg){
+  const sc = doc.kind==='pdf' ? 2 : 1, c = document.createElement('canvas');
+  c.width = Math.round(pg.W*sc); c.height = Math.round(pg.H*sc);
+  const g = c.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,c.width,c.height);
+  if (doc.kind==='pdf') await pg.page.render({canvasContext:g, viewport:pg.page.getViewport({scale:sc})}).promise;
+  else g.drawImage(pg.bmp,0,0);
+  paintBoxes(g, pg, sc, true);
+  return c;
+}
+const toBlob = (c,type,q) => new Promise(r=>c.toBlob(r,type,q));
+function buildPdf(pages){
+  const enc = new TextEncoder(), chunks = [], offs = []; let off = 0;
+  const push = d => { if (typeof d==='string') d = enc.encode(d); chunks.push(d); off += d.length; };
+  const obj = (id, f) => { offs[id] = off; push(id+' 0 obj\n'); f(); push('\nendobj\n'); };
+  push('%PDF-1.4\n%âãÏÓ\n');
+  obj(1, ()=>push('<< /Type /Catalog /Pages 2 0 R >>'));
+  obj(2, ()=>push(`<< /Type /Pages /Kids [${pages.map((_,i)=>(3+3*i)+' 0 R').join(' ')}] /Count ${pages.length} >>`));
+  pages.forEach((p,i)=>{
+    const id = 3+3*i, W = p.pw.toFixed(2), H = p.ph.toFixed(2), cs = `q ${W} 0 0 ${H} 0 0 cm /Im0 Do Q`;
+    obj(id, ()=>push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /XObject << /Im0 ${id+2} 0 R >> >> /Contents ${id+1} 0 R >>`));
+    obj(id+1, ()=>{ push(`<< /Length ${cs.length} >>\nstream\n`); push(cs); push('\nendstream'); });
+    obj(id+2, ()=>{ push(`<< /Type /XObject /Subtype /Image /Width ${p.w} /Height ${p.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${p.jpeg.length} >>\nstream\n`); push(p.jpeg); push('\nendstream'); });
+  });
+  const total = 3 + 3*pages.length, x = off;
+  push(`xref\n0 ${total}\n0000000000 65535 f \n` + offs.slice(1).map(o=>String(o).padStart(10,'0')+' 00000 n \n').join(''));
+  push(`trailer\n<< /Size ${total} /Root 1 0 R >>\nstartxref\n${x}\n%%EOF\n`);
+  return new Blob(chunks, {type:'application/pdf'});
+}
+
+let dlCap = null;
+function getDl(){
+  if (!window.claude || typeof window.claude.use!=='function') return Promise.resolve(null);
+  if (!dlCap) dlCap = Promise.race([window.claude.use('downloads').catch(()=>null), new Promise(r=>setTimeout(()=>r(null),4000))]);
+  return dlCap;
+}
+async function save(name, blob){
+  const d = await getDl();
+  if (d){ try { await d.save({filename:name, data:blob}); toast('Filen sparades.'); } catch(e){ if (e && e.code!=='declined') toast('Kunde inte spara: ' + (e.message||e.code)); } return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 4000);
+}
+$('dl').onclick = async () => {
+  if (!doc) return; const btn = $('dl'), old = btn.textContent; btn.disabled = true;
+  try {
+    const base = doc.name.replace(/\.[^.]+$/,'') + '-maskerad';
+    if (doc.kind==='ooxml'){ btn.textContent='Skapar fil…'; await save(base+'.'+doc.ext, await exportOoxml()); }
+    else if (doc.kind==='text'){ ctx = buildCtx(doc.paras.map(p=>p.text)); pseudo = new Map();
+      await save(base+'.'+(['txt','csv','md','json'].includes(doc.ext)?doc.ext:'txt'), new Blob([doc.paras.map(p=>maskText(p.text)).join('\n')],{type:'text/plain'})); }
+    else if (doc.kind==='img'){ const c = await pageJpeg(doc.pages[0]); await save(base+'.png', await toBlob(c,'image/png')); }
+    else {
+      const out = [];
+      for (let i=0;i<doc.pages.length;i++){ btn.textContent = `Sida ${i+1} av ${doc.pages.length}…`;
+        const pg = doc.pages[i], c = await pageJpeg(pg);
+        out.push({pw:pg.W, ph:pg.H, w:c.width, h:c.height, jpeg:new Uint8Array(await (await toBlob(c,'image/jpeg',.9)).arrayBuffer())}); }
+      await save(base+'.pdf', buildPdf(out));
+    }
+    render();
+  } catch(e){ toast('Något gick fel: ' + (e.message||e)); }
+  btn.textContent = old; btn.disabled = false;
+};
+}
+</script>
+</body>
+</html>
