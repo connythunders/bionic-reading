@@ -33,7 +33,8 @@
     background: var(--bg);
     color: var(--text);
     min-height: 100vh;
-    padding-bottom: calc(170px + env(safe-area-inset-bottom));
+    padding-bottom: calc(220px + env(safe-area-inset-bottom));
+    -webkit-tap-highlight-color: transparent;
   }
   header {
     position: sticky; top: 0; z-index: 5;
@@ -60,12 +61,12 @@
   .memo.leaving { transform: translateX(100%); opacity: 0; }
   .memo-head { display: flex; justify-content: space-between; align-items: center; color: var(--muted); font-size: .85rem; }
   .memo ul { margin: 8px 0 10px; padding-left: 0; list-style: none; }
-  .memo li { display: flex; gap: 10px; align-items: flex-start; padding: 5px 0; line-height: 1.4; }
-  .memo li input { width: 20px; height: 20px; margin-top: 1px; flex-shrink: 0; accent-color: var(--accent); }
+  .memo li label { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; min-height: 44px; line-height: 1.4; cursor: pointer; }
+  .memo li input { width: 24px; height: 24px; margin: 0; flex-shrink: 0; accent-color: var(--accent); }
   .memo li.done span { text-decoration: line-through; color: var(--muted); }
   .actions { display: flex; gap: 8px; }
   .btn {
-    border: none; border-radius: 10px; padding: 9px 12px; font-size: .95rem; cursor: pointer;
+    border: none; border-radius: 12px; padding: 12px 14px; min-height: 48px; font-size: .95rem; cursor: pointer;
     background: var(--line); color: var(--text);
   }
   .btn.done { background: var(--ok); color: #fff; flex: 1; font-weight: 600; }
@@ -75,7 +76,7 @@
     padding: 12px 16px calc(14px + env(safe-area-inset-bottom));
     display: flex; flex-direction: column; align-items: center; gap: 8px;
   }
-  #live { min-height: 1.4em; max-width: 680px; width: 100%; text-align: center; color: var(--muted); font-size: .95rem; }
+  #live { min-height: 1.4em; max-height: 4.4em; overflow-y: auto; max-width: 680px; width: 100%; text-align: center; color: var(--muted); font-size: .95rem; }
   #recBtn {
     width: 78px; height: 78px; border-radius: 50%; border: none; cursor: pointer;
     background: var(--rec); color: #fff; font-size: 2rem;
@@ -90,7 +91,7 @@
   body.no-speech #recBtn { display: none; }
   .toast {
     position: fixed; left: 50%; transform: translateX(-50%);
-    bottom: calc(180px + env(safe-area-inset-bottom));
+    bottom: calc(230px + env(safe-area-inset-bottom));
     background: #111827; color: #fff; padding: 10px 14px; border-radius: 12px;
     display: none; gap: 14px; align-items: center; z-index: 20; box-shadow: 0 4px 14px rgba(0,0,0,.3);
   }
@@ -118,7 +119,7 @@
     <textarea id="typedText" rows="2" placeholder="Din webbläsare saknar taligenkänning – skriv här. Börja med ”privat” för Privat-mappen."></textarea>
     <button class="btn done" id="typedSave" style="flex:0">Spara</button>
   </div>
-  <div class="hint" id="hint">Tryck och prata. Säg <b>”privat”</b> eller <b>”jobb”</b> så hamnar memot i rätt mapp.</div>
+  <div class="hint" id="hint">Tryck och prata. Säg <b>”privat”</b> eller <b>”jobb”</b> först så hamnar memot i rätt mapp.</div>
 </div>
 
 <script>
@@ -135,26 +136,46 @@
   function save() { localStorage.setItem(STORE, JSON.stringify(memos)); }
 
   // ---------- Text → mapp + punktlista ----------
-  const FOLDER_WORDS = {
-    privat: /\b(privat|privata|privatmappen|privatlivet|hemma)\b/i,
-    jobb: /\b(jobb|jobbet|jobbmappen|arbete|arbetet|jobbrelaterat)\b/i,
+  // Ordbaserat (inte \b-regex) så att å/ä/ö räknas som bokstäver: "privatägd" ≠ "privat".
+  const FOLDER_TOKENS = {
+    privat: ['privat', 'privata', 'privatmappen'],
+    jobb: ['jobb', 'jobbmappen', 'arbete'],
+  };
+  const norm = (w) => w.toLowerCase().replace(/[^a-zåäöéü0-9]/g, '');
+  const folderOf = (w) => {
+    const n = norm(w);
+    for (const f in FOLDER_TOKENS) if (FOLDER_TOKENS[f].includes(n)) return f;
+    return null;
   };
 
-  function detectFolder(text) {
-    // Nyckelordet i början väger tyngst, annars första förekomsten någonstans.
-    const head = text.trim().split(/\s+/).slice(0, 3).join(' ');
-    for (const f of ['privat', 'jobb']) if (FOLDER_WORDS[f].test(head)) return f;
-    let best = null, pos = Infinity;
-    for (const f of ['privat', 'jobb']) {
-      const m = text.match(FOLDER_WORDS[f]);
-      if (m && m.index < pos) { best = f; pos = m.index; }
+  // Mappen avgörs bara av de första orden, t.ex. "Privat, köp mjölk" eller "Till jobb: maila rektorn".
+  // Efter "till"/"i" godtas även bestämd form: "till jobbet", "i privatmappen".
+  const AFTER_PREP = { jobbet: 'jobb', privatmappen: 'privat', jobbmappen: 'jobb' };
+
+  // Returnerar { folder, skip } där skip = antal inledande ord som ska tas bort.
+  function leadingFolder(text) {
+    const words = text.trim().split(/\s+/);
+    let i = 0, f = null;
+    if (words[1] && ['i', 'till'].includes(norm(words[0]))) {
+      f = folderOf(words[1]) || AFTER_PREP[norm(words[1])] || null;
+      if (f) i = 2;
     }
-    return best;
+    if (!f && words[0]) { f = folderOf(words[0]); if (f) i = 1; }
+    if (!f) return { folder: null, skip: 0, words };
+    if (words[i] && ['mapp', 'mappen'].includes(norm(words[i]))) i++;
+    return { folder: f, skip: i, words };
+  }
+
+  function detectFolder(text) {
+    const lf = leadingFolder(text);
+    if (lf.folder) return lf.folder;
+    for (const w of lf.words.slice(1, 3)) { const f = folderOf(w); if (f) return f; } // t.ex. "Okej, privat: …"
+    return null;
   }
 
   function stripFolderWord(text) {
-    // Ta bort ett inledande "privat"/"jobb" (ev. följt av "mapp", komma, punkt) så det inte blir en egen punkt.
-    return text.replace(/^\s*(i\s+|till\s+)?(privat|privata|privatmappen|jobb|jobbet|jobbmappen)(\s*mapp(en)?)?[\s,.:;!-]*/i, '');
+    const lf = leadingFolder(text);
+    return lf.folder ? lf.words.slice(lf.skip).join(' ') : text;
   }
 
   function cleanBullet(s) {
@@ -164,14 +185,14 @@
   }
 
   // Varje paus (slutgiltigt taligenkänningsresultat) blir en punkt.
-  // Dessutom delas på meningsslut och på talade avgränsare som "nästa", "ny punkt", "sen".
+  // Dessutom delas på meningsslut och på de talade avgränsarna "ny punkt" / "nästa punkt".
+  // (Ingen lookbehind i regexen – den kraschar äldre iOS Safari.)
   function toBullets(segments) {
     const out = [];
     segments.forEach((seg, i) => {
-      let s = seg;
-      if (i === 0) s = stripFolderWord(s);
-      s.split(/(?<=[.!?])\s+|\b(?:ny punkt|nästa punkt|nästa|punkt)\b[,.]?/i)
-        .forEach((p) => { const c = cleanBullet(p || ''); if (c) out.push(c); });
+      let s = i === 0 ? stripFolderWord(seg) : seg;
+      s = s.replace(/([.!?])\s+/g, '$1\n').replace(/\s*\b(ny|nästa) punkt\b[,.:]?\s*/gi, '\n');
+      s.split('\n').forEach((p) => { const c = cleanBullet(p); if (c) out.push(c); });
     });
     return out;
   }
@@ -219,7 +240,7 @@
       <article class="memo" data-id="${m.id}">
         <div class="memo-head"><span>${fmt(m.created)}</span></div>
         <ul>${m.items.map((it, i) => `
-          <li class="${it.done ? 'done' : ''}"><input type="checkbox" data-i="${i}" ${it.done ? 'checked' : ''} aria-label="Bocka av"><span>${esc(it.t)}</span></li>`).join('')}
+          <li class="${it.done ? 'done' : ''}"><label><input type="checkbox" data-i="${i}" ${it.done ? 'checked' : ''}><span>${esc(it.t)}</span></label></li>`).join('')}
         </ul>
         <div class="actions">
           <button class="btn done" data-act="done">✓ Klar – ta bort</button>
@@ -254,9 +275,11 @@
   });
 
   function removeMemo(memo, card) {
-    const idx = memos.indexOf(memo);
+    if (card.classList.contains('leaving')) return; // dubbeltryck
     card.classList.add('leaving');
     setTimeout(() => {
+      const idx = memos.indexOf(memo);
+      if (idx < 0) return;
       memos.splice(idx, 1); save(); render();
       lastDeleted = { memo, idx };
       showToast('Memo borttaget', true);
@@ -268,6 +291,7 @@
     $('undoBtn').style.display = undo ? '' : 'none';
     $('toast').classList.add('show');
     clearTimeout(toastTimer);
+    if (!undo) lastDeleted = null;
     toastTimer = setTimeout(() => { $('toast').classList.remove('show'); lastDeleted = null; }, 5000);
   }
   $('undoBtn').addEventListener('click', () => {
@@ -282,58 +306,108 @@
 
   // ---------- Taligenkänning ----------
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  let rec = null, recording = false, finals = [], interim = '';
+  const IDLE_HINT = 'Tryck och prata. Säg <b>”privat”</b> eller <b>”jobb”</b> först så hamnar memot i rätt mapp.';
+  let session = null; // { finals, interim, rec, failures, gotAudio }
 
   function updateLive() {
-    const txt = (finals.join(' • ') + (interim ? ' • ' + interim : '')).replace(/^ • /, '');
-    $('live').textContent = recording ? (txt || 'Lyssnar…') : '';
+    if (!session) { $('live').textContent = ''; return; }
+    const parts = session.finals.concat(session.interim ? [session.interim] : []);
+    $('live').textContent = parts.join(' • ') || 'Lyssnar…';
+    $('live').scrollTop = $('live').scrollHeight;
   }
 
-  function startRec() {
-    finals = []; interim = '';
-    recording = true;
-    $('recBtn').classList.add('on'); $('recBtn').textContent = '■'; $('recBtn').setAttribute('aria-label', 'Stoppa');
-    $('hint').textContent = 'Tryck igen när du är klar.';
-    rec = new SR();
+  // Android-Chrome skickar ibland ett slutresultat som upprepar det förra ("köp mjölk" → "köp mjölk och bröd").
+  function addFinal(s, t) {
+    const last = s.finals[s.finals.length - 1];
+    if (last && t.toLowerCase().startsWith(last.toLowerCase())) s.finals[s.finals.length - 1] = t;
+    else if (last && last.toLowerCase().startsWith(t.toLowerCase())) { /* dubblett */ }
+    else s.finals.push(t);
+  }
+
+  function listen(s) {
+    const rec = new SR();
+    s.rec = rec;
     rec.lang = 'sv-SE';
     rec.continuous = true;
     rec.interimResults = true;
     rec.onresult = (e) => {
-      interim = '';
+      if (session !== s) return;
+      let interim = '';
       for (let i = e.resultIndex; i < e.results.length; i++) {
         const t = e.results[i][0].transcript.trim();
-        if (e.results[i].isFinal) { if (t) finals.push(t); } else interim += t + ' ';
+        if (!t) continue;
+        if (e.results[i].isFinal) addFinal(s, t); else interim += t + ' ';
       }
-      interim = interim.trim();
+      s.interim = interim.trim();
+      s.gotAudio = true; s.failures = 0;
       updateLive();
     };
     rec.onerror = (e) => {
-      if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
+      if (session !== s) return;
+      if (e.error === 'no-speech' || e.error === 'aborted') return; // vanligt vid tystnad – starta bara om
+      s.failures++;
+      if ((e.error === 'not-allowed' || e.error === 'service-not-allowed') && !s.gotAudio && !s.finals.length) {
+        stopRec();
         alert('Mikrofonen är blockerad. Tillåt mikrofon för den här sidan i webbläsarens inställningar.');
-        stopRec(false);
+      } else if (e.error === 'network' && s.failures >= 2) {
+        stopRec();
+        showToast('Taligenkänningen kräver internet – det du hann säga är sparat', false);
+      } else if (e.error === 'audio-capture') {
+        stopRec();
+        showToast('Ingen mikrofon hittades', false);
       }
     };
-    // Mobilwebbläsare avslutar ofta efter en tystnad – starta om tills användaren trycker stopp.
-    rec.onend = () => { if (recording) { try { rec.start(); } catch { /* redan startad */ } } };
-    try { rec.start(); } catch { /* ignore */ }
+    // Mobilwebbläsare avslutar ofta efter en tystnad – starta om (ny instans) tills användaren trycker stopp.
+    rec.onend = () => {
+      if (session !== s) return;
+      if (s.interim) { addFinal(s, s.interim); s.interim = ''; }
+      if (s.failures >= 4) { stopRec(); return; }
+      setTimeout(() => { if (session === s) listen(s); }, 250);
+    };
+    try { rec.start(); }
+    catch { s.failures++; if (s.failures >= 4) stopRec(); else setTimeout(() => { if (session === s) listen(s); }, 400); }
+  }
+
+  function startRec() {
+    session = { finals: [], interim: '', rec: null, failures: 0, gotAudio: false };
+    $('recBtn').classList.add('on'); $('recBtn').textContent = '■'; $('recBtn').setAttribute('aria-label', 'Stoppa');
+    $('hint').textContent = 'Tryck igen när du är klar.';
+    listen(session);
     updateLive();
   }
 
-  function stopRec(keep = true) {
-    recording = false;
+  function stopRec() {
+    const s = session;
+    if (!s) return;
     $('recBtn').classList.remove('on'); $('recBtn').textContent = '🎤'; $('recBtn').setAttribute('aria-label', 'Spela in');
-    $('hint').innerHTML = 'Tryck och prata. Säg <b>”privat”</b> eller <b>”jobb”</b> så hamnar memot i rätt mapp.';
-    if (rec) { rec.onend = null; try { rec.stop(); } catch {} }
-    // Ge sista resultatet en chans att komma in.
-    setTimeout(() => {
-      if (interim) finals.push(interim);
-      if (keep && finals.length) createMemo(finals);
-      finals = []; interim = ''; updateLive();
-    }, 600);
+    $('hint').innerHTML = IDLE_HINT;
+    const rec = s.rec;
+    // Låt sista resultatet komma in, sedan sparas sessionen.
+    let done = false;
+    const finish = () => {
+      if (done) return; done = true;
+      if (session === s) session = null;
+      if (s.interim) addFinal(s, s.interim);
+      if (s.finals.length) createMemo(s.finals);
+      updateLive();
+    };
+    if (rec) {
+      rec.onend = finish;
+      rec.onresult = (e) => {
+        for (let i = e.resultIndex; i < e.results.length; i++) {
+          const t = e.results[i][0].transcript.trim();
+          if (t && e.results[i].isFinal) { addFinal(s, t); s.interim = ''; }
+        }
+      };
+      try { rec.stop(); } catch { finish(); }
+    }
+    setTimeout(finish, 1200); // reserv om onend aldrig kommer
+    session = null;
+    $('live').textContent = s.finals.concat(s.interim ? [s.interim] : []).join(' • ');
   }
 
   if (SR) {
-    $('recBtn').addEventListener('click', () => (recording ? stopRec() : startRec()));
+    $('recBtn').addEventListener('click', () => (session ? stopRec() : startRec()));
   } else {
     document.body.classList.add('no-speech');
     $('hint').innerHTML = 'Taligenkänning fungerar i Chrome, Edge och Safari. Varje rad blir en punkt.';
