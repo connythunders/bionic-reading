@@ -24,7 +24,7 @@ main{display:grid;grid-template-columns:320px minmax(0,1fr);gap:20px;padding:16p
 aside{display:flex;flex-direction:column;gap:14px}
 .box{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:16px}
 label.chk{display:flex;gap:10px;align-items:center;padding:5px 0;cursor:pointer}
-input[type=checkbox],input[type=radio]{width:18px;height:18px;accent-color:var(--red)}
+input[type=checkbox],input[type=radio]{width:18px;height:18px;flex:none;accent-color:var(--red)}
 .cnt{margin-left:auto;font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
 .row{display:flex;gap:8px}
 input[type=text]{flex:1;font:inherit;font-size:16px;padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
@@ -47,6 +47,8 @@ button:focus-visible,input:focus-visible,.drop:focus-visible{outline:3px solid v
 .view{padding:20px;overflow:auto;max-height:78vh}
 .doc{max-width:80ch;margin:0 auto;font:16px/1.7 Georgia,"Times New Roman",serif;white-space:pre-wrap;overflow-wrap:anywhere}
 .doc p{margin:0 0 .6em;min-height:1em}
+.doc .tag{font:600 13px system-ui,sans-serif;color:var(--mute)}
+.outname{display:block;margin:0 0 10px}.outname span{display:block;font-size:14px;font-weight:600;margin-bottom:4px}.outname input{width:100%}
 .doc .part{font:600 13px system-ui,sans-serif;color:var(--mute);border-top:1px solid var(--line);padding-top:8px;margin:18px 0 8px}
 mark{background:var(--ink);color:var(--paper);border-radius:2px;padding:0 2px;cursor:pointer}
 mark:hover{outline:2px solid var(--red)}
@@ -103,6 +105,11 @@ footer{padding:0 max(4vw,16px) 30px;color:var(--mute);font-size:13px;max-width:1
       </div>
       <p class="hint" id="styleHint"></p>
       <label class="chk"><input type="checkbox" id="meta" checked> Ta bort författare och metadata</label>
+    </div>
+    <div class="box">
+      <label class="outname"><span>Filnamn</span><input type="text" id="outName" aria-describedby="outHint" placeholder="dokument-maskerad"></label>
+      <p class="hint" id="outHint" style="margin:0 0 8px">Kontrollera att filnamnet inte avslöjar någon.</p>
+      <label class="chk" style="align-items:flex-start"><input type="checkbox" id="reviewed" style="margin-top:3px"> <span>Jag har läst igenom resultatet. Maskerat är inte samma sak som anonymt: uppgifter som klass, händelser eller diagnoser kan också peka ut en person.</span></label>
     </div>
     <button class="main" id="dl" disabled>Ladda ner maskerad fil</button>
   </aside>
@@ -250,19 +257,26 @@ const drop = $('drop');
 drop.addEventListener('drop', e => { e.preventDefault(); if (e.dataTransfer.files[0]) load(e.dataTransfer.files[0]); });
 drop.addEventListener('keydown', e => { if (e.key==='Enter'||e.key===' '){ e.preventDefault(); $('file').click(); } });
 $('file').onchange = e => { if (e.target.files[0]) load(e.target.files[0]); e.target.value=''; };
-$('other').onclick = () => { doc=null; S.custom=[]; S.exc.clear(); $('view').hidden=true; $('bar').hidden=true; drop.hidden=false; $('notes').innerHTML=''; $('dl').disabled=true; chips(); };
+const updDl = () => { $('dl').disabled = !doc || !$('reviewed').checked; };
+$('reviewed').onchange = updDl;
+$('other').onclick = () => { $('reviewed').checked=false; doc=null; S.custom=[]; S.exc.clear(); $('view').hidden=true; $('bar').hidden=true; drop.hidden=false; $('notes').innerHTML=''; $('dl').disabled=true; chips(); };
 
 const OOXML = {
-  docx:{ns:'http://schemas.openxmlformats.org/wordprocessingml/2006/main', p:'p', t:['t','delText'], parts:/^word\/(document|header\d*|footer\d*|footnotes|endnotes|comments)\.xml$/, label:n=>n.includes('header')?'Sidhuvud':n.includes('footer')?'Sidfot':n.includes('comments')?'Kommentarer':n.includes('notes')?'Fotnoter':''},
-  pptx:{ns:'http://schemas.openxmlformats.org/drawingml/2006/main', p:'p', t:['t'], parts:/^ppt\/(slides\/slide\d+|notesSlides\/notesSlide\d+)\.xml$/, label:n=>(n.includes('notes')?'Anteckningar bild ':'Bild ')+n.match(/(\d+)\.xml$/)[1]},
-  xlsx:{ns:'http://schemas.openxmlformats.org/spreadsheetml/2006/main', p:'si', t:['t'], parts:/^xl\/(sharedStrings|worksheets\/sheet\d+)\.xml$/, label:n=>n.includes('sheet')?'Blad '+n.match(/(\d+)\.xml$/)[1]:'Celltexter'},
+  docx:{ns:'http://schemas.openxmlformats.org/wordprocessingml/2006/main', p:['p'], t:['t','delText'], parts:/^word\/(document|header\d*|footer\d*|footnotes|endnotes|comments)\.xml$/,
+    extra:/^word\/_rels\/[^/]+\.rels$/, label:n=>n.includes('header')?'Sidhuvud':n.includes('footer')?'Sidfot':n.includes('comments')?'Kommentarer':n.includes('notes')?'Fotnoter':''},
+  pptx:{ns:'http://schemas.openxmlformats.org/drawingml/2006/main', p:['p'], t:['t'], parts:/^ppt\/(slides\/slide\d+|notesSlides\/notesSlide\d+|comments\/modernComment[^/]*)\.xml$/,
+    extra:/^ppt\/(slides\/_rels\/[^/]+\.rels|comments\/comment\d+\.xml)$/, label:n=>n.includes('omment')?'Kommentarer':(n.includes('notes')?'Anteckningar bild ':'Bild ')+n.match(/(\d+)\.xml$/)[1]},
+  xlsx:{ns:'http://schemas.openxmlformats.org/spreadsheetml/2006/main', p:['si','is','text'], t:['t'], parts:/^xl\/(sharedStrings|worksheets\/sheet\d+|comments\d+|comments\/[^/]+)\.xml$/,
+    extra:/^xl\/(workbook\.xml|worksheets\/_rels\/[^/]+\.rels|drawings\/drawing\d+\.xml|threadedComments\/[^/]+\.xml)$/, label:n=>n.includes('comments')?'Kommentarer':n.includes('sheet')?'Blad '+n.match(/(\d+)\.xml$/)[1]:'Celltexter'},
 };
+const HIDDEN_LABEL = 'Dolda uppgifter i filen: länkar, alternativtext, bladnamn och kommentarer';
+const safeDecode = s => { try { return decodeURIComponent(s); } catch { return s; } };
 const IMG = /\.(png|jpe?g|webp|gif|bmp)$/i;
 const TXT = /\.(txt|csv|md|json|html?|xml)$/i;
 
 async function load(file){
   const name = file.name, ext = (name.match(/\.(\w+)$/)||[])[1]?.toLowerCase() || '';
-  S.custom=[]; S.exc.clear(); chips();
+  S.custom=[]; S.exc.clear(); chips(); $('reviewed').checked = false; $('outName').value = ''; updDl();
   $('fname').textContent = name; $('notes').innerHTML = '';
   drop.hidden = true; $('bar').hidden = false; $('view').hidden = false;
   $('view').innerHTML = '<p class="hint">Läser filen…</p>';
@@ -274,7 +288,7 @@ async function load(file){
     else if (/^(doc|ppt|xls|odt|rtf|pages)$/.test(ext)) throw new Error('Det här filformatet kan inte läsas. Öppna filen och spara den som .docx, .pptx, .xlsx eller PDF först.');
     else throw new Error('Okänt filformat.');
     doc.name = name; doc.ext = ext;
-    notes(); refresh(); $('dl').disabled = false;
+    notes(); refresh(); updDl();
   } catch(err){ $('view').innerHTML = `<p class="note">Kunde inte läsa filen: ${esc(err.message||String(err))}</p>`; doc = null; }
 }
 function notes(){
@@ -298,16 +312,31 @@ async function parseOoxml(zip, ext){
     const label = cfg.label(n); if (label) paras.push({part:label});
     const groups = new Map();
     for (const tag of cfg.t) for (const t of d.getElementsByTagNameNS(cfg.ns, tag)){
-      let p = t.parentNode; while (p && !(p.localName===cfg.p && p.namespaceURI===cfg.ns)) p = p.parentNode;
+      let p = t.parentNode; while (p && !(cfg.p.includes(p.localName) && p.namespaceURI===cfg.ns)) p = p.parentNode;
       if (!p) continue; if (!groups.has(p)) groups.set(p, []); groups.get(p).push(t);
     }
     const ordered = [...groups.entries()].sort((a,b)=> a[1][0].compareDocumentPosition(b[1][0]) & 2 ? 1 : -1);
     for (const [, ts] of ordered) paras.push({text:ts.map(t=>t.textContent).join(''), nodes:ts});
     if (ext==='xlsx' && n.includes('worksheets')) for (const c of d.getElementsByTagNameNS(cfg.ns,'c')){
       const v = c.getElementsByTagNameNS(cfg.ns,'v')[0];
-      if (!c.getAttribute('t') && v && !c.getElementsByTagNameNS(cfg.ns,'f').length) paras.push({text:v.textContent, numCell:c, hidden:true});
+      if ((c.getAttribute('t')||'n')==='n' && v && !c.getElementsByTagNameNS(cfg.ns,'f').length) paras.push({text:v.textContent, numCell:c, hidden:true});
     }
   }
+  // Dolda texter: länkadresser, alternativtext, fältkoder, bladnamn, kommentarer
+  for (const n of Object.keys(zip.files).filter(n=>cfg.extra.test(n)).sort()){
+    const xml = await zip.file(n).async('string');
+    docs.push({n, d:new DOMParser().parseFromString(xml,'application/xml'), xml});
+  }
+  const hid = [];
+  for (const {n, d} of docs) for (const el of d.getElementsByTagName('*')){
+    const ln = el.localName;
+    if (ln==='docPr' || ln==='cNvPr') for (const a of ['descr','title']){ const v = el.getAttribute(a); if (v) hid.push({text:v, tag:'Alternativtext', set:x=>el.setAttribute(a,x)}); }
+    else if (ln==='Relationship' && el.getAttribute('TargetMode')==='External'){ const v = el.getAttribute('Target')||''; hid.push({text:safeDecode(v), tag:'Länk', set:x=>el.setAttribute('Target', encodeURI(x))}); }
+    else if (ln==='instrText' && el.textContent.trim()) hid.push({text:el.textContent, tag:'Fältkod', set:x=>el.textContent=x});
+    else if (ln==='sheet' && n==='xl/workbook.xml') hid.push({text:el.getAttribute('name')||'', tag:'Bladnamn', sheet:el});
+    else if (ln==='text' && !el.children.length && /threadedComments|^ppt\/comments\//.test(n) && el.textContent.trim()) hid.push({text:el.textContent, tag:'Kommentar', set:x=>el.textContent=x});
+  }
+  if (hid.length){ paras.push({part:HIDDEN_LABEL}); for (const h of hid) paras.push({text:h.text, tag:h.tag, hiddenItem:h}); }
   return {docs, paras};
 }
 async function loadOoxml(file, ext){
@@ -318,7 +347,7 @@ async function loadOoxml(file, ext){
 
 /* PDF och bilder */
 async function loadPdf(file){
-  const pdf = await pdfjsLib.getDocument({data: new Uint8Array(await file.arrayBuffer())}).promise;
+  const pdf = await pdfjsLib.getDocument({data: new Uint8Array(await file.arrayBuffer()), isEvalSupported:false}).promise;
   const pages = [], mc = document.createElement('canvas').getContext('2d');
   for (let i=1;i<=pdf.numPages;i++){
     const page = await pdf.getPage(i), vp = page.getViewport({scale:1});
@@ -377,6 +406,7 @@ async function render(){
     if (!view.querySelector('.page')){ if (doc.building) return; doc.building = true; await buildPages(); doc.building = false; }
     doc.pages.forEach(pg=>{ pg.auto = pdfBoxes(pg); all.push(...pg.auto.map(b=>b.m)); drawOverlay(pg); });
     const seen = new Set(); counts(all.filter(m=>{const k=m.s+':'+m.text; if(seen.has(k))return false; seen.add(k); return true;}));
+    suggestName();
     $('total').textContent += doc.pages.some(p=>p.manual.length) ? ` + ${doc.pages.reduce((a,p)=>a+p.manual.length,0)} egna rutor` : '';
     return;
   }
@@ -389,10 +419,10 @@ async function render(){
     if (p.hidden && !ms.length) continue;
     let h = '', pos = 0;
     ms.forEach((m,j)=>{ h += esc(p.text.slice(pos,m.s)) + `<mark data-p="${i}" data-j="${j}" title="${esc(m.cat.label||'Eget ord')} – klicka för att inte maska">${esc(S.showRes ? repl(m) : m.text)}</mark>`; pos = m.e; });
-    html += `<p data-p="${i}">${h + esc(p.text.slice(pos))}</p>`;
+    html += `<p data-p="${i}">${p.tag ? `<span class="tag">${esc(p.tag)}: </span>` : ''}${h + esc(p.text.slice(pos))}</p>`;
   }
   view.innerHTML = `<div class="doc ${S.showRes?'result':''}">${html}</div>`;
-  counts(all);
+  counts(all); suggestName();
 }
 
 async function buildPages(){
@@ -465,6 +495,14 @@ $('view').addEventListener('click', e => {
   const p = doc.paras[+mk.dataset.p]; unmask(findMatches(p.text)[+mk.dataset.j]);
 });
 
+function suggestName(){
+  if (doc.nameSet) return; doc.nameSet = true;
+  const base = doc.name.replace(/\.[^.]+$/,'').replace(/[_.]+/g,' ').replace(/-/g,' ');
+  const m = maskText(base).replace(/█+|\[[^\]]*\]|Person [A-Z0-9]+/g,'X').trim().replace(/\s+/g,'-');
+  $('outName').value = (m || 'dokument') + '-maskerad';
+}
+const cleanName = s => s.replace(/[\\/:*?"<>|\u0000-\u001f]/g,'').replace(/\.[A-Za-z0-9]{2,4}$/,'').trim() || 'dokument-maskerad';
+
 /* ---------- Export ---------- */
 function applySegments(nodes, text){
   const ms = findMatches(text); if (!ms.length) return false;
@@ -488,6 +526,25 @@ async function exportOoxml(){
       const is = d.createElementNS(ns,'is'), t = d.createElementNS(ns,'t'); t.textContent = maskText(p.text); is.append(t); c.append(is); continue; }
     if (p.nodes) applySegments(p.nodes, p.text);
   }
+  // Dolda texter och bladnamn
+  const renames = [];
+  for (const p of paras){
+    const h = p.hiddenItem; if (!h) continue;
+    const v = maskText(p.text); if (v===p.text) continue;
+    if (h.sheet){ const nn = 'Maskerat blad ' + (renames.length+1); renames.push([p.text, nn]); h.sheet.setAttribute('name', nn); }
+    else h.set(v);
+  }
+  if (renames.length){
+    const reRef = renames.map(([o,nn])=>[new RegExp("'" + reEsc(o.replace(/'/g,"''")) + "'!|(?<![\\p{L}\\d_.'])" + reEsc(o) + '!', 'gu'), "'" + nn + "'!"]);
+    for (const {d} of docs) for (const el of d.getElementsByTagName('*')) if (el.localName==='f' || el.localName==='definedName')
+      for (const [re,to] of reRef) el.textContent = el.textContent.replace(re, to);
+    if (zip.file('docProps/app.xml')){ let a = await zip.file('docProps/app.xml').async('string');
+      for (const [o,nn] of renames) a = a.split('>'+esc(o)+'<').join('>'+nn+'<'); zip.file('docProps/app.xml', a); }
+  }
+  // Miniatyrbilden visar första sidan omaskerad: ta alltid bort den
+  for (const f of Object.keys(zip.files)) if (/^docProps\/thumbnail\.\w+$/i.test(f)) zip.remove(f);
+  if (zip.file('_rels/.rels')){ const r = await zip.file('_rels/.rels').async('string');
+    zip.file('_rels/.rels', r.replace(/<Relationship\b[^>]*Target="\/?docProps\/thumbnail[^"]*"[^>]*\/>/gi,'')); }
   for (const {n,d,xml} of docs){
     if (S.meta) for (const el of d.getElementsByTagName('*')) for (const at of [...el.attributes]) if (/^(author|initials)$/.test(at.localName)) at.value = '';
     let out = new XMLSerializer().serializeToString(d);
@@ -500,8 +557,14 @@ async function exportOoxml(){
       c = c.replace(/<(dc:creator|cp:lastModifiedBy|dc:title|dc:subject|cp:keywords|dc:description)>[\s\S]*?<\/\1>/g,'<$1></$1>');
       zip.file('docProps/core.xml', c);
     }
-    for (const f of Object.keys(zip.files)) if (/^(word\/people\.xml|ppt\/commentAuthors\.xml)$/.test(f)) {
-      let c = await zip.file(f).async('string'); zip.file(f, c.replace(/(name|w15:author|initials)="[^"]*"/g,'$1=""')); }
+    for (const f of Object.keys(zip.files)) if (/^(word\/people\.xml|ppt\/commentAuthors\.xml|ppt\/authors\.xml|xl\/persons\/[^/]+\.xml)$/.test(f)) {
+      let c = await zip.file(f).async('string'); zip.file(f, c.replace(/\b(name|w15:author|author|initials|displayName|userId)="[^"]*"/g,'$1=""')); }
+    for (const f of Object.keys(zip.files)) if (/^xl\/(comments\d+|comments\/[^/]+)\.xml$/.test(f)) {
+      let c = await zip.file(f).async('string'); zip.file(f, c.replace(/<author>[\s\S]*?<\/author>/g,'<author></author>')); }
+    if (zip.file('docProps/app.xml')){ let a = await zip.file('docProps/app.xml').async('string');
+      zip.file('docProps/app.xml', a.replace(/<(Company|Manager|HyperlinkBase)>[\s\S]*?<\/\1>/g,'<$1></$1>')); }
+    if (zip.file('docProps/custom.xml')){ let c = await zip.file('docProps/custom.xml').async('string');
+      zip.file('docProps/custom.xml', c.replace(/(<vt:(?:lpwstr|lpstr)>)[\s\S]*?(<\/vt:(?:lpwstr|lpstr)>)/g,'$1$2')); }
   }
   return zip.generateAsync({type:'blob', compression:'DEFLATE'});
 }
@@ -549,7 +612,7 @@ async function save(name, blob){
 $('dl').onclick = async () => {
   if (!doc) return; const btn = $('dl'), old = btn.textContent; btn.disabled = true;
   try {
-    const base = doc.name.replace(/\.[^.]+$/,'') + '-maskerad';
+    const base = cleanName($('outName').value);
     if (doc.kind==='ooxml'){ btn.textContent='Skapar fil…'; await save(base+'.'+doc.ext, await exportOoxml()); }
     else if (doc.kind==='text'){ ctx = buildCtx(doc.paras.map(p=>p.text)); pseudo = new Map();
       await save(base+'.'+(['txt','csv','md','json'].includes(doc.ext)?doc.ext:'txt'), new Blob([doc.paras.map(p=>maskText(p.text)).join('\n')],{type:'text/plain'})); }
@@ -563,7 +626,7 @@ $('dl').onclick = async () => {
     }
     render();
   } catch(e){ toast('Något gick fel: ' + (e.message||e)); }
-  btn.textContent = old; btn.disabled = false;
+  btn.textContent = old; updDl();
 };
 }
 </script>
