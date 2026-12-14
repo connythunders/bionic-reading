@@ -2,6 +2,13 @@
 <html lang="sv">
 <head>
 <meta charset="utf-8">
+<script>
+/* Säkerhetsregel: webbläsaren får inte skicka något från sidan, inte ens om ett bibliotek skulle försöka.
+   Läggs inte till i Claude-förhandsvisningen, som har en egen regel. */
+if (!/claude|anthropic/i.test(location.hostname)) document.write('<meta http-equiv="Content-Security-Policy" content="' +
+  "default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; " +
+  "worker-src 'self' blob:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; manifest-src 'none'" + '">');
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Maskera dokument</title>
 <meta name="claude:search" content="Verktyg som maskerar personuppgifter i dokument direkt i webbläsaren. Man laddar upp PDF, Word, PowerPoint, Excel, text eller bilder, ser förslag på personnummer, namn, e-post, telefon och adresser markerade, klickar för att lägga till eller ta bort maskningar och laddar ner en maskerad kopia. Ser ut som ett skrivbord med svarta censurstreck på vitt papper. Kallas också anonymisering, avidentifiering eller redigering av känsliga uppgifter.">
@@ -19,7 +26,7 @@ h1{font-size:clamp(30px,4vw,44px);line-height:1.05;margin:0 0 6px;text-wrap:bala
 h2{font-size:17px;margin:0 0 8px}
 header{padding:28px max(4vw,16px) 8px;display:flex;flex-wrap:wrap;gap:12px 28px;align-items:end;justify-content:space-between}
 header p{margin:0;color:var(--mute);max-width:62ch}
-.lock{display:inline-flex;gap:8px;align-items:center;border:1.5px solid var(--ok);color:var(--ok);border-radius:999px;padding:6px 14px;font-size:14px;font-weight:600}
+.lock{text-decoration:none;display:inline-flex;gap:8px;align-items:center;border:1.5px solid var(--ok);color:var(--ok);border-radius:999px;padding:6px 14px;font-size:14px;font-weight:600}
 main{display:grid;grid-template-columns:320px minmax(0,1fr);gap:20px;padding:16px max(4vw,16px) 40px;max-width:1500px;margin:0 auto}
 aside{display:flex;flex-direction:column;gap:14px}
 .box{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:16px}
@@ -66,6 +73,13 @@ mark:hover{outline:2px solid var(--red)}
 .seg input{position:absolute;opacity:0}
 .seg label:has(input:checked){background:var(--ink);color:var(--paper)}
 .seg label:has(input:focus-visible){outline:3px solid var(--red);outline-offset:-3px}
+.info{max-width:1500px;margin:0 auto;padding:8px max(4vw,16px) 28px}
+.info h2{font-size:clamp(22px,2.6vw,28px);margin:0 0 14px}
+.info .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:14px}
+.info .cols>div{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.info h3{font-size:16px;margin:0 0 6px}
+.info ul{margin:0;padding-left:1.1em}.info li{margin:0 0 6px;max-width:70ch}
+footer a{color:inherit}
 footer{padding:0 max(4vw,16px) 30px;color:var(--mute);font-size:13px;max-width:1500px;margin:0 auto}
 @media(max-width:900px){main{grid-template-columns:1fr}aside{order:2}.view{max-height:none}}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
@@ -77,7 +91,7 @@ footer{padding:0 max(4vw,16px) 30px;color:var(--mute);font-size:13px;max-width:1
     <h1>Maskera dokument</h1>
     <p>Dölj personnummer, namn, e-post, telefonnummer och adresser i PDF, Word, PowerPoint, Excel, text och bilder. Granska förslagen, klicka för att ändra och ladda ner en maskerad kopia.</p>
   </div>
-  <span class="lock" title="Filen läses och bearbetas i din webbläsare och skickas aldrig någonstans.">&#128274; Allt stannar på din dator</span>
+  <a href="#om" class="lock" title="Filen läses och bearbetas i din webbläsare och skickas aldrig någonstans. Läs mer.">&#128274; Allt stannar på din dator</a>
 </header>
 
 <main>
@@ -137,7 +151,45 @@ footer{padding:0 max(4vw,16px) 30px;color:var(--mute);font-size:13px;max-width:1
     <div class="view" id="view" hidden></div>
   </section>
 </main>
-<footer>Kontrollera alltid resultatet innan du delar det. Automatisk igenkänning hittar inte allt – särskilt namn kan missas. Inget sparas: när du stänger fliken är allt borta.</footer>
+<section class="info" id="om" aria-labelledby="omRubrik">
+  <h2 id="omRubrik">Om dataskydd och säkerhet</h2>
+  <div class="cols">
+    <div>
+      <h3>Det här händer med din fil</h3>
+      <ul>
+        <li>Filen läses av din egen webbläsare. Den laddas inte upp och skickas inte till någon server, AI-tjänst eller statistiktjänst.</li>
+        <li>Sidan har en säkerhetsregel som gör att webbläsaren spärrar alla anrop utåt, även om någon del av koden skulle försöka skicka något.</li>
+        <li>Inget sparas i webbläsaren. När du stänger fliken är allt borta. Den maskerade filen hamnar i mappen Hämtade filer.</li>
+        <li>Webbhotellet som levererar sidan sparar, som alla webbplatser, tekniska loggar om besöket (IP-adress, tid och webbläsare). Dina dokument och det du skriver finns aldrig i loggarna.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Det här maskas – och det här kan missas</h3>
+      <ul>
+        <li>Personnummer, e-post, telefonnummer, adresser, namn och egna ord, i löptext och i dolda delar: länkar, alternativtext, kommentarer, sidhuvuden, bladnamn, diagram, pivottabeller och ifyllda PDF-formulär.</li>
+        <li>Metadata som författare tas bort. Miniatyrbilder och inbäddade objekt tas bort helt.</li>
+        <li><strong>Kan missas:</strong> ovanliga namn och smeknamn, text i bilder och inskannade sidor, och uppgifter som pekar ut någon indirekt, till exempel klass, händelser eller diagnoser.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Ditt ansvar</h3>
+      <ul>
+        <li><strong>Maskerat är inte samma sak som anonymt.</strong> Pseudonymer som ”Person A” räknas fortfarande som personuppgifter enligt GDPR. Läs alltid igenom resultatet innan du delar det.</li>
+        <li><strong>Allmänna handlingar:</strong> verktyget ersätter inte sekretessprövningen enligt offentlighets- och sekretesslagen. Det är myndigheten som beslutar vad som ska maskas när en handling lämnas ut.</li>
+        <li>Följ din skolas eller kommuns rutiner för känsliga uppgifter. Fråga dataskyddsombudet eller informationssäkerhetsansvarig om du är osäker på om verktyget får användas i tjänsten.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Tips för känsliga dokument</h3>
+      <ul>
+        <li>Använd ett privat fönster eller en webbläsarprofil utan tillägg. Webbläsartillägg kan läsa innehållet på sidor du har öppna.</li>
+        <li>Öppna den maskerade filen och kontrollera den innan du skickar den vidare.</li>
+        <li>Ta bort både originalet och den maskerade kopian från Hämtade filer om du använder en delad dator.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+<footer>Kontrollera alltid resultatet innan du delar det. Automatisk igenkänning hittar inte allt – särskilt namn kan missas. Inget sparas: när du stänger fliken är allt borta. <a href="#om">Om dataskydd och säkerhet</a></footer>
 <button class="pop" id="pop"></button>
 <div class="toast" id="toast" role="status"></div>
 
@@ -261,15 +313,41 @@ const updDl = () => { $('dl').disabled = !doc || !$('reviewed').checked; };
 $('reviewed').onchange = updDl;
 $('other').onclick = () => { $('reviewed').checked=false; doc=null; S.custom=[]; S.exc.clear(); $('view').hidden=true; $('bar').hidden=true; drop.hidden=false; $('notes').innerHTML=''; $('dl').disabled=true; chips(); };
 
+const NS = {w:'http://schemas.openxmlformats.org/wordprocessingml/2006/main', a:'http://schemas.openxmlformats.org/drawingml/2006/main',
+  s:'http://schemas.openxmlformats.org/spreadsheetml/2006/main', c:'http://schemas.openxmlformats.org/drawingml/2006/chart',
+  r:'http://schemas.openxmlformats.org/officeDocument/2006/relationships'};
+// Textstycken: [namnrymd, styckeselement, textelement]
+const SPECS = [[NS.w,['p'],['t','delText']], [NS.a,['p'],['t']], [NS.s,['si','is','text'],['t']]];
+const CUSTOMXML = /^customXml\/item\d+\.xml$/;
 const OOXML = {
-  docx:{ns:'http://schemas.openxmlformats.org/wordprocessingml/2006/main', p:['p'], t:['t','delText'], parts:/^word\/(document|header\d*|footer\d*|footnotes|endnotes|comments)\.xml$/,
-    extra:/^word\/_rels\/[^/]+\.rels$/, label:n=>n.includes('header')?'Sidhuvud':n.includes('footer')?'Sidfot':n.includes('comments')?'Kommentarer':n.includes('notes')?'Fotnoter':''},
-  pptx:{ns:'http://schemas.openxmlformats.org/drawingml/2006/main', p:['p'], t:['t'], parts:/^ppt\/(slides\/slide\d+|notesSlides\/notesSlide\d+|comments\/modernComment[^/]*)\.xml$/,
-    extra:/^ppt\/(slides\/_rels\/[^/]+\.rels|comments\/comment\d+\.xml)$/, label:n=>n.includes('omment')?'Kommentarer':(n.includes('notes')?'Anteckningar bild ':'Bild ')+n.match(/(\d+)\.xml$/)[1]},
-  xlsx:{ns:'http://schemas.openxmlformats.org/spreadsheetml/2006/main', p:['si','is','text'], t:['t'], parts:/^xl\/(sharedStrings|worksheets\/sheet\d+|comments\d+|comments\/[^/]+)\.xml$/,
-    extra:/^xl\/(workbook\.xml|worksheets\/_rels\/[^/]+\.rels|drawings\/drawing\d+\.xml|threadedComments\/[^/]+\.xml)$/, label:n=>n.includes('comments')?'Kommentarer':n.includes('sheet')?'Blad '+n.match(/(\d+)\.xml$/)[1]:'Celltexter'},
+  docx:[/^word\/(document|header\d*|footer\d*|footnotes|endnotes|comments)\.xml$/, /^word\/glossary\/document\.xml$/, /^word\/diagrams\/(data|drawing)\d*\.xml$/,
+        /^word\/charts\/chart\d+\.xml$/, /^word\/_rels\/[^/]+\.rels$/, CUSTOMXML],
+  pptx:[/^ppt\/slides\/slide\d+\.xml$/, /^ppt\/notesSlides\/notesSlide\d+\.xml$/, /^ppt\/(slideLayouts|slideMasters|notesMasters|handoutMasters)\/[^/]+\.xml$/,
+        /^ppt\/comments\/[^/]+\.xml$/, /^ppt\/diagrams\/(data|drawing)\d*\.xml$/, /^ppt\/charts\/chart\d+\.xml$/, /^ppt\/slides\/_rels\/[^/]+\.rels$/, CUSTOMXML],
+  xlsx:[/^xl\/sharedStrings\.xml$/, /^xl\/worksheets\/sheet\d+\.xml$/, /^xl\/(comments\d+|comments\/[^/]+)\.xml$/, /^xl\/workbook\.xml$/,
+        /^xl\/worksheets\/_rels\/[^/]+\.rels$/, /^xl\/drawings\/drawing\d+\.xml$/, /^xl\/threadedComments\/[^/]+\.xml$/, /^xl\/charts\/chart\d+\.xml$/,
+        /^xl\/pivotCache\/pivotCacheDefinition\d+\.xml$/, CUSTOMXML],
 };
-const HIDDEN_LABEL = 'Dolda uppgifter i filen: länkar, alternativtext, bladnamn och kommentarer';
+// Rubrik i förhandsvisningen; quiet = visas bara om något hittas
+function partInfo(n){
+  const num = (n.match(/(\d+)\.xml$/)||[])[1];
+  if (/^word\/document\.xml$/.test(n)) return {label:''};
+  if (/header/.test(n)) return {label:'Sidhuvud'};
+  if (/footer/.test(n)) return {label:'Sidfot'};
+  if (/(foot|end)notes/.test(n)) return {label:'Fotnoter'};
+  if (/omment/.test(n)) return {label:'Kommentarer'};
+  if (/glossary/.test(n)) return {label:'Byggblock', quiet:true};
+  if (/diagrams\//.test(n)) return {label:'SmartArt'};
+  if (/charts\//.test(n)) return {label:'Diagram', quiet:true};
+  if (/slides\/slide\d/.test(n)) return {label:'Bild ' + num};
+  if (/notesSlide\d/.test(n)) return {label:'Anteckningar bild ' + num};
+  if (/(slideLayouts|slideMasters|notesMasters|handoutMasters)\//.test(n)) return {label:'Mallar och layouter', quiet:true};
+  if (/sharedStrings/.test(n)) return {label:'Celltexter'};
+  if (/worksheets\/sheet\d/.test(n)) return {label:'Blad ' + num};
+  if (/drawings\//.test(n)) return {label:'Ritobjekt'};
+  return {label:'', quiet:true};
+}
+const HIDDEN_LABEL = 'Dolda uppgifter i filen: länkar, alternativtext, bladnamn, kommentarer m.m.';
 const safeDecode = s => { try { return decodeURIComponent(s); } catch { return s; } };
 const IMG = /\.(png|jpe?g|webp|gif|bmp)$/i;
 const TXT = /\.(txt|csv|md|json|html?|xml)$/i;
@@ -292,57 +370,74 @@ async function load(file){
   } catch(err){ $('view').innerHTML = `<p class="note">Kunde inte läsa filen: ${esc(err.message||String(err))}</p>`; doc = null; }
 }
 function notes(){
-  const N = {docx:'Bilder i Word-filen maskeras inte. Formateringen behålls.', pptx:'Bilder i presentationen maskeras inte.', xlsx:'Siffror som lagras som tal (t.ex. personnummer utan bindestreck) kontrolleras också. Bilder och diagram maskeras inte.',
+  const N = {docx:'Formateringen behålls. Text i bilder maskeras inte.', pptx:'Text i bilder maskeras inte.', xlsx:'Personnummer som lagras som tal kontrolleras också.',
     pdf:'Den maskerade PDF:en sparas som bilder av sidorna, så att den dolda texten verkligen försvinner. Texten går då inte att markera. Dra med musen för att rita egna svarta rutor.',
     img:'Dra med musen över det du vill dölja. Klicka på en ruta för att ta bort den.'};
-  let n = N[doc.kind==='ooxml'?doc.ext:doc.kind] || '';
-  if (doc.kind==='pdf' && !doc.pages.some(p=>p.items.length)) n = 'PDF:en verkar vara inskannad och saknar text, så inget kan hittas automatiskt. Dra med musen för att rita svarta rutor över det som ska döljas.';
-  $('notes').innerHTML = n ? `<p class="note" style="margin-top:12px">${esc(n)}</p>` : '';
+  const list = [N[doc.kind==='ooxml'?doc.ext:doc.kind] || ''];
+  if (doc.kind==='pdf' && !doc.pages.some(p=>p.items.length)) list[0] = 'PDF:en verkar vara inskannad och saknar text, så inget kan hittas automatiskt. Dra med musen för att rita svarta rutor över det som ska döljas.';
+  if (doc.kind==='pdf' && doc.pages.some(p=>p.items.some(i=>i.field))) list.push('PDF:en har ifyllda formulärfält. De kontrolleras och maskas som hela fält.');
+  if (doc.pivots) list.push('Pivottabellernas sparade kopia av data tas bort. Excel bygger upp dem igen från de maskerade cellerna när filen öppnas.');
+  if (doc.media) list.push(`Filen innehåller ${doc.media} ${doc.media===1?'bild':'bilder'}. Text i bilder hittas inte – kontrollera dem själv.`);
+  if (doc.embeds) list.push(`Filen innehåller ${doc.embeds===1?'ett inbäddat objekt':doc.embeds+' inbäddade objekt'}, t.ex. ett kalkylblad i ett dokument eller källdata till ett diagram. Sådant kan inte maskas och tas därför bort i den nedladdade filen. Diagram behåller sina värden.`);
+  $('notes').innerHTML = list.filter(Boolean).map(n=>`<p class="note" style="margin-top:12px">${esc(n)}</p>`).join('');
 }
 
 /* OOXML (Word, PowerPoint, Excel) */
+function parseXml(n, xml){
+  const d = new DOMParser().parseFromString(xml,'application/xml');
+  if (d.getElementsByTagName('parsererror').length) throw new Error(`Filen är skadad och kan inte maskas säkert (delen ${n} går inte att läsa). Öppna den i Office, spara en ny kopia och försök igen.`);
+  return d;
+}
 async function parseOoxml(zip, ext){
-  const cfg = OOXML[ext], docs = [], paras = [];
-  const names = Object.keys(zip.files).filter(n=>cfg.parts.test(n)).sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
-  if (ext==='docx') names.sort((a,b)=>(b==='word/document.xml')-(a==='word/document.xml'));
+  const docs = [], paras = [], hid = [];
+  const names = Object.keys(zip.files).filter(n=>OOXML[ext].some(re=>re.test(n))).sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
+  const rank = n => /^word\/document\.xml$|^ppt\/slides\/slide\d|^xl\/(sharedStrings|worksheets)/.test(n) ? 0 : /notesSlide/.test(n) ? 1 : 2;
+  names.sort((a,b)=>rank(a)-rank(b));
+  let lastLabel = null;
   for (const n of names){
-    const xml = await zip.file(n).async('string');
-    const d = new DOMParser().parseFromString(xml,'application/xml');
+    const xml = await zip.file(n).async('string'), d = parseXml(n, xml);
     docs.push({n, d, xml});
-    const label = cfg.label(n); if (label) paras.push({part:label});
-    const groups = new Map();
-    for (const tag of cfg.t) for (const t of d.getElementsByTagNameNS(cfg.ns, tag)){
-      let p = t.parentNode; while (p && !(cfg.p.includes(p.localName) && p.namespaceURI===cfg.ns)) p = p.parentNode;
+    const info = partInfo(n), groups = new Map();
+    for (const [ns, pt, tt] of SPECS) for (const tag of tt) for (const t of d.getElementsByTagNameNS(ns, tag)){
+      let p = t.parentNode; while (p && !(pt.includes(p.localName) && p.namespaceURI===ns)) p = p.parentNode;
       if (!p) continue; if (!groups.has(p)) groups.set(p, []); groups.get(p).push(t);
     }
     const ordered = [...groups.entries()].sort((a,b)=> a[1][0].compareDocumentPosition(b[1][0]) & 2 ? 1 : -1);
-    for (const [, ts] of ordered) paras.push({text:ts.map(t=>t.textContent).join(''), nodes:ts});
-    if (ext==='xlsx' && n.includes('worksheets')) for (const c of d.getElementsByTagNameNS(cfg.ns,'c')){
-      const v = c.getElementsByTagNameNS(cfg.ns,'v')[0];
-      if ((c.getAttribute('t')||'n')==='n' && v && !c.getElementsByTagNameNS(cfg.ns,'f').length) paras.push({text:v.textContent, numCell:c, hidden:true});
+    if (ordered.length && info.label && info.label!==lastLabel && !info.quiet){ paras.push({part:info.label}); lastLabel = info.label; }
+    for (const [, ts] of ordered) paras.push({text:ts.map(t=>t.textContent).join(''), nodes:ts, hidden:!!info.quiet, tag:info.quiet?info.label:''});
+    if (/worksheets\/sheet/.test(n)) for (const c of d.getElementsByTagNameNS(NS.s,'c')){
+      const v = c.getElementsByTagNameNS(NS.s,'v')[0], t = c.getAttribute('t')||'n', f = c.getElementsByTagNameNS(NS.s,'f').length;
+      if (!v) continue;
+      if (t==='n' && !f) paras.push({text:v.textContent, numCell:c, hidden:true});
+      else if (t==='str') hid.push({text:v.textContent, tag:'Uträknad cell', quiet:true, set:x=>v.textContent=x});
+    }
+    // Dolda texter
+    const add = (text, tag, set, quiet) => { if (text && text.trim()) hid.push({text, tag, set, quiet}); };
+    for (const el of d.getElementsByTagName('*')){
+      const ln = el.localName;
+      if (ln==='docPr' || ln==='cNvPr') for (const a of ['descr','title']) add(el.getAttribute(a), 'Alternativtext', x=>el.setAttribute(a,x));
+      else if (ln==='Relationship' && el.getAttribute('TargetMode')==='External') add(safeDecode(el.getAttribute('Target')||''), 'Länk', x=>el.setAttribute('Target', encodeURI(x)));
+      else if (ln==='instrText') add(el.textContent, 'Fältkod', x=>el.textContent=x, true);
+      else if (ln==='sheet' && n==='xl/workbook.xml'){ const v = el.getAttribute('name')||''; if (v) hid.push({text:v, tag:'Bladnamn', sheet:el}); }
+      else if (ln==='text' && !el.children.length && /threadedComments|^ppt\/comments\//.test(n)) add(el.textContent, 'Kommentar', x=>el.textContent=x);
+      else if (/^(odd|even|first)(Header|Footer)$/.test(ln) && el.namespaceURI===NS.s) add(el.textContent, 'Sidhuvud/sidfot', x=>el.textContent=x);
+      else if (ln==='v' && el.namespaceURI===NS.c) add(el.textContent, 'Diagramdata', x=>el.textContent=x, true);
+      else if (/pivotCacheDefinition/.test(n) && el.namespaceURI===NS.s && (ln==='s' || ln==='n') && el.hasAttribute('v'))
+        add(el.getAttribute('v'), 'Pivottabell', ln==='s' ? x=>el.setAttribute('v',x) : ()=>el.setAttribute('v','0'), true);
+      else if (CUSTOMXML.test(n) && !el.children.length) add(el.textContent, 'Kopplad data', x=>el.textContent=x, true);
     }
   }
-  // Dolda texter: länkadresser, alternativtext, fältkoder, bladnamn, kommentarer
-  for (const n of Object.keys(zip.files).filter(n=>cfg.extra.test(n)).sort()){
-    const xml = await zip.file(n).async('string');
-    docs.push({n, d:new DOMParser().parseFromString(xml,'application/xml'), xml});
-  }
-  const hid = [];
-  for (const {n, d} of docs) for (const el of d.getElementsByTagName('*')){
-    const ln = el.localName;
-    if (ln==='docPr' || ln==='cNvPr') for (const a of ['descr','title']){ const v = el.getAttribute(a); if (v) hid.push({text:v, tag:'Alternativtext', set:x=>el.setAttribute(a,x)}); }
-    else if (ln==='Relationship' && el.getAttribute('TargetMode')==='External'){ const v = el.getAttribute('Target')||''; hid.push({text:safeDecode(v), tag:'Länk', set:x=>el.setAttribute('Target', encodeURI(x))}); }
-    else if (ln==='instrText' && el.textContent.trim()) hid.push({text:el.textContent, tag:'Fältkod', set:x=>el.textContent=x});
-    else if (ln==='sheet' && n==='xl/workbook.xml') hid.push({text:el.getAttribute('name')||'', tag:'Bladnamn', sheet:el});
-    else if (ln==='text' && !el.children.length && /threadedComments|^ppt\/comments\//.test(n) && el.textContent.trim()) hid.push({text:el.textContent, tag:'Kommentar', set:x=>el.textContent=x});
-  }
-  if (hid.length){ paras.push({part:HIDDEN_LABEL}); for (const h of hid) paras.push({text:h.text, tag:h.tag, hiddenItem:h}); }
+  if (hid.length){ paras.push({part:HIDDEN_LABEL}); for (const h of hid) paras.push({text:h.text, tag:h.tag, hiddenItem:h, hidden:!!h.quiet}); }
   return {docs, paras};
 }
 async function loadOoxml(file, ext){
   const zip = await JSZip.loadAsync(await file.arrayBuffer());
   const {paras} = await parseOoxml(zip, ext);
-  return {kind:'ooxml', zip, paras};
+  const files = Object.keys(zip.files).filter(n=>!zip.files[n].dir);
+  return {kind:'ooxml', zip, paras,
+    media: files.filter(n=>/^(word|ppt|xl)\/media\//.test(n)).length,
+    embeds: files.filter(n=>/^(word|ppt|xl)\/embeddings\//.test(n)).length,
+    pivots: files.filter(n=>/^xl\/pivotCache\/pivotCacheRecords/.test(n)).length};
 }
 
 /* PDF och bilder */
@@ -367,6 +462,15 @@ async function loadPdf(file){
     for (const it of items){ mc.font = `${Math.max(it.h/1.1,1)}px sans-serif`;
       for (const m of it.str.matchAll(/\S+/g)){ const w = m[0].replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu,''); if (w.length<2) continue;
         const x0 = it.at(m.index), x1 = it.at(m.index+m[0].length); words.push({x:x0,y:it.y,w:x1-x0,h:it.h,word:w}); } }
+    // Ifyllda formulärfält och textrutor ritas in i sidan men finns inte i textlagret
+    for (const a of await page.getAnnotations({intent:'display'})){
+      let v = (a.fieldType==='Tx' || a.fieldType==='Ch') ? a.fieldValue : a.subtype==='FreeText' ? (a.contentsObj && a.contentsObj.str) : '';
+      if (Array.isArray(v)) v = v.join(' ');
+      if (typeof v!=='string' || !v.trim() || !a.rect) continue;
+      const [x1,y1,x2,y2] = vp.convertToViewportRectangle(a.rect);
+      items.push({str:v, x:Math.min(x1,x2), y:Math.min(y1,y2), w:Math.abs(x2-x1), h:Math.abs(y2-y1), start:text.length, field:true});
+      text += v + '\n';
+    }
     pages.push({page, W:vp.width, H:vp.height, items, text, words, manual:[], auto:[]});
   }
   return {kind:'pdf', pdf, pages};
@@ -382,6 +486,7 @@ function pdfBoxes(pg){
     for (const it of pg.items){
       const a = Math.max(m.s, it.start), b = Math.min(m.e, it.start + it.str.length);
       if (a >= b) continue;
+      if (it.field){ out.push({x:it.x, y:it.y, w:it.w, h:it.h, m, label:r}); continue; }
       const x0 = it.at(a-it.start), x1 = it.at(b-it.start);
       out.push({x:x0-1, y:it.y, w:x1-x0+2, h:it.h, m, label:r});
     }
@@ -511,7 +616,7 @@ function applySegments(nodes, text){
     const s = n.textContent, a = off, b = off + s.length; let o = '';
     for (let k=a;k<b;k++){ const m = ms.find(m=>k>=m.s && k<m.e); if (!m) o += s[k-a]; else if (k===m.s) o += repl(m); }
     n.textContent = o; off = b;
-    if (n.localName==='t' && n.namespaceURI===OOXML.docx.ns) n.setAttributeNS('http://www.w3.org/XML/1998/namespace','xml:space','preserve');
+    if (n.localName==='t' && n.namespaceURI===NS.w) n.setAttributeNS('http://www.w3.org/XML/1998/namespace','xml:space','preserve');
   }
   return true;
 }
@@ -521,7 +626,7 @@ async function exportOoxml(){
   ctx = buildCtx(paras.filter(p=>p.text!=null).map(p=>p.text)); pseudo = new Map();
   for (const p of paras){
     if (p.numCell){ const ms = findMatches(p.text); if (!ms.length) continue;
-      const c = p.numCell, ns = OOXML.xlsx.ns, d = c.ownerDocument;
+      const c = p.numCell, ns = NS.s, d = c.ownerDocument;
       [...c.childNodes].forEach(x=>c.removeChild(x)); c.setAttribute('t','inlineStr');
       const is = d.createElementNS(ns,'is'), t = d.createElementNS(ns,'t'); t.textContent = maskText(p.text); is.append(t); c.append(is); continue; }
     if (p.nodes) applySegments(p.nodes, p.text);
@@ -541,8 +646,49 @@ async function exportOoxml(){
     if (zip.file('docProps/app.xml')){ let a = await zip.file('docProps/app.xml').async('string');
       for (const [o,nn] of renames) a = a.split('>'+esc(o)+'<').join('>'+nn+'<'); zip.file('docProps/app.xml', a); }
   }
+  // Innehållstyper hålls i takt med borttagna delar
+  let ct = zip.file('[Content_Types].xml') ? await zip.file('[Content_Types].xml').async('string') : null;
+  const dropPart = path => { zip.remove(path); if (ct) ct = ct.replace(new RegExp('<Override\\b[^>]*PartName="/' + reEsc(path) + '"[^>]*/>','g'),''); };
+  const docByName = new Map(docs.map(x=>[x.n, x.d]));
+  // Pivottabeller: ta bort den sparade kopian av källdata; Excel hämtar den på nytt från de maskerade cellerna
+  for (const f of Object.keys(zip.files)) if (/^xl\/pivotCache\/pivotCacheRecords\d+\.xml$/.test(f)) dropPart(f);
+  for (const f of Object.keys(zip.files)) if (/^xl\/pivotCache\/_rels\/pivotCacheDefinition\d+\.xml\.rels$/.test(f)){
+    const r = await zip.file(f).async('string'); zip.file(f, r.replace(/<Relationship\b[^>]*pivotCacheRecords[^>]*\/>/g,'')); }
+  for (const {n,d} of docs) if (/pivotCacheDefinition/.test(n)){ const root = d.documentElement; root.removeAttributeNS(NS.r,'id'); root.setAttribute('saveData','0'); root.setAttribute('refreshOnLoad','1'); }
+  // Inbäddade objekt kan inte maskas: ta bort dem och deras förhandsbilder
+  const STOP = /^(p|r|spTree|oleObjects|body|sheetData|worksheet|sld|tc|txbxContent)$/, BOX = /^(object|graphicFrame|AlternateContent|oleObject)$/;
+  const extraRels = new Map();
+  for (const n of Object.keys(zip.files).filter(f=>f.endsWith('.rels'))){
+    let d = docByName.get(n);
+    if (!d){ const x = await zip.file(n).async('string'); if (!/embeddings\//.test(x)) continue; d = parseXml(n, x); extraRels.set(n, {d, xml:x}); docByName.set(n, d); }
+    const part = docByName.get(n.replace(/_rels\/([^/]+)\.rels$/, '$1'));
+    const rels = [...d.getElementsByTagName('Relationship')], byId = new Map(rels.map(r=>[r.getAttribute('Id'), r]));
+    for (const rel of rels){
+      if (!/(^|\/)embeddings\//.test(rel.getAttribute('Target')||'') || !rel.parentNode) continue;
+      const id = rel.getAttribute('Id'); rel.remove();
+      if (!part) continue;
+      for (const el of [...part.getElementsByTagName('*')]){
+        if (el.getAttributeNS(NS.r,'id')!==id || !el.isConnected) continue;
+        let box = BOX.test(el.localName) ? el : null;
+        for (let a = el.parentNode; a && a.nodeType===1 && !STOP.test(a.localName); a = a.parentNode) if (BOX.test(a.localName)) box = a;
+        box = box || el;
+        for (const x of [box, ...box.getElementsByTagName('*')]) for (const at of [...x.attributes]) if (at.namespaceURI===NS.r || /^(id|embed|link)$/.test(at.localName) && at.prefix==='r'){
+          const r2 = byId.get(at.value); if (r2 && r2.parentNode) r2.remove(); }
+        const parent = box.parentNode; box.remove();
+        if (parent && parent.localName==='oleObjects' && !parent.children.length) parent.remove();
+      }
+    }
+  }
+  const resolve = (base, t) => { if (t.startsWith('/')) return t.slice(1); const out = []; for (const s of (base + t).split('/')){ if (s==='..') out.pop(); else if (s && s!=='.') out.push(s); } return out.join('/'); };
+  const used = new Set();
+  for (const f of Object.keys(zip.files).filter(f=>f.endsWith('.rels'))){
+    const rd = docByName.get(f) || parseXml(f, await zip.file(f).async('string')), base = f.replace(/_rels\/[^/]+\.rels$/,'');
+    for (const rel of rd.getElementsByTagName('Relationship')) if (rel.getAttribute('TargetMode')!=='External') used.add(resolve(base, rel.getAttribute('Target')||''));
+  }
+  for (const f of Object.keys(zip.files)) if (/^(word|ppt|xl)\/embeddings\//.test(f) || (/^(word|ppt|xl)\/media\//.test(f) && !used.has(f))) dropPart(f);
+  for (const [n, x] of extraRels) docs.push({n, d:x.d, xml:x.xml});
   // Miniatyrbilden visar första sidan omaskerad: ta alltid bort den
-  for (const f of Object.keys(zip.files)) if (/^docProps\/thumbnail\.\w+$/i.test(f)) zip.remove(f);
+  for (const f of Object.keys(zip.files)) if (/^docProps\/thumbnail\.\w+$/i.test(f)) dropPart(f);
   if (zip.file('_rels/.rels')){ const r = await zip.file('_rels/.rels').async('string');
     zip.file('_rels/.rels', r.replace(/<Relationship\b[^>]*Target="\/?docProps\/thumbnail[^"]*"[^>]*\/>/gi,'')); }
   for (const {n,d,xml} of docs){
@@ -566,6 +712,7 @@ async function exportOoxml(){
     if (zip.file('docProps/custom.xml')){ let c = await zip.file('docProps/custom.xml').async('string');
       zip.file('docProps/custom.xml', c.replace(/(<vt:(?:lpwstr|lpstr)>)[\s\S]*?(<\/vt:(?:lpwstr|lpstr)>)/g,'$1$2')); }
   }
+  if (ct) zip.file('[Content_Types].xml', ct);
   return zip.generateAsync({type:'blob', compression:'DEFLATE'});
 }
 async function pageJpeg(pg){
