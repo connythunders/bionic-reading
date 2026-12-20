@@ -30,8 +30,8 @@ button:focus-visible,input:focus-visible{outline:4px solid #fff;outline-offset:2
 #mic.on{animation:pulse 1s infinite}
 #mic[hidden]{display:none}
 @keyframes pulse{50%{box-shadow:0 0 0 12px #c8202f55}}
-.ljud{position:absolute;top:12px;right:12px;min-height:44px;font-size:15px;padding:0 14px;background:#ffffff22;color:#fff}
-@media(max-width:600px){.ljud{position:static;margin-top:6px}}
+.knappar{position:absolute;top:12px;right:12px;display:flex;gap:8px}.knappar button{min-height:44px;font-size:15px;padding:0 14px;background:#ffffff22;color:#fff}
+@media(max-width:600px){.knappar{position:static;justify-content:center;margin-top:6px}}
 .start{position:fixed;inset:0;z-index:10;display:grid;place-items:center;background:#0b1b3ae6;padding:20px;text-align:center}
 .start p{font-size:20px;max-width:30ch;margin:10px auto 24px}
 .start button{font-size:24px;padding:16px 34px;min-height:64px}
@@ -44,7 +44,7 @@ button:focus-visible,input:focus-visible{outline:4px solid #fff;outline-offset:2
 </head>
 <body>
 <canvas id="snow"></canvas>
-<header><h1>Prata med tomten</h1><button class="ljud" id="ljud" type="button">🔊 Ljud på</button></header>
+<header><h1>Prata med tomten</h1><div class="knappar"><button id="rost" type="button">🎅 Byt röst</button><button id="ljud" type="button">🔊 Ljud på</button></div></header>
 
 <div class="scene">
 <svg viewBox="0 0 400 300" role="img" aria-label="Tomten står framför en röd stuga i snön">
@@ -110,6 +110,9 @@ button:focus-visible,input:focus-visible{outline:4px solid #fff;outline-offset:2
 {
 const $ = id => document.getElementById(id);
 const chat = $('chat'), txt = $('txt'), mic = $('mic'), note = $('note'), mouth = $('mouth');
+const VOICES = ['buttery','rounded','airy','glassy','webblasare'];
+let voice = 'buttery';
+try{ const v = localStorage.getItem('tomteRost'); if(VOICES.includes(v)) voice = v; }catch(e){}
 let msgs = [], sound = true, sample = null, tts = null, dict = null, busy = false, talkTimer = null;
 
 const RULES = `Du är Tomten och pratar med ett litet barn (ungefär 3–10 år) på svenska.
@@ -143,8 +146,8 @@ function talking(on){
 
 async function say(text){
   if(!sound) return;
-  if(tts){
-    try{ talking(true); await tts.speak(text, {voice:'rounded', language:'sv', rate:0.88}); }
+  if(tts && voice !== 'webblasare'){
+    try{ talking(true); await tts.speak(text, {voice, language:'sv', rate:0.85}); }
     catch(e){}
     finally{ talking(false); }
     return;
@@ -152,7 +155,7 @@ async function say(text){
   if('speechSynthesis' in window){
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
-    u.lang = 'sv-SE'; u.pitch = 0.6; u.rate = 0.85;
+    u.lang = 'sv-SE'; u.pitch = 0.1; u.rate = 0.8;
     const v = speechSynthesis.getVoices().find(v => /^sv/i.test(v.lang));
     if(v) u.voice = v;
     u.onstart = () => talking(true); u.onend = u.onerror = () => talking(false);
@@ -205,6 +208,14 @@ $('go').addEventListener('click', () => {
   if(!msgs.length){ bubble('tomte', GREETING); }
   say(msgs.length ? 'Ho ho ho! Där är du ju igen!' : GREETING);
   txt.focus();
+});
+
+$('rost').addEventListener('click', () => {
+  voice = VOICES[(VOICES.indexOf(voice) + 1) % VOICES.length];
+  try{ localStorage.setItem('tomteRost', voice); }catch(e){}
+  $('rost').textContent = '🎅 Röst ' + (VOICES.indexOf(voice) + 1) + ' av ' + VOICES.length;
+  sound = true; $('ljud').textContent = '🔊 Ljud på';
+  say('Ho ho ho! Låter jag som en riktig tomte nu?');
 });
 
 let heard = '';
