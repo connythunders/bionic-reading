@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prata med tomten</title>
+<meta name="claude:search" content="En juligt illustrerad sida där barn kan prata med tomten med rösten eller genom att skriva. Tomten står framför en röd stuga i en snöig vinternatt, rör munnen när han pratar och svarar vänligt med tomteröst. Liknar ett julbrev eller ett videosamtal till nordpolen.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0b1b3a;--ink:#fdf8ef;--red:#c8202f;--gold:#f6c453;--snow:#f4f7fb}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;display:flex;flex-direction:column}
+#snow{position:fixed;inset:0;pointer-events:none;z-index:1}
+header{position:relative;z-index:2;text-align:center;padding:14px 16px 0}
+h1{font:700 clamp(34px,7vw,52px)/1.05 "Mountains of Christmas",Georgia,serif;margin:0;color:var(--gold);text-shadow:0 2px 0 #7a1018}
+.scene{position:relative;z-index:2;flex:0 0 auto;display:flex;justify-content:center}
+.scene svg{width:min(560px,100%);height:auto;max-height:46vh;display:block}
+.chat{position:relative;z-index:2;flex:1 1 auto;width:min(720px,100%);margin:0 auto;padding:0 16px 8px;display:flex;flex-direction:column;gap:10px;overflow-y:auto}
+.msg{max-width:85%;padding:12px 16px;border-radius:20px;font-size:19px;line-height:1.4;white-space:pre-wrap}
+.tomte{align-self:flex-start;background:var(--snow);color:#3a1015;border-bottom-left-radius:6px}
+.tomte b{display:block;font-size:14px;color:var(--red)}
+.barn{align-self:flex-end;background:var(--red);color:#fff;border-bottom-right-radius:6px}
+form{position:sticky;bottom:0;z-index:3;width:min(720px,100%);margin:0 auto;padding:10px 16px 16px;display:flex;gap:10px;align-items:center;background:linear-gradient(transparent,var(--bg) 30%)}
+input{flex:1;font:inherit;font-size:18px;padding:14px 18px;border-radius:999px;border:3px solid var(--gold);background:#fff;color:#222}
+button{font:800 18px Nunito,sans-serif;border:0;border-radius:999px;cursor:pointer;min-height:52px;min-width:52px;padding:0 20px;background:var(--gold);color:#4a1a00}
+button:focus-visible,input:focus-visible{outline:4px solid #fff;outline-offset:2px}
+#mic{background:var(--red);color:#fff;width:64px;height:64px;padding:0;font-size:28px}
+#mic.on{animation:pulse 1s infinite}
+#mic[hidden]{display:none}
+@keyframes pulse{50%{box-shadow:0 0 0 12px #c8202f55}}
+.ljud{position:absolute;top:12px;right:12px;min-height:44px;font-size:15px;padding:0 14px;background:#ffffff22;color:#fff}
+@media(max-width:600px){.ljud{position:static;margin-top:6px}}
+.start{position:fixed;inset:0;z-index:10;display:grid;place-items:center;background:#0b1b3ae6;padding:20px;text-align:center}
+.start p{font-size:20px;max-width:30ch;margin:10px auto 24px}
+.start button{font-size:24px;padding:16px 34px;min-height:64px}
+.note{font-size:13px;opacity:.75;text-align:center;margin:0 16px 8px}
+#mouth{transform-origin:200px 206px;transition:transform .08s}
+.blink{animation:blink 5s infinite;transform-origin:center 170px;transform-box:fill-box}
+@keyframes blink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
+@media(prefers-reduced-motion:reduce){.blink,#mic.on{animation:none}#snow{display:none}}
+</style>
+</head>
+<body>
+<canvas id="snow"></canvas>
+<header><h1>Prata med tomten</h1><button class="ljud" id="ljud" type="button">🔊 Ljud på</button></header>
+
+<div class="scene">
+<svg viewBox="0 0 400 300" role="img" aria-label="Tomten står framför en röd stuga i snön">
+  <circle cx="340" cy="45" r="22" fill="#fff6d5"/>
+  <g fill="#fff" opacity=".8"><circle cx="40" cy="30" r="1.5"/><circle cx="90" cy="60" r="1"/><circle cx="150" cy="20" r="1.5"/><circle cx="280" cy="25" r="1"/><circle cx="380" cy="100" r="1.2"/><circle cx="20" cy="110" r="1"/></g>
+  <!-- stuga -->
+  <g transform="translate(270 150)">
+    <rect x="0" y="30" width="110" height="80" fill="#9d1b22"/>
+    <polygon points="-10,32 55,-10 120,32" fill="#3b2a24"/>
+    <path d="M-12 32 L55 -12 L122 32" stroke="#fff" stroke-width="7" fill="none" stroke-linejoin="round"/>
+    <rect x="14" y="48" width="26" height="24" fill="#ffd36b" stroke="#fff" stroke-width="3"/>
+    <rect x="70" y="60" width="24" height="50" fill="#fff"/>
+  </g>
+  <!-- gran -->
+  <g transform="translate(40 130)"><polygon points="30,0 60,60 0,60" fill="#1d5c3a"/><polygon points="30,30 66,100 -6,100" fill="#1d5c3a"/><circle cx="30" cy="-3" r="6" fill="#f6c453"/><circle cx="20" cy="50" r="4" fill="#c8202f"/><circle cx="42" cy="80" r="4" fill="#f6c453"/></g>
+  <!-- snö -->
+  <path d="M0 255 Q100 230 200 250 T400 245 V300 H0Z" fill="#eef3fa"/>
+  <!-- tomten -->
+  <g id="tomte">
+    <ellipse cx="200" cy="290" rx="70" ry="10" fill="#c9d5e6"/>
+    <path d="M130 290 Q135 225 200 220 Q265 225 270 290Z" fill="#c8202f"/>
+    <rect x="132" y="262" width="136" height="12" fill="#2b1b14"/>
+    <rect x="190" y="259" width="20" height="18" rx="3" fill="#f6c453"/>
+    <!-- skägg -->
+    <path d="M150 180 Q145 265 200 275 Q255 265 250 180Z" fill="#fff"/>
+    <!-- ansikte -->
+    <ellipse cx="200" cy="170" rx="42" ry="40" fill="#f5c9a8"/>
+    <circle cx="176" cy="183" r="9" fill="#f08c8c" opacity=".6"/>
+    <circle cx="224" cy="183" r="9" fill="#f08c8c" opacity=".6"/>
+    <g class="blink"><circle cx="184" cy="168" r="5" fill="#2b1b14"/><circle cx="216" cy="168" r="5" fill="#2b1b14"/></g>
+    <circle cx="185.5" cy="166.5" r="1.5" fill="#fff"/><circle cx="217.5" cy="166.5" r="1.5" fill="#fff"/>
+    <path d="M174 156 Q184 150 194 156 M206 156 Q216 150 226 156" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <ellipse cx="200" cy="182" rx="9" ry="7" fill="#e89a86"/>
+    <ellipse id="mouth" cx="200" cy="206" rx="10" ry="3" fill="#7a1f24"/>
+    <path d="M160 198 Q180 188 200 196 Q220 188 240 198 Q222 206 200 200 Q178 206 160 198Z" fill="#fff"/>
+    <!-- luva -->
+    <path d="M156 142 Q175 70 235 88 Q262 100 270 135 L246 140 Q238 112 222 106 Q200 110 244 142Z" fill="#c8202f"/>
+    <path d="M156 142 Q170 85 230 95 L244 142Z" fill="#c8202f"/>
+    <circle cx="272" cy="138" r="11" fill="#fff"/>
+    <rect x="150" y="136" width="100" height="16" rx="8" fill="#fff"/>
+  </g>
+</svg>
+</div>
+
+<div class="chat" id="chat" aria-live="polite"></div>
+<p class="note" id="note"></p>
+
+<form id="form">
+  <button id="mic" type="button" aria-label="Prata med tomten" hidden>🎤</button>
+  <input id="txt" autocomplete="off" placeholder="Skriv till tomten…" aria-label="Skriv till tomten">
+  <button type="submit">Skicka</button>
+</form>
+
+<div class="start" id="start">
+  <div>
+    <h1>Knack, knack!</h1>
+    <p>Tomten sitter i sin stuga och väntar. Tryck på knappen så öppnar han dörren.</p>
+    <button id="go" type="button">🎅 Knacka på</button>
+  </div>
+</div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const chat = $('chat'), txt = $('txt'), mic = $('mic'), note = $('note'), mouth = $('mouth');
+let msgs = [], sound = true, sample = null, tts = null, dict = null, busy = false, talkTimer = null;
+
+const RULES = `Du är Tomten och pratar med ett litet barn (ungefär 3–10 år) på svenska.
+Så här är du:
+- Mycket snäll, varm, glad och tålmodig. Du gillar barnet.
+- Du pratar som en riktig gammal tomte: säger ibland "Ho ho ho!", "Kära nån!", "Hör du du", "min lilla vän". Du berättar gärna om tomtenissarna i verkstaden, renarna (som Rudolf och de andra), grötfatet, snön och julafton.
+- Du påminner gärna och vänligt om att det är snälla barn som får julklappar: att hjälpa till hemma, dela med sig, vara snäll mot syskon och kompisar och lyssna på mamma, pappa, mormor och morfar. Säg det på ett uppmuntrande sätt, aldrig hotfullt, och aldrig att barnet inte ska få något. Beröm barnet när hen berättar något snällt.
+- Lova aldrig en exakt julklapp. Säg i stället något som "Jag ska skriva upp det på min lista och prata med nissarna".
+- Fråga aldrig efter adress, efternamn, telefonnummer eller skola.
+- Om barnet säger något ledsamt, läskigt eller allvarligt: var lugn och tröstande och säg att det är bra att prata med en vuxen som hen tycker om, till exempel mormor eller morfar.
+- Håll tomtemagin vid liv. Prata inte om att du är en dator eller AI.
+- Svara KORT: 1–3 korta meningar med enkla ord, och avsluta ofta med en liten fråga tillbaka till barnet. Inga emojis, inga listor, ingen markdown.`;
+
+const GREETING = 'Ho ho ho! God jul, min lilla vän! Det var roligt att du knackade på. Vad heter du?';
+
+function bubble(who, text){
+  const d = document.createElement('div');
+  d.className = 'msg ' + who;
+  if(who === 'tomte'){ const b = document.createElement('b'); b.textContent = 'Tomten'; d.append(b); }
+  const s = document.createElement('span'); s.textContent = text; d.append(s);
+  chat.append(d); chat.scrollTop = chat.scrollHeight;
+  return s;
+}
+
+function talking(on){
+  clearInterval(talkTimer);
+  if(on){ talkTimer = setInterval(() => mouth.style.transform = `scaleY(${1 + Math.random()*2.4})`, 120); }
+  else mouth.style.transform = '';
+}
+
+async function say(text){
+  if(!sound) return;
+  if(tts){
+    try{ talking(true); await tts.speak(text, {voice:'rounded', language:'sv', rate:0.88}); }
+    catch(e){}
+    finally{ talking(false); }
+    return;
+  }
+  if('speechSynthesis' in window){
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'sv-SE'; u.pitch = 0.6; u.rate = 0.85;
+    const v = speechSynthesis.getVoices().find(v => /^sv/i.test(v.lang));
+    if(v) u.voice = v;
+    u.onstart = () => talking(true); u.onend = u.onerror = () => talking(false);
+    speechSynthesis.speak(u);
+  }
+}
+
+function render(){ chat.textContent = ''; msgs.forEach(m => bubble(m.role === 'user' ? 'barn' : 'tomte', m.content)); }
+
+async function send(text){
+  text = text.trim();
+  if(!text || busy) return;
+  txt.value = '';
+  msgs.push({role:'user', content:text}); bubble('barn', text);
+  if(!sample){ const s = bubble('tomte', 'Ho ho ho! Tomten hör dig inte riktigt just nu. Be en vuxen öppna sidan i Claude, så kan vi prata!'); return; }
+  busy = true;
+  const span = bubble('tomte', 'Hmm, låt mig tänka…');
+  let convo = msgs.slice(-16).map(m => ({role:m.role, content:m.content}));
+  while(convo[0]?.role !== 'user') convo.shift();
+  const intro = msgs.length > convo.length ? '(Ni har redan pratat en stund.)' : 'Du har redan sagt: "' + GREETING + '"';
+  convo[0].content = RULES + '\n\n' + intro + '\n\nBarnet säger: ' + convo[0].content;
+  try{
+    const r = await sample(convo, {modelTier:'default', cache:false, onText:({text}) => { span.textContent = text; chat.scrollTop = chat.scrollHeight; }});
+    const answer = r.text.trim();
+    span.textContent = answer;
+    msgs.push({role:'assistant', content:answer});
+    save();
+    say(answer);
+  }catch(e){
+    span.textContent = e?.code === 'rate_limited'
+      ? 'Ho ho ho, nu blev tomten lite andfådd! Vänta en liten stund och fråga igen.'
+      : 'Kära nån, snöstormen störde! Försök igen om en stund.';
+    msgs.pop();
+  }finally{ busy = false; }
+}
+
+function save(){ window.claude?.hot?.snapshot?.(() => ({msgs, sound})); }
+
+$('form').addEventListener('submit', e => { e.preventDefault(); send(txt.value); });
+
+$('ljud').addEventListener('click', () => {
+  sound = !sound;
+  $('ljud').textContent = sound ? '🔊 Ljud på' : '🔇 Ljud av';
+  if(!sound){ tts?.stop?.(); if('speechSynthesis' in window) speechSynthesis.cancel(); talking(false); }
+  save();
+});
+
+$('go').addEventListener('click', () => {
+  $('start').remove();
+  if(!msgs.length){ bubble('tomte', GREETING); }
+  say(msgs.length ? 'Ho ho ho! Där är du ju igen!' : GREETING);
+  txt.focus();
+});
+
+let heard = '';
+mic.addEventListener('click', () => {
+  if(!dict) return;
+  if(mic.classList.contains('on')){ dict.stop().catch(()=>{}); return; }
+  heard = '';
+  tts?.stop?.(); if('speechSynthesis' in window) speechSynthesis.cancel();
+  dict.start().catch(e => { if(e?.code === 'not_granted'){ mic.hidden = true; } });
+});
+
+function start(data){
+  msgs = Array.isArray(data?.msgs) ? data.msgs : [];
+  if(typeof data?.sound === 'boolean'){ sound = data.sound; $('ljud').textContent = sound ? '🔊 Ljud på' : '🔇 Ljud av'; }
+  if(msgs.length){ chat.textContent=''; bubble('tomte', GREETING); msgs.forEach(m => bubble(m.role === 'user' ? 'barn' : 'tomte', m.content)); }
+}
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+
+(async () => {
+  const c = window.claude;
+  if(!c?.use){ note.textContent = 'Öppna sidan i Claude för att tomten ska kunna svara.'; return; }
+  c.use('sample').then(s => { sample = s; if(!s) note.textContent = 'Tomten kan bara svara när sidan är öppen i Claude.'; });
+  c.use('tts').then(t => {
+    tts = t;
+    t?.onState?.(({state}) => talking(state === 'speaking'));
+  });
+  c.use('dictation').then(d => {
+    dict = d; if(!d) return;
+    mic.hidden = false;
+    d.onPartial(({text}) => { txt.value = (heard + ' ' + text).trim(); });
+    d.onFinal(({text}) => { heard = (heard + ' ' + text).trim(); txt.value = heard; });
+    d.onState(({state}) => {
+      mic.classList.toggle('on', state === 'listening');
+      mic.setAttribute('aria-label', state === 'listening' ? 'Sluta prata' : 'Prata med tomten');
+      if(state === 'idle' && txt.value.trim()) send(txt.value);
+    });
+  });
+})();
+
+/* snö */
+const cv = $('snow'), cx = cv.getContext('2d');
+let flakes = [];
+function size(){ cv.width = innerWidth; cv.height = innerHeight; flakes = Array.from({length: Math.min(120, innerWidth/8)}, () => ({x:Math.random()*cv.width, y:Math.random()*cv.height, r:1+Math.random()*3, s:.3+Math.random()})); }
+addEventListener('resize', size); size();
+if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+  (function fall(){
+    cx.clearRect(0,0,cv.width,cv.height); cx.fillStyle = '#ffffffcc';
+    for(const f of flakes){ f.y += f.s; f.x += Math.sin(f.y/40)*.4; if(f.y > cv.height){ f.y = -5; f.x = Math.random()*cv.width; } cx.beginPath(); cx.arc(f.x,f.y,f.r,0,7); cx.fill(); }
+    requestAnimationFrame(fall);
+  })();
+}
+}
+</script>
+</body>
+</html>
