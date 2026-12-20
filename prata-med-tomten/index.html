@@ -110,9 +110,19 @@ button:focus-visible,input:focus-visible{outline:4px solid #fff;outline-offset:2
 {
 const $ = id => document.getElementById(id);
 const chat = $('chat'), txt = $('txt'), mic = $('mic'), note = $('note'), mouth = $('mouth');
-const VOICES = ['buttery','rounded','airy','glassy','webblasare'];
-let voice = 'buttery';
-try{ const v = localStorage.getItem('tomteRost'); if(VOICES.includes(v)) voice = v; }catch(e){}
+/* röster: svenska mansröster i enheten först, sedan andra svenska, sist Claudes röster */
+const MALE = /bengt|mattias|oskar|viktor|erik|male|man\b|herr/i;
+let VOICES = [], voice = null, saved = null;
+try{ saved = localStorage.getItem('tomteRost2'); }catch(e){}
+function loadVoices(){
+  const sv = ('speechSynthesis' in window ? speechSynthesis.getVoices() : []).filter(v => /^sv/i.test(v.lang));
+  sv.sort((a,b) => MALE.test(b.name) - MALE.test(a.name));
+  VOICES = [...sv.map(v => ({id:'web:'+v.voiceURI, name:v.name.replace(/\s*[-(].*$/,'').replace(/^(Microsoft|Google|Apple)\s+/,''), male:MALE.test(v.name), v})),
+            ...['buttery','rounded','airy','glassy'].map((c,i) => ({id:'claude:'+c, name:'Claude '+(i+1)}))];
+  voice = VOICES.find(x => x.id === saved) || VOICES.find(x => x.male) || VOICES.find(x => x.id.startsWith('claude')) || VOICES[0];
+  label();
+}
+function label(){ const b = document.getElementById('rost'); if(b && voice) b.textContent = '🎅 Röst: ' + voice.name; }
 let msgs = [], sound = true, sample = null, tts = null, dict = null, busy = false, talkTimer = null;
 
 const RULES = `Du är Tomten och pratar med ett litet barn (ungefär 3–10 år) på svenska.
@@ -146,8 +156,8 @@ function talking(on){
 
 async function say(text){
   if(!sound) return;
-  if(tts && voice !== 'webblasare'){
-    try{ talking(true); await tts.speak(text, {voice, language:'sv', rate:0.85}); }
+  if(tts && voice?.id.startsWith('claude:')){
+    try{ talking(true); await tts.speak(text, {voice:voice.id.slice(7), language:'sv', rate:0.85}); }
     catch(e){}
     finally{ talking(false); }
     return;
@@ -155,9 +165,10 @@ async function say(text){
   if('speechSynthesis' in window){
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
-    u.lang = 'sv-SE'; u.pitch = 0.1; u.rate = 0.8;
-    const v = speechSynthesis.getVoices().find(v => /^sv/i.test(v.lang));
+    u.lang = 'sv-SE'; u.rate = 0.82;
+    const v = voice?.v || speechSynthesis.getVoices().find(v => /^sv/i.test(v.lang));
     if(v) u.voice = v;
+    u.pitch = v && MALE.test(v.name) ? 0.75 : 0.3;
     u.onstart = () => talking(true); u.onend = u.onerror = () => talking(false);
     speechSynthesis.speak(u);
   }
@@ -211,9 +222,10 @@ $('go').addEventListener('click', () => {
 });
 
 $('rost').addEventListener('click', () => {
+  if(!VOICES.length) loadVoices();
   voice = VOICES[(VOICES.indexOf(voice) + 1) % VOICES.length];
-  try{ localStorage.setItem('tomteRost', voice); }catch(e){}
-  $('rost').textContent = '🎅 Röst ' + (VOICES.indexOf(voice) + 1) + ' av ' + VOICES.length;
+  saved = voice.id; try{ localStorage.setItem('tomteRost2', saved); }catch(e){}
+  label();
   sound = true; $('ljud').textContent = '🔊 Ljud på';
   say('Ho ho ho! Låter jag som en riktig tomte nu?');
 });
@@ -254,6 +266,9 @@ window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude
     });
   });
 })();
+
+loadVoices();
+if('speechSynthesis' in window) speechSynthesis.addEventListener?.('voiceschanged', loadVoices);
 
 /* snö */
 const cv = $('snow'), cx = cv.getContext('2d');
